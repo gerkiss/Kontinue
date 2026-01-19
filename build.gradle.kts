@@ -1,34 +1,57 @@
-val exposed_version: String by project
-val h2_version: String by project
-val koin_version: String by project
-val kotlin_version: String by project
-val logback_version: String by project
-
 plugins {
-    kotlin("jvm") version "2.2.21"
-    id("io.ktor.plugin") version "3.3.2"
-    id("org.jetbrains.kotlin.plugin.serialization") version "2.2.21"
+    alias(libs.plugins.jvm)
+    alias(libs.plugins.ktor)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.kotlinx.serialization)
 }
 
 group = "me.gkiss01"
 version = "0.0.1"
+
+kotlin {
+    sourceSets.all {
+        languageSettings {
+            optIn("kotlin.uuid.ExperimentalUuidApi")
+            optIn("kotlin.time.ExperimentalTime")
+        }
+    }
+}
 
 application {
     mainClass = "io.ktor.server.netty.EngineMain"
 }
 
 dependencies {
-    implementation("io.ktor:ktor-server-core")
-    implementation("io.ktor:ktor-server-content-negotiation")
-    implementation("io.ktor:ktor-serialization-kotlinx-json")
-    implementation("org.jetbrains.exposed:exposed-core:$exposed_version")
-    implementation("org.jetbrains.exposed:exposed-jdbc:$exposed_version")
-    implementation("com.h2database:h2:$h2_version")
-    implementation("io.insert-koin:koin-ktor:$koin_version")
-    implementation("io.insert-koin:koin-logger-slf4j:$koin_version")
-    implementation("io.ktor:ktor-server-netty")
-    implementation("ch.qos.logback:logback-classic:$logback_version")
-    implementation("io.ktor:ktor-server-config-yaml")
-    testImplementation("io.ktor:ktor-server-test-host")
-    testImplementation("org.jetbrains.kotlin:kotlin-test-junit:$kotlin_version")
+    // Testing
+    testImplementation(libs.kotlin.test.junit)
+    testImplementation(libs.ktor.server.test.host)
+
+    // Ktor core
+    implementation(libs.ktor.server.core)
+    implementation(libs.ktor.server.netty)
+
+    // Ktor configuration
+    implementation(libs.ktor.server.contentNegotiation)
+    implementation(libs.ktor.serialization.kotlinx.json)
+
+    // Logback
+    implementation(libs.logback.classic)
+
+    // Koin
+    implementation(libs.koin.ktor)
+    implementation(libs.koin.annotations)
+    ksp(libs.koin.kspCompiler)
+
+    // Database
+    implementation(libs.exposed.core)
+    implementation(libs.exposed.dao)
+    implementation(libs.exposed.jdbc)
+    implementation(libs.exposed.kotlin.datetime)
+
+    // Database Drivers
+    implementation(libs.h2)
+    implementation(libs.hikariCP)
+
+    // DateTime
+    implementation(libs.kotlinx.datetime)
 }
