@@ -1,4 +1,4 @@
-package pagination.demo.domain.model
+package me.gkiss01.pagination.demo.books.domain.model
 
 import kotlinx.datetime.LocalDateTime
 

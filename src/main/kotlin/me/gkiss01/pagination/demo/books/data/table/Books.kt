@@ -1,4 +1,4 @@
-package pagination.demo.data.table
+package me.gkiss01.pagination.demo.books.data.table
 
 import org.jetbrains.exposed.v1.core.ReferenceOption
 import org.jetbrains.exposed.v1.core.dao.id.LongIdTable
