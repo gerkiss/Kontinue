@@ -13,5 +13,5 @@ fun Book.toBookResponse() = BookResponse(
     authorId = authorId,
     authorName = authorName,
     reviewCount = reviewCount,
-    averageRating = averageRating
+    avgRating = avgRating
 )

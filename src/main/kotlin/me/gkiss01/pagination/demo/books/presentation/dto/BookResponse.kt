@@ -14,5 +14,5 @@ data class BookResponse(
     val authorId: Long,
     val authorName: String,
     val reviewCount: Int,
-    val averageRating: Double
+    val avgRating: Double?
 )

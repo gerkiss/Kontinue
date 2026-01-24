@@ -12,5 +12,5 @@ data class Book(
     val authorId: Long,
     val authorName: String,
     val reviewCount: Int = 0,
-    val averageRating: Double = 0.0
+    val avgRating: Double? = null
 )

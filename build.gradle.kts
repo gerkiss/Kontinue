@@ -29,6 +29,7 @@ dependencies {
     // Ktor core
     implementation(libs.ktor.server.core)
     implementation(libs.ktor.server.netty)
+    implementation(libs.ktor.server.callLogging)
 
     // Ktor configuration
     implementation(libs.ktor.server.contentNegotiation)
