@@ -1,0 +1,24 @@
+package me.gkiss01.pagination.exposed
+
+/**
+ * Marks an Exposed table as having a [SortFieldRegistry], enabling automatic sort field
+ * discovery when calling `paginated` without explicit registry arguments.
+ *
+ * Example:
+ * ```kotlin
+ * object Books : LongIdTable("books"), SortableTable {
+ *     val title = varchar("title", 255)
+ *
+ *     override val registry = SortFieldRegistry(
+ *         sortField(id),
+ *         sortField(title)
+ *     )
+ * }
+ *
+ * // Then simply:
+ * booksQuery().paginated(pagination, request)
+ * ```
+ */
+interface SortableTable {
+    val registry: SortFieldRegistry
+}
