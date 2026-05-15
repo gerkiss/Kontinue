@@ -27,3 +27,4 @@ class PaginationConfigBuilder {
 }
 
 fun paginationConfig(block: PaginationConfigBuilder.() -> Unit) = PaginationConfigBuilder().apply(block).build()
+fun paginationConfig() = paginationConfig {}

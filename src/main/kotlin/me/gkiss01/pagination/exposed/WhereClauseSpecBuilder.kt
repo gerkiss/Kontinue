@@ -12,7 +12,7 @@ internal interface WhereClauseSpecBuilder {
 }
 
 internal class DefaultWhereClauseSpecBuilder(
-    private val nullFlagSpecBuilder: NullFlagSpecBuilder = DefaultNullFlagSpecBuilder
+    private val predicateBuilder: LexicographicPredicateBuilder = DefaultLexicographicPredicateBuilder
 ) : WhereClauseSpecBuilder {
 
     override fun build(
@@ -20,7 +20,7 @@ internal class DefaultWhereClauseSpecBuilder(
         orderBy: OrderBySpec
     ): Op<Boolean> {
         val components = buildComparisonComponents(config, orderBy)
-        return buildLexicographicPredicate(components)
+        return predicateBuilder.build(components)
     }
 
     private fun buildComparisonComponents(
@@ -31,7 +31,7 @@ internal class DefaultWhereClauseSpecBuilder(
             val pivotValue = sortSpec.pivotValue
 
             if (config.nullSortEnabled && sortSpec.isNullable) {
-                val nullFlagSpec = nullFlagSpecBuilder.build(
+                val nullFlagSpec = orderBy.nullFlagSpecBuilder.build(
                     column = sortSpec.column,
                     sortOrder = config.nullSortOrder,
                     pivotValue = pivotValue

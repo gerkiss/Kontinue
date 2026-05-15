@@ -1,13 +1,14 @@
 package me.gkiss01.pagination.exposed
 
-class SortFieldRegistry(
-    tieBreakerField: SortField<*>,
-    vararg otherFields: SortField<*>
+data class SortFieldRegistry(
+    val fields: List<SortField<*>>
 ) {
-    private val allFields: List<SortField<*>> = listOf(tieBreakerField) + otherFields
+    constructor(vararg fields: SortField<*>) : this(fields.toList())
 
     init {
-        val duplicates = allFields.groupBy { it.qualifiedName }
+        require(fields.isNotEmpty()) { "SortFieldRegistry must have at least one field" }
+
+        val duplicates = fields.groupBy { it.qualifiedName }
             .filter { it.value.size > 1 }
             .keys
 
@@ -23,6 +24,6 @@ class SortFieldRegistry(
      * @return The registered field definition, or null if not found
      */
     fun lookupField(name: String): SortField<*>? =
-        allFields.firstOrNull { it.qualifiedName == name }
-            ?: allFields.firstOrNull { it.name == name }
+        fields.firstOrNull { it.qualifiedName == name }
+            ?: fields.firstOrNull { it.name == name }
 }

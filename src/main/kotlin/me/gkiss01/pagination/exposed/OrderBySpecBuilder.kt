@@ -8,14 +8,6 @@ import me.gkiss01.pagination.exposed.utils.toSortOrder
 import org.jetbrains.exposed.v1.core.Expression
 import org.jetbrains.exposed.v1.core.SortOrder
 
-internal data class OrderBySpec(
-    val normalizedSorts: List<SortSpec>,
-    val appliedSorts: List<SortSpec>,
-    val ignoredSorts: List<SortSpec>,
-    val orderBy: List<Pair<Expression<*>, SortOrder>>,
-    val resolvedSorts: List<ResolvedSortSpec<*>>
-)
-
 internal interface OrderBySpecBuilder {
     fun build(
         config: PaginationConfig,
@@ -42,7 +34,8 @@ internal class DefaultOrderBySpecBuilder(
             appliedSorts = appliedSorts,
             ignoredSorts = normalizedSorts - appliedSorts.toSet(),
             orderBy = orderBy,
-            resolvedSorts = resolvedSorts
+            resolvedSorts = resolvedSorts,
+            nullFlagSpecBuilder = nullFlagSpecBuilder
         )
     }
 

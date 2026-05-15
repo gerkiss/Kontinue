@@ -2,12 +2,15 @@ package me.gkiss01.pagination.core
 
 import me.gkiss01.pagination.core.helpers.*
 import me.gkiss01.pagination.core.stubs.sortCursorCodecStub
-import kotlin.test.*
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 
 class PageRequestNormalizerTest {
 
     private fun testNormalizer(
-        config: PaginationConfig = paginationConfig {},
+        config: PaginationConfig = paginationConfig(),
         decodedCursor: SortCursor? = null
     ) = PageRequestNormalizer(
         config,
@@ -149,12 +152,10 @@ class PageRequestNormalizerTest {
 
         val result = normalizer.normalize(rawRequest(sorts = listOf("name,asc", "title,desc", "score,asc")))
 
-        result.assertHasNormalized(
-            sort("name", SortDirection.ASC),
-            sort("title", SortDirection.DESC),
-            sort("score", SortDirection.ASC)
-        )
-        result.assertNormalizedOrder("name", "title", "score")
+        result.assertNormalizedCount(4)
+        result.assertNormalizedAt(0, sort("name", SortDirection.ASC))
+        result.assertNormalizedAt(1, sort("title", SortDirection.DESC))
+        result.assertNormalizedAt(2, sort("score", SortDirection.ASC))
     }
 
     // endregion
@@ -236,11 +237,9 @@ class PageRequestNormalizerTest {
 
         val result = normalizer.normalize(rawRequest(sorts = listOf("name,asc")))
 
-        result.assertHasNormalized(
-            sort("name", SortDirection.ASC),
-            sort("id", SortDirection.DESC)
-        )
-        result.assertNormalizedOrder("name", "id")
+        result.assertNormalizedCount(2)
+        result.assertNormalizedAt(0, sort("name", SortDirection.ASC))
+        result.assertNormalizedAt(1, sort("id", SortDirection.DESC))
     }
 
     @Test
@@ -250,11 +249,9 @@ class PageRequestNormalizerTest {
 
         val result = normalizer.normalize(rawRequest(sorts = listOf("name,asc", "id,asc")))
 
-        result.assertHasExactlyNormalized(
-            sort("name", SortDirection.ASC),
-            sort("id", SortDirection.ASC)
-        )
-        result.assertNormalizedOrder("name", "id")
+        result.assertNormalizedCount(2)
+        result.assertNormalizedAt(0, sort("name", SortDirection.ASC))
+        result.assertNormalizedAt(1, sort("id", SortDirection.ASC))
     }
 
     @Test
@@ -264,11 +261,9 @@ class PageRequestNormalizerTest {
 
         val result = normalizer.normalize(rawRequest(sorts = listOf("name,asc", "id,asc", "title,asc")))
 
-        result.assertHasExactlyNormalized(
-            sort("name", SortDirection.ASC),
-            sort("id", SortDirection.ASC)
-        )
-        result.assertNormalizedOrder("name", "id")
+        result.assertNormalizedCount(2)
+        result.assertNormalizedAt(0, sort("name", SortDirection.ASC))
+        result.assertNormalizedAt(1, sort("id", SortDirection.ASC))
     }
 
     @Test

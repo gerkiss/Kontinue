@@ -4,12 +4,6 @@ import me.gkiss01.pagination.core.NullSortOrder
 import me.gkiss01.pagination.core.SortDirection
 import org.jetbrains.exposed.v1.core.*
 
-internal data class NullFlagSpec(
-    val expression: Expression<Int>,
-    val direction: SortDirection,
-    val pivotExpression: Expression<Int>
-)
-
 internal interface NullFlagSpecBuilder {
     fun build(
         column: Column<*>,
