@@ -1,6 +1,7 @@
 package me.gkiss01.pagination.exposed
 
 import me.gkiss01.pagination.exposed.helpers.*
+import me.gkiss01.pagination.exposed.stubs.columnValueMapperStub
 import kotlin.test.Test
 
 class SortFieldTest {

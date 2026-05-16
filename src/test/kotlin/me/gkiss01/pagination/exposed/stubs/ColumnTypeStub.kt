@@ -1,4 +1,4 @@
-package me.gkiss01.pagination.exposed.helpers
+package me.gkiss01.pagination.exposed.stubs
 
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.ColumnType

@@ -1,9 +1,9 @@
 package me.gkiss01.pagination.exposed
 
 import me.gkiss01.pagination.core.InvalidCursorException
-import me.gkiss01.pagination.exposed.helpers.ColumnTypeStub
-import me.gkiss01.pagination.exposed.helpers.columnTypeStub
-import me.gkiss01.pagination.exposed.helpers.stub
+import me.gkiss01.pagination.exposed.stubs.ColumnTypeStub
+import me.gkiss01.pagination.exposed.stubs.columnTypeStub
+import me.gkiss01.pagination.exposed.stubs.stub
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.Table
 import kotlin.test.Test

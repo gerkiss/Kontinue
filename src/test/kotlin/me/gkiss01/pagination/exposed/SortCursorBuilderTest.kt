@@ -4,8 +4,8 @@ import me.gkiss01.pagination.core.SortCursorAnchor
 import me.gkiss01.pagination.core.SortDirection
 import me.gkiss01.pagination.core.SortSpec
 import me.gkiss01.pagination.exposed.helpers.TestTable
-import me.gkiss01.pagination.exposed.helpers.columnValueMapperStub
-import me.gkiss01.pagination.exposed.helpers.nullFlagSpecBuilderStub
+import me.gkiss01.pagination.exposed.stubs.columnValueMapperStub
+import me.gkiss01.pagination.exposed.stubs.nullFlagSpecBuilderStub
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.ResultRow
 import kotlin.test.Test

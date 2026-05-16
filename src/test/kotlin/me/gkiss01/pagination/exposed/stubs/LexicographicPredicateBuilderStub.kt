@@ -1,4 +1,4 @@
-package me.gkiss01.pagination.exposed.helpers
+package me.gkiss01.pagination.exposed.stubs
 
 import me.gkiss01.pagination.exposed.ComparableComponent
 import me.gkiss01.pagination.exposed.LexicographicPredicateBuilder

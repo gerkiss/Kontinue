@@ -6,6 +6,8 @@ import me.gkiss01.pagination.core.SortSpec
 import me.gkiss01.pagination.core.UnsupportedSortFieldPolicy
 import me.gkiss01.pagination.core.helpers.paginationConfig
 import me.gkiss01.pagination.exposed.helpers.*
+import me.gkiss01.pagination.exposed.stubs.columnValueMapperStub
+import me.gkiss01.pagination.exposed.stubs.nullFlagSpecBuilderStub
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.intLiteral
 import kotlin.test.Test

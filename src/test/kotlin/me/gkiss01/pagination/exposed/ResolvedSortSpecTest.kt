@@ -3,7 +3,7 @@ package me.gkiss01.pagination.exposed
 import me.gkiss01.pagination.core.SortDirection
 import me.gkiss01.pagination.core.SortSpec
 import me.gkiss01.pagination.exposed.helpers.TestTable
-import me.gkiss01.pagination.exposed.helpers.columnValueMapperStub
+import me.gkiss01.pagination.exposed.stubs.columnValueMapperStub
 import org.jetbrains.exposed.v1.core.Column
 import kotlin.test.Test
 import kotlin.test.assertEquals

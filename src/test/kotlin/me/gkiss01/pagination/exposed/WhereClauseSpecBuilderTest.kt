@@ -6,6 +6,9 @@ import me.gkiss01.pagination.core.SortDirection
 import me.gkiss01.pagination.core.SortSpec
 import me.gkiss01.pagination.core.helpers.paginationConfig
 import me.gkiss01.pagination.exposed.helpers.*
+import me.gkiss01.pagination.exposed.stubs.columnValueMapperStub
+import me.gkiss01.pagination.exposed.stubs.lexicographicPredicateBuilderStub
+import me.gkiss01.pagination.exposed.stubs.nullFlagSpecBuilderStub
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.intLiteral
@@ -47,7 +50,8 @@ class WhereClauseSpecBuilderTest {
     @Test
     fun `given no resolved sorts, when built, then empty component list is passed to predicate builder`() {
         lateinit var capturedComponents: List<ComparableComponent>
-        val lexicographicPredicateBuilder = lexicographicPredicateBuilderStub { onBuild = { capturedComponents = it; Op.TRUE } }
+        val lexicographicPredicateBuilder =
+            lexicographicPredicateBuilderStub { onBuild = { capturedComponents = it; Op.TRUE } }
 
         builder(lexicographicPredicateBuilder).build(paginationConfig(), orderBySpec())
 
@@ -62,7 +66,8 @@ class WhereClauseSpecBuilderTest {
     fun `given non-nullable column with non-null pivot, when built, then single ValueComponent is passed`() {
         val config = paginationConfig { nullSortEnabled = false }
         lateinit var capturedComponents: List<ComparableComponent>
-        val lexicographicPredicateBuilder = lexicographicPredicateBuilderStub { onBuild = { capturedComponents = it; Op.TRUE } }
+        val lexicographicPredicateBuilder =
+            lexicographicPredicateBuilderStub { onBuild = { capturedComponents = it; Op.TRUE } }
         val sort = resolvedSort(SortSpec("id", SortDirection.ASC, "42"), TestTable.id.asComparableColumn(), mappedPivot = 42)
 
         builder(lexicographicPredicateBuilder).build(config, orderBySpec(sort))
@@ -89,7 +94,8 @@ class WhereClauseSpecBuilderTest {
     fun `given nullSortEnabled false and nullable column with non-null pivot, when built, then single ValueComponent is passed`() {
         val config = paginationConfig { nullSortEnabled = false }
         lateinit var capturedComponents: List<ComparableComponent>
-        val lexicographicPredicateBuilder = lexicographicPredicateBuilderStub { onBuild = { capturedComponents = it; Op.TRUE } }
+        val lexicographicPredicateBuilder =
+            lexicographicPredicateBuilderStub { onBuild = { capturedComponents = it; Op.TRUE } }
         val sort = resolvedSort(SortSpec("score", SortDirection.ASC, "3.14"), TestTable.score, mappedPivot = 3.14)
 
         builder(lexicographicPredicateBuilder).build(config, orderBySpec(sort))
@@ -106,8 +112,11 @@ class WhereClauseSpecBuilderTest {
     fun `given nullSortEnabled true and nullable column with non-null pivot, when built, then NullFlagComponent followed by ValueComponent is passed`() {
         val config = paginationConfig { nullSortEnabled = true }
         lateinit var capturedComponents: List<ComparableComponent>
-        val lexicographicPredicateBuilder = lexicographicPredicateBuilderStub { onBuild = { capturedComponents = it; Op.TRUE } }
-        val nullFlagSpecBuilder = nullFlagSpecBuilderStub { onBuild = { _, _, _ -> NullFlagSpec(intLiteral(1), SortDirection.ASC, intLiteral(0)) } }
+        val lexicographicPredicateBuilder =
+            lexicographicPredicateBuilderStub { onBuild = { capturedComponents = it; Op.TRUE } }
+        val nullFlagSpecBuilder = nullFlagSpecBuilderStub {
+            onBuild = { _, _, _ -> NullFlagSpec(intLiteral(1), SortDirection.ASC, intLiteral(0)) }
+        }
         val sort = resolvedSort(SortSpec("score", SortDirection.ASC, "3.14"), TestTable.score, mappedPivot = 3.14)
 
         builder(lexicographicPredicateBuilder).build(config, orderBySpec(sort, nullFlagSpecBuilder = nullFlagSpecBuilder))
@@ -121,8 +130,11 @@ class WhereClauseSpecBuilderTest {
     fun `given nullSortEnabled true and nullable column with null pivot, when built, then only NullFlagComponent is passed`() {
         val config = paginationConfig { nullSortEnabled = true }
         lateinit var capturedComponents: List<ComparableComponent>
-        val lexicographicPredicateBuilder = lexicographicPredicateBuilderStub { onBuild = { capturedComponents = it; Op.TRUE } }
-        val nullFlagSpecBuilder = nullFlagSpecBuilderStub { onBuild = { _, _, _ -> NullFlagSpec(intLiteral(1), SortDirection.ASC, intLiteral(0)) } }
+        val lexicographicPredicateBuilder =
+            lexicographicPredicateBuilderStub { onBuild = { capturedComponents = it; Op.TRUE } }
+        val nullFlagSpecBuilder = nullFlagSpecBuilderStub {
+            onBuild = { _, _, _ -> NullFlagSpec(intLiteral(1), SortDirection.ASC, intLiteral(0)) }
+        }
         val sort = resolvedSort(SortSpec("score", SortDirection.ASC, null), TestTable.score, mappedPivot = null)
 
         builder(lexicographicPredicateBuilder).build(config, orderBySpec(sort, nullFlagSpecBuilder = nullFlagSpecBuilder))
@@ -139,7 +151,8 @@ class WhereClauseSpecBuilderTest {
     fun `given two non-nullable sorts, when built, then two ValueComponents are passed in order`() {
         val config = paginationConfig { nullSortEnabled = false }
         lateinit var capturedComponents: List<ComparableComponent>
-        val lexicographicPredicateBuilder = lexicographicPredicateBuilderStub { onBuild = { capturedComponents = it; Op.TRUE } }
+        val lexicographicPredicateBuilder =
+            lexicographicPredicateBuilderStub { onBuild = { capturedComponents = it; Op.TRUE } }
         val sort1 = resolvedSort(SortSpec("id", SortDirection.ASC, "1"), TestTable.id.asComparableColumn(), mappedPivot = 1)
         val sort2 = resolvedSort(SortSpec("id", SortDirection.DESC, "2"), TestTable.id.asComparableColumn(), mappedPivot = 2)
 
@@ -154,8 +167,11 @@ class WhereClauseSpecBuilderTest {
     fun `given non-nullable then nullable sort with non-null pivot, when built, then ValueComponent then NullFlagComponent+ValueComponent are passed`() {
         val config = paginationConfig { nullSortEnabled = true }
         lateinit var capturedComponents: List<ComparableComponent>
-        val lexicographicPredicateBuilder = lexicographicPredicateBuilderStub { onBuild = { capturedComponents = it; Op.TRUE } }
-        val nullFlagSpecBuilder = nullFlagSpecBuilderStub { onBuild = { _, _, _ -> NullFlagSpec(intLiteral(1), SortDirection.ASC, intLiteral(0)) } }
+        val lexicographicPredicateBuilder =
+            lexicographicPredicateBuilderStub { onBuild = { capturedComponents = it; Op.TRUE } }
+        val nullFlagSpecBuilder = nullFlagSpecBuilderStub {
+            onBuild = { _, _, _ -> NullFlagSpec(intLiteral(1), SortDirection.ASC, intLiteral(0)) }
+        }
         val sort1 = resolvedSort(SortSpec("id", SortDirection.ASC, "1"), TestTable.id.asComparableColumn(), mappedPivot = 1)
         val sort2 = resolvedSort(SortSpec("score", SortDirection.ASC, "3.14"), TestTable.score, mappedPivot = 3.14)
 
@@ -171,8 +187,11 @@ class WhereClauseSpecBuilderTest {
     fun `given non-nullable then nullable sort with null pivot, when built, then ValueComponent then only NullFlagComponent are passed`() {
         val config = paginationConfig { nullSortEnabled = true }
         lateinit var capturedComponents: List<ComparableComponent>
-        val lexicographicPredicateBuilder = lexicographicPredicateBuilderStub { onBuild = { capturedComponents = it; Op.TRUE } }
-        val nullFlagSpecBuilder = nullFlagSpecBuilderStub { onBuild = { _, _, _ -> NullFlagSpec(intLiteral(1), SortDirection.ASC, intLiteral(1)) } }
+        val lexicographicPredicateBuilder =
+            lexicographicPredicateBuilderStub { onBuild = { capturedComponents = it; Op.TRUE } }
+        val nullFlagSpecBuilder = nullFlagSpecBuilderStub {
+            onBuild = { _, _, _ -> NullFlagSpec(intLiteral(1), SortDirection.ASC, intLiteral(1)) }
+        }
         val sort1 = resolvedSort(SortSpec("id", SortDirection.ASC, "1"), TestTable.id.asComparableColumn(), mappedPivot = 1)
         val sort2 = resolvedSort(SortSpec("score", SortDirection.ASC, null), TestTable.score, mappedPivot = null)
 
@@ -191,8 +210,11 @@ class WhereClauseSpecBuilderTest {
     fun `given nullable column with non-null pivot, when built, then ValueComponent contains correct column and pivot`() {
         val config = paginationConfig { nullSortEnabled = true }
         lateinit var capturedComponents: List<ComparableComponent>
-        val lexicographicPredicateBuilder = lexicographicPredicateBuilderStub { onBuild = { capturedComponents = it; Op.TRUE } }
-        val nullFlagSpecBuilder = nullFlagSpecBuilderStub { onBuild = { _, _, _ -> NullFlagSpec(intLiteral(1), SortDirection.ASC, intLiteral(0)) } }
+        val lexicographicPredicateBuilder =
+            lexicographicPredicateBuilderStub { onBuild = { capturedComponents = it; Op.TRUE } }
+        val nullFlagSpecBuilder = nullFlagSpecBuilderStub {
+            onBuild = { _, _, _ -> NullFlagSpec(intLiteral(1), SortDirection.ASC, intLiteral(0)) }
+        }
         val sort = resolvedSort(SortSpec("score", SortDirection.ASC, "3.14"), TestTable.score, mappedPivot = 3.14)
 
         builder(lexicographicPredicateBuilder).build(config, orderBySpec(sort, nullFlagSpecBuilder = nullFlagSpecBuilder))
@@ -207,10 +229,13 @@ class WhereClauseSpecBuilderTest {
     fun `given nullable column with null pivot, when built, then NullFlagComponent contains spec returned by nullFlagSpecBuilder`() {
         val config = paginationConfig { nullSortEnabled = true }
         lateinit var capturedComponents: List<ComparableComponent>
-        val lexicographicPredicateBuilder = lexicographicPredicateBuilderStub { onBuild = { capturedComponents = it; Op.TRUE } }
+        val lexicographicPredicateBuilder =
+            lexicographicPredicateBuilderStub { onBuild = { capturedComponents = it; Op.TRUE } }
         val expectedExpression = intLiteral(1)
         val expectedPivotExpression = intLiteral(0)
-        val nullFlagSpecBuilder = nullFlagSpecBuilderStub { onBuild = { _, _, _ -> NullFlagSpec(expectedExpression, SortDirection.ASC, expectedPivotExpression) } }
+        val nullFlagSpecBuilder = nullFlagSpecBuilderStub {
+            onBuild = { _, _, _ -> NullFlagSpec(expectedExpression, SortDirection.ASC, expectedPivotExpression) }
+        }
         val sort = resolvedSort(SortSpec("score", SortDirection.ASC, null), TestTable.score, mappedPivot = null)
 
         builder(lexicographicPredicateBuilder).build(config, orderBySpec(sort, nullFlagSpecBuilder = nullFlagSpecBuilder))
