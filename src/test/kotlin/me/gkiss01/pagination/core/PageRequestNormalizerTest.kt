@@ -12,7 +12,7 @@ class PageRequestNormalizerTest {
     private fun testNormalizer(
         config: PaginationConfig = paginationConfig(),
         decodedCursor: SortCursor? = null
-    ) = PageRequestNormalizer(
+    ) = DefaultPageRequestNormalizer(
         config,
         sortCursorCodecStub { onDecode = { decodedCursor } }
     )

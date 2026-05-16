@@ -2,12 +2,16 @@ package me.gkiss01.pagination.core
 
 import me.gkiss01.pagination.core.utils.toSortDirection
 
-internal class PageRequestNormalizer(
+interface PageRequestNormalizer {
+    fun normalize(request: RawPageRequest): PageRequest
+}
+
+internal class DefaultPageRequestNormalizer(
     val config: PaginationConfig,
     val cursorCodec: SortCursorCodec
-) {
+) : PageRequestNormalizer {
 
-    fun normalize(request: RawPageRequest): PageRequest {
+    override fun normalize(request: RawPageRequest): PageRequest {
         val pageSize = parsePageSize(request.pageSize)
         val sorts = parseSorts(request.sorts)
         val cursor = parseCursor(request.cursor)
