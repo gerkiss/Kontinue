@@ -6,11 +6,8 @@ import org.jetbrains.exposed.v1.core.Expression
 import org.jetbrains.exposed.v1.core.SortOrder
 
 internal data class OrderBySpec(
-    val normalizedSorts: List<SortSpec>,
-    val appliedSorts: List<SortSpec>,
-    val ignoredSorts: List<SortSpec>,
+    val fieldResolution: SortFieldResolution,
     val orderBy: List<Pair<Expression<*>, SortOrder>>,
-    val resolvedSorts: List<ResolvedSortSpec<*>>,
     val nullFlagSpecBuilder: NullFlagSpecBuilder
 )
 

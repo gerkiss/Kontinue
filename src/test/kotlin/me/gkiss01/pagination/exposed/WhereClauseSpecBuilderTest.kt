@@ -37,11 +37,11 @@ class WhereClauseSpecBuilderTest {
         vararg resolvedSorts: ResolvedSortSpec<*>,
         nullFlagSpecBuilder: NullFlagSpecBuilder = nullFlagSpecBuilderStub()
     ) = OrderBySpec(
-        normalizedSorts = resolvedSorts.map { it.sort },
-        appliedSorts = resolvedSorts.map { it.sort },
-        ignoredSorts = emptyList(),
+        fieldResolution = SortFieldResolution(
+            normalizedSorts = resolvedSorts.map { it.sort },
+            resolvedSorts = resolvedSorts.toList()
+        ),
         orderBy = emptyList(),
-        resolvedSorts = resolvedSorts.toList(),
         nullFlagSpecBuilder = nullFlagSpecBuilder
     )
 

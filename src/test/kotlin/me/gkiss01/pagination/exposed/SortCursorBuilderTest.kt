@@ -28,11 +28,11 @@ class SortCursorBuilderTest {
         normalizedSorts: List<SortSpec>,
         vararg resolvedSorts: ResolvedSortSpec<*>
     ) = OrderBySpec(
-        normalizedSorts = normalizedSorts,
-        appliedSorts = resolvedSorts.map { it.sort },
-        ignoredSorts = normalizedSorts.filter { n -> resolvedSorts.none { it.field == n.field } },
+        fieldResolution = SortFieldResolution(
+            normalizedSorts = normalizedSorts,
+            resolvedSorts = resolvedSorts.toList()
+        ),
         orderBy = emptyList(),
-        resolvedSorts = resolvedSorts.toList(),
         nullFlagSpecBuilder = nullFlagSpecBuilderStub()
     )
 

@@ -88,8 +88,8 @@ internal fun Query.paginated(
         metadata = PageMetadata(
             removedSorts = request.removedSorts,
             addedSorts = request.addedSorts,
-            appliedSorts = orderBySpec.appliedSorts,
-            ignoredSorts = orderBySpec.ignoredSorts
+            appliedSorts = orderBySpec.fieldResolution.appliedSorts,
+            ignoredSorts = orderBySpec.fieldResolution.ignoredSorts
         )
     )
 }

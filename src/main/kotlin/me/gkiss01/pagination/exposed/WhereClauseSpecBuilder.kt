@@ -26,8 +26,8 @@ internal class DefaultWhereClauseSpecBuilder(
     private fun buildComparisonComponents(
         config: PaginationConfig,
         orderBy: OrderBySpec
-    ): List<ComparableComponent> = buildList(orderBy.resolvedSorts.size * 2) {
-        for (sortSpec in orderBy.resolvedSorts) {
+    ): List<ComparableComponent> = buildList(orderBy.fieldResolution.resolvedSorts.size * 2) {
+        for (sortSpec in orderBy.fieldResolution.resolvedSorts) {
             val pivotValue = sortSpec.pivotValue
 
             if (config.nullSortEnabled && sortSpec.isNullable) {

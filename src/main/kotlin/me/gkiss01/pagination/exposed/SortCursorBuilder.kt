@@ -11,9 +11,9 @@ internal interface SortCursorBuilder {
 internal class DefaultSortCursorBuilder : SortCursorBuilder {
 
     override fun build(orderBy: OrderBySpec, lastRow: ResultRow): SortCursor {
-        val resolvedByField = orderBy.resolvedSorts.associateBy { it.field }
+        val resolvedByField = orderBy.fieldResolution.resolvedSorts.associateBy { it.field }
 
-        val anchors = orderBy.normalizedSorts.map { sort ->
+        val anchors = orderBy.fieldResolution.normalizedSorts.map { sort ->
             val value = resolvedByField[sort.field]?.encodeFrom(lastRow)
             SortCursorAnchor(
                 field = sort.field,
