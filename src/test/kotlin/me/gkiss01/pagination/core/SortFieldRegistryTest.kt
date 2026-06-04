@@ -1,9 +1,8 @@
-package me.gkiss01.pagination.exposed
+package me.gkiss01.pagination.core
 
-import me.gkiss01.pagination.exposed.helpers.AnotherTestTable
-import me.gkiss01.pagination.exposed.helpers.TestTable
-import me.gkiss01.pagination.exposed.helpers.assertName
-import me.gkiss01.pagination.exposed.helpers.assertTable
+import me.gkiss01.pagination.core.helpers.assertName
+import me.gkiss01.pagination.core.helpers.assertTable
+import me.gkiss01.pagination.core.stubs.sortFieldStub
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
@@ -23,8 +22,8 @@ class SortFieldRegistryTest {
     @Test
     fun `given unique qualified names, when registry is created, then no exception is thrown`() {
         SortFieldRegistry(
-            sortField(TestTable.id),
-            sortField(TestTable.name)
+            sortFieldStub<Int>(name = "id", table = "test_table"),
+            sortFieldStub<Int>(name = "name", table = "test_table")
         )
     }
 
@@ -32,8 +31,8 @@ class SortFieldRegistryTest {
     fun `given duplicate qualified names, when registry is created, then throws`() {
         assertFailsWith<IllegalArgumentException> {
             SortFieldRegistry(
-                sortField(TestTable.id, name = "id", table = "test"),
-                sortField(TestTable.id, name = "id", table = "test")
+                sortFieldStub<Int>(name = "id", table = "test"),
+                sortFieldStub<Int>(name = "id", table = "test")
             )
         }
     }
@@ -41,8 +40,8 @@ class SortFieldRegistryTest {
     @Test
     fun `given same simple name but different tables, when registry is created, then no exception is thrown`() {
         SortFieldRegistry(
-            sortField(TestTable.id, name = "id", table = "test"),
-            sortField(AnotherTestTable.id, name = "id", table = "another")
+            sortFieldStub<Int>(name = "id", table = "test"),
+            sortFieldStub<Int>(name = "id", table = "another")
         )
     }
 
@@ -53,8 +52,8 @@ class SortFieldRegistryTest {
     @Test
     fun `given qualified name, when looked up, then exact field is returned`() {
         val registry = SortFieldRegistry(
-            sortField(TestTable.id),
-            sortField(TestTable.name)
+            sortFieldStub<Int>(name = "id", table = "test_table"),
+            sortFieldStub<Int>(name = "name", table = "test_table")
         )
 
         val result = registry.lookupField("test_table.name")
@@ -67,8 +66,8 @@ class SortFieldRegistryTest {
     @Test
     fun `given simple name, when looked up, then exact field is returned`() {
         val registry = SortFieldRegistry(
-            sortField(TestTable.id),
-            sortField(TestTable.name)
+            sortFieldStub<Int>(name = "id", table = "test_table"),
+            sortFieldStub<Int>(name = "name", table = "test_table")
         )
 
         val result = registry.lookupField("name")
@@ -81,8 +80,8 @@ class SortFieldRegistryTest {
     @Test
     fun `given ambiguous simple name, when looked up by simple name, then first matching field is returned`() {
         val registry = SortFieldRegistry(
-            sortField(TestTable.id, name = "id", table = "test"),
-            sortField(AnotherTestTable.id, name = "id", table = "another")
+            sortFieldStub<Int>(name = "id", table = "test"),
+            sortFieldStub<Int>(name = "id", table = "another")
         )
 
         val result = registry.lookupField("id")
@@ -95,8 +94,8 @@ class SortFieldRegistryTest {
     @Test
     fun `given ambiguous simple name, when looked up by qualified name, then correct table field is returned`() {
         val registry = SortFieldRegistry(
-            sortField(TestTable.id, name = "id", table = "test"),
-            sortField(AnotherTestTable.id, name = "id", table = "another")
+            sortFieldStub<Int>(name = "id", table = "test"),
+            sortFieldStub<Int>(name = "id", table = "another")
         )
 
         val result = registry.lookupField("another.id")
@@ -109,7 +108,7 @@ class SortFieldRegistryTest {
     @Test
     fun `given unknown name, when looked up, then null is returned`() {
         val registry = SortFieldRegistry(
-            sortField(TestTable.id)
+            sortFieldStub<Int>(name = "id", table = "test_table")
         )
 
         assertNull(registry.lookupField("nonexistent"))
@@ -117,5 +116,5 @@ class SortFieldRegistryTest {
     }
 
     // endregion
-}
 
+}

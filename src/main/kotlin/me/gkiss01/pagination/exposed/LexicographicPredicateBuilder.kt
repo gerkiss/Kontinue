@@ -1,5 +1,6 @@
 package me.gkiss01.pagination.exposed
 
+import me.gkiss01.pagination.core.ResolvedSortField
 import me.gkiss01.pagination.core.SortDirection
 import org.jetbrains.exposed.v1.core.*
 
@@ -30,10 +31,10 @@ internal sealed interface ComparableComponent {
  *
  * **Fallback:** If no disjunct term survives (all components have `after() == Op.FALSE`), the result
  * is [Op.TRUE]. In practice this cannot occur: [WhereClauseSpecBuilder] never passes a null-pivot
- * [ValueComponent] for nullable columns — it emits a [NullFlagComponent] instead, whose `after()`
+ * [ValueComponent] for nullable columns — it emits a [NullComponent] instead, whose `after()`
  * always produces a real SQL comparison.
  *
- * **Nullable columns** require a [NullFlagComponent] preceding their [ValueComponent], even when the
+ * **Nullable columns** require a [NullComponent] preceding their [ValueComponent], even when the
  * pivot is non-null. Without it, a plain `column > pivotValue` would silently exclude NULL rows,
  * which come *after* all non-null values under NULLS_LAST ordering.
  *
@@ -71,34 +72,33 @@ internal object DefaultLexicographicPredicateBuilder : LexicographicPredicateBui
     }
 }
 
-internal data class NullFlagComponent(
-    val expression: Expression<Int>,
-    val direction: SortDirection,
-    val pivotExpression: Expression<Int>
+internal data class NullComponent(
+    val spec: NullFlagSpec
 ) : ComparableComponent {
 
-    override fun eq(): Op<Boolean> = expression eq pivotExpression
+    override fun eq(): Op<Boolean> = spec.expression eq spec.pivotExpression
 
-    override fun after(): Op<Boolean> = when (direction) {
-        SortDirection.ASC -> expression.greater(pivotExpression)
-        SortDirection.DESC -> expression.less(pivotExpression)
+    override fun after(): Op<Boolean> = when (spec.direction) {
+        SortDirection.ASC -> spec.expression.greater(spec.pivotExpression)
+        SortDirection.DESC -> spec.expression.less(spec.pivotExpression)
     }
 }
 
 internal data class ValueComponent<T : Comparable<T>>(
-    val column: Column<T?>,
-    val direction: SortDirection,
-    val pivotValue: T?
+    val field: ResolvedSortField<T>
 ) : ComparableComponent {
 
+    private val reference get() = field.field.reference.exposedColumnReference()
+
     override fun eq(): Op<Boolean> =
-        if (pivotValue == null) column.isNull() else column eq pivotValue
+        if (field.pivotValue == null) reference.column.isNull()
+        else reference.column eq field.pivotValue
 
     override fun after(): Op<Boolean> {
-        if (pivotValue == null) return Op.FALSE
-        return when (direction) {
-            SortDirection.ASC -> column.greater(pivotValue)
-            SortDirection.DESC -> column.less(pivotValue)
+        val value = field.pivotValue ?: return Op.FALSE
+        return when (field.sort.direction) {
+            SortDirection.ASC -> reference.column.greater(value)
+            SortDirection.DESC -> reference.column.less(value)
         }
     }
 }

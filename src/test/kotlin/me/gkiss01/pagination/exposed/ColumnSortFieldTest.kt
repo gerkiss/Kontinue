@@ -1,10 +1,37 @@
 package me.gkiss01.pagination.exposed
 
-import me.gkiss01.pagination.exposed.helpers.*
+import me.gkiss01.pagination.core.helpers.assertName
+import me.gkiss01.pagination.core.helpers.assertReference
+import me.gkiss01.pagination.core.helpers.assertTable
+import me.gkiss01.pagination.exposed.helpers.TestIdTable
+import me.gkiss01.pagination.exposed.helpers.TestTable
 import me.gkiss01.pagination.exposed.stubs.columnValueMapperStub
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
 
-class SortFieldTest {
+class ColumnSortFieldTest {
+
+    @Test
+    fun `given non-nullable column, when sortField is called, then reference points to the correct column`() {
+        val field = sortField(TestTable.id)
+
+        field.assertReference(ColumnReference.from(TestTable.id))
+    }
+
+    @Test
+    fun `given nullable column, when sortField is called, then reference points to the correct column`() {
+        val field = sortField(TestTable.score)
+
+        field.assertReference(ColumnReference.from(TestTable.score))
+    }
+
+    @Test
+    fun `given EntityID column, when sortField is called, then reference points to the unwrapped id column`() {
+        val field = sortField(TestIdTable.id)
+
+        field.assertReference(ColumnReference.from(TestIdTable.id))
+    }
 
     @Test
     fun `given non-nullable column, when sortField is called, then name and table are derived from column`() {
@@ -12,7 +39,6 @@ class SortFieldTest {
 
         field.assertName("id")
         field.assertTable("test_table")
-        field.assertColumn(TestTable.id)
     }
 
     @Test
@@ -21,7 +47,6 @@ class SortFieldTest {
 
         field.assertName("my_id")
         field.assertTable("my_table")
-        field.assertColumn(TestTable.id)
     }
 
     @Test
@@ -30,7 +55,6 @@ class SortFieldTest {
 
         field.assertName("score")
         field.assertTable("test_table")
-        field.assertColumn(TestTable.score)
     }
 
     @Test
@@ -39,7 +63,6 @@ class SortFieldTest {
 
         field.assertName("my_score")
         field.assertTable("my_table")
-        field.assertColumn(TestTable.score)
     }
 
     @Test
@@ -48,7 +71,6 @@ class SortFieldTest {
 
         field.assertName("id")
         field.assertTable("test_id_table")
-        field.assertColumn(TestIdTable.id)
     }
 
     @Test
@@ -57,28 +79,24 @@ class SortFieldTest {
 
         field.assertName("pk")
         field.assertTable("override")
-        field.assertColumn(TestIdTable.id)
     }
 
+
     @Test
-    fun `given no mapper, when sortField is called, then default mapper is used`() {
+    fun `given no value mapper, when sortField is called, then default mapper is used`() {
         val field = sortField(TestTable.id)
 
-        field.assertMapperIsDefault()
+        val boundMapper = assertIs<ColumnBoundValueMapper<Int>>(field.valueMapper)
+        assertIs<DefaultColumnValueMapper<Int>>(boundMapper.mapper)
     }
 
     @Test
-    fun `given custom mapper, when sortField is called, then that mapper is used`() {
+    fun `given custom value mapper, when sortField is called, then that mapper is used`() {
         val customMapper = columnValueMapperStub<Int>()
         val field = sortField(TestTable.id, mapper = customMapper)
 
-        field.assertMapper(customMapper)
-    }
-
-    @Test
-    fun `given name and table, when qualifiedName is accessed, then it is tableName dot fieldName`() {
-        val field = sortField(TestTable.name, name = "title", table = "books")
-
-        field.assertQualifiedName("books.title")
+        val boundMapper = assertIs<ColumnBoundValueMapper<Int>>(field.valueMapper)
+        assertIs<ColumnValueMapper<Int>>(boundMapper.mapper)
+        assertEquals(customMapper, boundMapper.mapper)
     }
 }

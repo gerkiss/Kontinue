@@ -8,6 +8,3 @@ internal data class NullFlagSpec(
     val direction: SortDirection,
     val pivotExpression: Expression<Int>
 )
-
-internal fun NullFlagSpec.toNullFlagComponent(): NullFlagComponent =
-    NullFlagComponent(expression, direction, pivotExpression)

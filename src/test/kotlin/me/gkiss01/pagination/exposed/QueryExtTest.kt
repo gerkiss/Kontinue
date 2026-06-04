@@ -53,6 +53,26 @@ class QueryExtTest {
         assertNull(page.nextCursor)
     }
 
+    @Test
+    fun `given page size 0 with cursor, when paginated, then remaining rows are returned and nextCursor is null`() {
+        val config = paginationConfig { defaultTieBreakerField = "id"; defaultSortDirection = SortDirection.ASC }
+        val pagination = Pagination(config)
+        val rawRequest = RawPageRequest(pageSize = "2", cursor = null, sorts = listOf("id,asc"))
+        val firstRequest = pagination.normalizeRequest(rawRequest)
+        val firstPage = withDatabaseContext { Books.selectAll().paginated(pagination, firstRequest) }
+        assertNotNull(firstPage.nextCursor)
+
+        val secondRequest = pagination.normalizeRequest(rawRequest.copy(pageSize = "0", cursor = firstPage.nextCursor))
+        val secondPage = withDatabaseContext { Books.selectAll().paginated(pagination, secondRequest) }
+        val ids = secondPage.items.map { it[Books.id] }
+
+        assertEquals(3, ids.size)
+        assertEquals(3, ids[0])
+        assertEquals(4, ids[1])
+        assertEquals(5, ids[2])
+        assertNull(secondPage.nextCursor)
+    }
+
     // endregion
 
     // region first page

@@ -26,24 +26,25 @@ internal class DefaultWhereClauseSpecBuilder(
     private fun buildComparisonComponents(
         config: PaginationConfig,
         orderBy: OrderBySpec
-    ): List<ComparableComponent> = buildList(orderBy.fieldResolution.resolvedSorts.size * 2) {
-        for (sortSpec in orderBy.fieldResolution.resolvedSorts) {
-            val pivotValue = sortSpec.pivotValue
+    ): List<ComparableComponent> = buildList(orderBy.lookup.resolvedFields.size * 2) {
+        for (sortField in orderBy.lookup.resolvedFields) {
+            val pivotValue = sortField.pivotValue
 
-            if (config.nullSortEnabled && sortSpec.isNullable) {
+            if (config.nullSortEnabled && sortField.field.reference.isNullable) {
+                val reference = sortField.field.reference.exposedColumnReference()
                 val nullFlagSpec = orderBy.nullFlagSpecBuilder.build(
-                    column = sortSpec.column,
+                    column = reference.column,
                     sortOrder = config.nullSortOrder,
                     pivotValue = pivotValue
                 )
-                add(nullFlagSpec.toNullFlagComponent())
+                add(NullComponent(nullFlagSpec))
 
-                if (pivotValue != null) add(sortSpec.toValueComponent())
+                if (pivotValue != null) add(ValueComponent(sortField))
             } else {
-                if (!sortSpec.isNullable && pivotValue == null)
-                    throw InvalidCursorException("Cursor value for non-nullable field '${sortSpec.field}' cannot be null")
+                if (!sortField.field.reference.isNullable && pivotValue == null)
+                    throw InvalidCursorException("Cursor value for non-nullable field '${sortField.field}' cannot be null")
 
-                add(sortSpec.toValueComponent())
+                add(ValueComponent(sortField))
             }
         }
     }

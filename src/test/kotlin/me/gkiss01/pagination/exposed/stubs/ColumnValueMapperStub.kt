@@ -8,18 +8,17 @@ fun <T : Comparable<T>> columnValueMapperStub(
 ): ColumnValueMapperStub<T> = ColumnValueMapperStub<T>().apply(block)
 
 class ColumnValueMapperStub<T : Comparable<T>>(
-    var onValueFromString: (String?, Column<T?>) -> T? = { _, _ ->
+    var onValueFromString: (Column<T?>, String?) -> T? = { _, _ ->
         error("ColumnValueMapperStub.onValueFromString was not configured")
     },
-    var onValueToString: (T?, Column<T?>) -> String? = { _, _ ->
+    var onValueToString: (Column<T?>, T?) -> String? = { _, _ ->
         error("ColumnValueMapperStub.onValueToString was not configured")
     }
 ) : ColumnValueMapper<T> {
 
-    override fun valueFromString(value: String?, column: Column<T?>): T? =
-        onValueFromString(value, column)
+    override fun valueFromString(column: Column<T?>, value: String?): T? =
+        onValueFromString(column, value)
 
-    override fun valueToString(value: T?, column: Column<T?>): String? =
-        onValueToString(value, column)
+    override fun valueToString(column: Column<T?>, value: T?): String? =
+        onValueToString(column, value)
 }
-

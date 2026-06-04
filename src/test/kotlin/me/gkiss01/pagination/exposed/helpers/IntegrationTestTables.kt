@@ -1,6 +1,6 @@
 package me.gkiss01.pagination.exposed.helpers
 
-import me.gkiss01.pagination.exposed.SortFieldRegistry
+import me.gkiss01.pagination.core.SortFieldRegistry
 import me.gkiss01.pagination.exposed.SortableTable
 import me.gkiss01.pagination.exposed.sortField
 import org.jetbrains.exposed.v1.core.Table

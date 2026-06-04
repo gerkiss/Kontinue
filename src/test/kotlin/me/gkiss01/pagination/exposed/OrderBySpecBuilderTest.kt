@@ -1,17 +1,13 @@
 package me.gkiss01.pagination.exposed
 
-import me.gkiss01.pagination.core.PaginationConfig
-import me.gkiss01.pagination.core.SortDirection
-import me.gkiss01.pagination.core.SortSpec
+import me.gkiss01.pagination.core.*
 import me.gkiss01.pagination.core.helpers.paginationConfig
+import me.gkiss01.pagination.core.stubs.sortFieldLookupResolverStub
 import me.gkiss01.pagination.exposed.helpers.TestTable
 import me.gkiss01.pagination.exposed.helpers.assertHasExactlyOrderBy
 import me.gkiss01.pagination.exposed.helpers.assertOrderByAt
 import me.gkiss01.pagination.exposed.helpers.assertOrderByCount
-import me.gkiss01.pagination.exposed.stubs.columnValueMapperStub
 import me.gkiss01.pagination.exposed.stubs.nullFlagSpecBuilderStub
-import me.gkiss01.pagination.exposed.stubs.sortFieldResolverStub
-import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.intLiteral
 import kotlin.test.Test
@@ -19,24 +15,19 @@ import kotlin.test.assertEquals
 
 class OrderBySpecBuilderTest {
 
-    private fun <T : Comparable<T>> resolvedSort(
-        sort: SortSpec,
-        column: Column<T?>
-    ): ResolvedSortSpec<T> = ResolvedSortSpec(sort = sort, column = column, mapper = columnValueMapperStub())
-
-    // region resolver delegation
+    // region lookup resolver delegation
 
     @Test
-    fun `when built, then resolver is called with correct config, registries and normalizedSorts`() {
+    fun `given config, registries and sorts, when built, then lookup resolver is called with those exact values`() {
         var capturedConfig: PaginationConfig? = null
         var capturedRegistries: List<SortFieldRegistry>? = null
         var capturedSorts: List<SortSpec>? = null
-        val sortFieldResolver = sortFieldResolverStub {
+        val sortFieldLookupResolver = sortFieldLookupResolverStub {
             onResolve = { config, registries, sorts ->
                 capturedConfig = config
                 capturedRegistries = registries
                 capturedSorts = sorts
-                SortFieldResolution(sorts, emptyList())
+                SortFieldLookup(sorts, emptyList())
             }
         }
         val config = paginationConfig { nullSortEnabled = true }
@@ -44,7 +35,7 @@ class OrderBySpecBuilderTest {
         val sort = SortSpec("id", SortDirection.ASC)
         val builder = DefaultOrderBySpecBuilder(
             nullFlagSpecBuilder = nullFlagSpecBuilderStub(),
-            sortFieldResolver = sortFieldResolver
+            sortFieldLookupResolver = sortFieldLookupResolver
         )
 
         builder.build(config, listOf(registry), listOf(sort))
@@ -55,20 +46,20 @@ class OrderBySpecBuilderTest {
     }
 
     @Test
-    fun `when built, then fieldResolution contains the resolution returned by the resolver`() {
+    fun `given lookup resolver returning a specific lookup, when built, then result contains that lookup`() {
         val sort = SortSpec("unknown", SortDirection.ASC)
-        val sortFieldResolver = sortFieldResolverStub {
-            onResolve = { _, _, sorts -> SortFieldResolution(sorts, emptyList()) }
+        val sortFieldLookupResolver = sortFieldLookupResolverStub {
+            onResolve = { _, _, sorts -> SortFieldLookup(sorts, emptyList()) }
         }
         val builder = DefaultOrderBySpecBuilder(
             nullFlagSpecBuilder = nullFlagSpecBuilderStub(),
-            sortFieldResolver = sortFieldResolver
+            sortFieldLookupResolver = sortFieldLookupResolver
         )
 
         val result = builder.build(paginationConfig(), emptyList(), listOf(sort))
 
-        val expected = SortFieldResolution(listOf(sort), emptyList())
-        assertEquals(expected, result.fieldResolution)
+        val expected = SortFieldLookup(listOf(sort), emptyList())
+        assertEquals(expected, result.lookup)
     }
 
     // endregion
@@ -76,15 +67,15 @@ class OrderBySpecBuilderTest {
     // region orderBy expressions
 
     @Test
-    fun `given non-nullable resolved sort, when built, then orderBy has one column entry`() {
+    fun `given non-nullable resolved field, when built, then orderBy has one column entry`() {
         val sort = SortSpec("id", SortDirection.DESC)
-        val resolvedSort = resolvedSort(sort, TestTable.id.asComparableColumn())
-        val sortFieldResolver = sortFieldResolverStub {
-            onResolve = { _, _, sorts -> SortFieldResolution(sorts, listOf(resolvedSort)) }
+        val resolved = ResolvedSortField(sort = sort, field = sortField(TestTable.id))
+        val sortFieldLookupResolver = sortFieldLookupResolverStub {
+            onResolve = { _, _, sorts -> SortFieldLookup(sorts, listOf(resolved)) }
         }
         val builder = DefaultOrderBySpecBuilder(
             nullFlagSpecBuilder = nullFlagSpecBuilderStub(),
-            sortFieldResolver = sortFieldResolver
+            sortFieldLookupResolver = sortFieldLookupResolver
         )
 
         val result = builder.build(paginationConfig(), emptyList(), listOf(sort))
@@ -93,18 +84,18 @@ class OrderBySpecBuilderTest {
     }
 
     @Test
-    fun `given non-nullable resolved sort, when built, then nullFlagSpecBuilder is never called`() {
+    fun `given non-nullable resolved field, when built, then nullFlagSpecBuilder is never called`() {
         val nullFlagSpecBuilderStub = nullFlagSpecBuilderStub {
             onBuild = { _, _, _ -> error("NullFlagSpecBuilder.build should not be called for non-nullable column") }
         }
         val sort = SortSpec("id", SortDirection.ASC)
-        val resolvedSort = resolvedSort(sort, TestTable.id.asComparableColumn())
-        val sortFieldResolver = sortFieldResolverStub {
-            onResolve = { _, _, sorts -> SortFieldResolution(sorts, listOf(resolvedSort)) }
+        val resolved = ResolvedSortField(sort = sort, field = sortField(TestTable.id))
+        val sortFieldLookupResolver = sortFieldLookupResolverStub {
+            onResolve = { _, _, sorts -> SortFieldLookup(sorts, listOf(resolved)) }
         }
         val builder = DefaultOrderBySpecBuilder(
             nullFlagSpecBuilder = nullFlagSpecBuilderStub,
-            sortFieldResolver = sortFieldResolver
+            sortFieldLookupResolver = sortFieldLookupResolver
         )
 
         val result = builder.build(paginationConfig(), emptyList(), listOf(sort))
@@ -113,7 +104,7 @@ class OrderBySpecBuilderTest {
     }
 
     @Test
-    fun `given nullable resolved sort with nullSortEnabled true, when built, then orderBy has null flag entry before the column entry`() {
+    fun `given non-nullable and nullable resolved fields with nullSortEnabled true, when built, then nullable field gets a null flag entry before its column entry`() {
         val nullFlagExpression = intLiteral(99)
         val nullFlagSpecBuilderStub = nullFlagSpecBuilderStub {
             onBuild = { _, _, _ ->
@@ -126,15 +117,15 @@ class OrderBySpecBuilderTest {
         }
         val sortName = SortSpec("name", SortDirection.DESC)
         val sortScore = SortSpec("score", SortDirection.ASC)
-        val resolvedName = resolvedSort(sortName, TestTable.name.asComparableColumn())
-        val resolvedScore = resolvedSort(sortScore, TestTable.score)
-        val sortFieldResolver = sortFieldResolverStub {
-            onResolve = { _, _, sorts -> SortFieldResolution(sorts, listOf(resolvedName, resolvedScore)) }
+        val resolvedName = ResolvedSortField(sort = sortName, field = sortField(TestTable.name))
+        val resolvedScore = ResolvedSortField(sort = sortScore, field = sortField(TestTable.score))
+        val sortFieldLookupResolver = sortFieldLookupResolverStub {
+            onResolve = { _, _, sorts -> SortFieldLookup(sorts, listOf(resolvedName, resolvedScore)) }
         }
         val config = paginationConfig { nullSortEnabled = true }
         val builder = DefaultOrderBySpecBuilder(
             nullFlagSpecBuilder = nullFlagSpecBuilderStub,
-            sortFieldResolver = sortFieldResolver
+            sortFieldLookupResolver = sortFieldLookupResolver
         )
 
         val result = builder.build(config, emptyList(), listOf(sortName, sortScore))

@@ -1,24 +1,22 @@
-package me.gkiss01.pagination.exposed
+package me.gkiss01.pagination.core
 
-import me.gkiss01.pagination.core.InvalidSortException
-import me.gkiss01.pagination.core.SortDirection
-import me.gkiss01.pagination.core.SortSpec
-import me.gkiss01.pagination.core.UnsupportedSortFieldPolicy
-import me.gkiss01.pagination.core.helpers.paginationConfig
-import me.gkiss01.pagination.exposed.helpers.*
-import me.gkiss01.pagination.exposed.stubs.columnValueMapperStub
+import me.gkiss01.pagination.core.helpers.*
+import me.gkiss01.pagination.core.stubs.SortFieldReferenceStub
+import me.gkiss01.pagination.core.stubs.sortFieldStub
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-class SortFieldResolverTest {
+class SortFieldLookupResolverTest {
+
+    private val resolver = DefaultSortFieldLookupResolver
 
     // region empty
 
     @Test
     fun `given empty normalizedSorts, when resolved, then all lists are empty`() {
-        val registry = SortFieldRegistry(sortField(TestTable.id))
+        val registry = SortFieldRegistry(sortFieldStub<Int>(name = "id", table = "test_table"))
 
-        val result = DefaultSortFieldResolver.resolve(paginationConfig(), listOf(registry), emptyList())
+        val result = resolver.resolve(paginationConfig(), listOf(registry), emptyList())
 
         result.assertNormalizedIsEmpty()
         result.assertAppliedIsEmpty()
@@ -31,12 +29,12 @@ class SortFieldResolverTest {
     // region unsupported field policy
 
     @Test
-    fun `given unknown sort field and IGNORE policy, when resolved, then resolvedSorts and appliedSorts are empty, ignoredSorts contains field`() {
+    fun `given unknown sort field and IGNORE policy, when resolved, then resolvedFields and appliedSorts are empty, ignoredSorts contains field`() {
         val config = paginationConfig { unsupportedSortFieldPolicy = UnsupportedSortFieldPolicy.IGNORE }
-        val registry = SortFieldRegistry(sortField(TestTable.id))
+        val registry = SortFieldRegistry(sortFieldStub<Int>(name = "id", table = "test_table"))
         val sort = SortSpec("unknown", SortDirection.ASC)
 
-        val result = DefaultSortFieldResolver.resolve(config, listOf(registry), listOf(sort))
+        val result = resolver.resolve(config, listOf(registry), listOf(sort))
 
         result.assertHasExactlyNormalized(sort)
         result.assertAppliedIsEmpty()
@@ -47,11 +45,11 @@ class SortFieldResolverTest {
     @Test
     fun `given unknown sort field and ERROR policy, when resolved, then InvalidSortException is thrown`() {
         val config = paginationConfig { unsupportedSortFieldPolicy = UnsupportedSortFieldPolicy.ERROR }
-        val registry = SortFieldRegistry(sortField(TestTable.id))
+        val registry = SortFieldRegistry(sortFieldStub<Int>(name = "id", table = "test_table"))
         val sort = SortSpec("unknown", SortDirection.ASC)
 
         assertFailsWith<InvalidSortException> {
-            DefaultSortFieldResolver.resolve(config, listOf(registry), listOf(sort))
+            resolver.resolve(config, listOf(registry), listOf(sort))
         }
     }
 
@@ -59,13 +57,13 @@ class SortFieldResolverTest {
     fun `given mixed known and unknown sort fields with IGNORE policy, when resolved, then appliedSorts and ignoredSorts are correct`() {
         val config = paginationConfig { unsupportedSortFieldPolicy = UnsupportedSortFieldPolicy.IGNORE }
         val registry = SortFieldRegistry(
-            sortField(TestTable.id),
-            sortField(TestTable.name)
+            sortFieldStub<Int>(name = "id", table = "test_table"),
+            sortFieldStub<String>(name = "name", table = "test_table")
         )
         val knownSort = SortSpec("id", SortDirection.ASC)
         val unknownSort = SortSpec("unknown", SortDirection.DESC)
 
-        val result = DefaultSortFieldResolver.resolve(config, listOf(registry), listOf(knownSort, unknownSort))
+        val result = resolver.resolve(config, listOf(registry), listOf(knownSort, unknownSort))
 
         result.assertHasExactlyNormalized(knownSort, unknownSort)
         result.assertHasExactlyApplied(knownSort)
@@ -79,11 +77,11 @@ class SortFieldResolverTest {
 
     @Test
     fun `given known sort field in second registry, when resolved, then field is resolved`() {
-        val registry1 = SortFieldRegistry(sortField(TestTable.id))
-        val registry2 = SortFieldRegistry(sortField(TestTable.name))
+        val registry1 = SortFieldRegistry(sortFieldStub<Int>(name = "id", table = "test_table"))
+        val registry2 = SortFieldRegistry(sortFieldStub<String>(name = "name", table = "test_table"))
         val sort = SortSpec("name", SortDirection.ASC)
 
-        val result = DefaultSortFieldResolver.resolve(paginationConfig(), listOf(registry1, registry2), listOf(sort))
+        val result = resolver.resolve(paginationConfig(), listOf(registry1, registry2), listOf(sort))
 
         result.assertHasExactlyApplied(sort)
         result.assertIgnoredIsEmpty()
@@ -92,11 +90,11 @@ class SortFieldResolverTest {
 
     @Test
     fun `given two registries with same field name and simple name sort, when resolved, then first registry field is used`() {
-        val registry1 = SortFieldRegistry(sortField(TestTable.id))
-        val registry2 = SortFieldRegistry(sortField(AnotherTestTable.id))
+        val registry1 = SortFieldRegistry(sortFieldStub<Int>(name = "id", table = "test_table"))
+        val registry2 = SortFieldRegistry(sortFieldStub<Int>(name = "id", table = "another_test_table"))
         val sort = SortSpec("id", SortDirection.ASC)
 
-        val result = DefaultSortFieldResolver.resolve(paginationConfig(), listOf(registry1, registry2), listOf(sort))
+        val result = resolver.resolve(paginationConfig(), listOf(registry1, registry2), listOf(sort))
 
         result.assertHasExactlyApplied(sort)
         result.assertIgnoredIsEmpty()
@@ -105,11 +103,11 @@ class SortFieldResolverTest {
 
     @Test
     fun `given two registries with same field name and qualified name sort, when resolved, then correct registry field is used`() {
-        val registry1 = SortFieldRegistry(sortField(TestTable.id))
-        val registry2 = SortFieldRegistry(sortField(AnotherTestTable.id))
+        val registry1 = SortFieldRegistry(sortFieldStub<Int>(name = "id", table = "test_table"))
+        val registry2 = SortFieldRegistry(sortFieldStub<Int>(name = "id", table = "another_test_table"))
         val sort = SortSpec("another_test_table.id", SortDirection.ASC)
 
-        val result = DefaultSortFieldResolver.resolve(paginationConfig(), listOf(registry1, registry2), listOf(sort))
+        val result = resolver.resolve(paginationConfig(), listOf(registry1, registry2), listOf(sort))
 
         result.assertHasExactlyApplied(sort)
         result.assertIgnoredIsEmpty()
@@ -119,15 +117,15 @@ class SortFieldResolverTest {
     @Test
     fun `given multiple known sort fields, when resolved, then all are resolved with correct field and mapper`() {
         val registry = SortFieldRegistry(
-            sortField(TestTable.id),
-            sortField(TestTable.name, mapper = columnValueMapperStub())
+            sortFieldStub<Int>(name = "id", table = "test_table"),
+            sortFieldStub<String>(name = "name", table = "test_table")
         )
         val sorts = listOf(
             SortSpec("id", SortDirection.ASC),
             SortSpec("name", SortDirection.DESC)
         )
 
-        val result = DefaultSortFieldResolver.resolve(paginationConfig(), listOf(registry), sorts)
+        val result = resolver.resolve(paginationConfig(), listOf(registry), sorts)
 
         result.assertHasExactlyApplied(*sorts.toTypedArray())
         result.assertIgnoredIsEmpty()
@@ -144,21 +142,33 @@ class SortFieldResolverTest {
     @Test
     fun `given nullable sort field and nullSortEnabled false, when resolved, then InvalidSortException is thrown`() {
         val config = paginationConfig { nullSortEnabled = false }
-        val registry = SortFieldRegistry(sortField(TestTable.score))
+        val registry = SortFieldRegistry(
+            sortFieldStub<Double>(
+                reference = SortFieldReferenceStub(isNullable = true),
+                name = "score",
+                table = "test_table"
+            )
+        )
         val sorts = listOf(SortSpec("score", SortDirection.ASC))
 
         assertFailsWith<InvalidSortException> {
-            DefaultSortFieldResolver.resolve(config, listOf(registry), sorts)
+            resolver.resolve(config, listOf(registry), sorts)
         }
     }
 
     @Test
     fun `given nullable sort field and nullSortEnabled true, when resolved, then field is resolved`() {
         val config = paginationConfig { nullSortEnabled = true }
-        val registry = SortFieldRegistry(sortField(TestTable.score))
+        val registry = SortFieldRegistry(
+            sortFieldStub<Double>(
+                reference = SortFieldReferenceStub(isNullable = true),
+                name = "score",
+                table = "test_table"
+            )
+        )
         val sort = SortSpec("score", SortDirection.ASC)
 
-        val result = DefaultSortFieldResolver.resolve(config, listOf(registry), listOf(sort))
+        val result = resolver.resolve(config, listOf(registry), listOf(sort))
 
         result.assertHasExactlyApplied(sort)
         result.assertIgnoredIsEmpty()

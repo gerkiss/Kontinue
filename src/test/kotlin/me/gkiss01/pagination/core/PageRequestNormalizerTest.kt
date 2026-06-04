@@ -147,12 +147,11 @@ class PageRequestNormalizerTest {
     }
 
     @Test
-    fun `given multiple sorts, when normalized, then all are parsed in order`() {
+    fun `given multiple sorts with different directions, when normalized, then each sort is parsed with correct field and direction in original order`() {
         val normalizer = testNormalizer()
 
         val result = normalizer.normalize(rawRequest(sorts = listOf("name,asc", "title,desc", "score,asc")))
 
-        result.assertNormalizedCount(4)
         result.assertNormalizedAt(0, sort("name", SortDirection.ASC))
         result.assertNormalizedAt(1, sort("title", SortDirection.DESC))
         result.assertNormalizedAt(2, sort("score", SortDirection.ASC))

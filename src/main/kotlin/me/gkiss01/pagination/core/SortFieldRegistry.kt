@@ -1,4 +1,4 @@
-package me.gkiss01.pagination.exposed
+package me.gkiss01.pagination.core
 
 data class SortFieldRegistry(
     val fields: List<SortField<*>>
@@ -18,7 +18,7 @@ data class SortFieldRegistry(
     /**
      * Looks up a registered sort field by name.
      *
-     * Supports both simple names ("name") and qualified names ("users.name").
+     * Supports both simple names ("name") and qualified names ("table.name").
      *
      * @param name The field name from the sort request
      * @return The registered field definition, or null if not found

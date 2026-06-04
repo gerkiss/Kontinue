@@ -13,7 +13,7 @@ import kotlin.test.assertNull
 
 class ColumnValueMapperTest {
 
-    private val mapper = defaultColumnValueMapper<Int>()
+    private val mapper = DefaultColumnValueMapper<Int>()
 
     @Suppress("UNCHECKED_CAST")
     private fun <T : Any> columnWithStubType(stub: ColumnTypeStub<T>): Column<T?> {
@@ -28,7 +28,7 @@ class ColumnValueMapperTest {
         val stub = columnTypeStub<Int>()
         val column = columnWithStubType(stub)
 
-        val result = mapper.valueFromString(null, column)
+        val result = mapper.valueFromString(column, null)
 
         assertNull(result)
     }
@@ -38,7 +38,7 @@ class ColumnValueMapperTest {
         val stub = columnTypeStub { onValueFromDB = { 99 } }
         val column = columnWithStubType(stub)
 
-        val result = mapper.valueFromString("anything", column)
+        val result = mapper.valueFromString(column, "anything")
 
         assertEquals(99, result)
     }
@@ -49,7 +49,7 @@ class ColumnValueMapperTest {
         val column = columnWithStubType(stub)
 
         assertFailsWith<InvalidCursorException> {
-            mapper.valueFromString("bad", column)
+            mapper.valueFromString(column, "bad")
         }
     }
 
@@ -62,7 +62,7 @@ class ColumnValueMapperTest {
         val stub = columnTypeStub<Int>()
         val column = columnWithStubType(stub)
 
-        val result = mapper.valueToString(null, column)
+        val result = mapper.valueToString(column, null)
 
         assertNull(result)
     }
@@ -72,7 +72,7 @@ class ColumnValueMapperTest {
         val stub = columnTypeStub<Int> { onValueToDB = { 42 } }
         val column = columnWithStubType(stub)
 
-        val result = mapper.valueToString(1, column)
+        val result = mapper.valueToString(column, 1)
 
         assertEquals("42", result)
     }

@@ -1,9 +1,6 @@
 package me.gkiss01.pagination.exposed
 
-import me.gkiss01.pagination.core.Page
-import me.gkiss01.pagination.core.PageMetadata
-import me.gkiss01.pagination.core.PageRequest
-import me.gkiss01.pagination.core.Pagination
+import me.gkiss01.pagination.core.*
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.jdbc.Query
 import org.jetbrains.exposed.v1.jdbc.andWhere
@@ -80,7 +77,10 @@ internal fun Query.paginated(
     val hasNext = request.pageSize != 0 && fetched.size > request.pageSize
     val pageRows = if (hasNext) fetched.take(request.pageSize) else fetched
 
-    val nextCursor = if (hasNext) cursorBuilder.build(orderBySpec, pageRows.last()) else null
+    val nextCursor = if (hasNext) {
+        val resolver = ResultRowReferenceResolver(pageRows.last())
+        cursorBuilder.build(orderBySpec.lookup, resolver)
+    } else null
 
     return Page(
         items = pageRows,
@@ -88,8 +88,8 @@ internal fun Query.paginated(
         metadata = PageMetadata(
             removedSorts = request.removedSorts,
             addedSorts = request.addedSorts,
-            appliedSorts = orderBySpec.fieldResolution.appliedSorts,
-            ignoredSorts = orderBySpec.fieldResolution.ignoredSorts
+            appliedSorts = orderBySpec.lookup.appliedSorts,
+            ignoredSorts = orderBySpec.lookup.ignoredSorts
         )
     )
 }
