@@ -22,6 +22,11 @@ application {
 }
 
 dependencies {
+    // Pagination
+    implementation(projects.core)
+    implementation(projects.exposed)
+    implementation(projects.ktor)
+
     // Testing
     testImplementation(libs.kotlin.test.junit)
     testImplementation(libs.ktor.server.test.host)
