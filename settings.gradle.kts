@@ -7,6 +7,8 @@ dependencyResolutionManagement {
     }
 }
 
+include(":demo")
+
 include(":core")
 include(":exposed")
 include(":ktor")
