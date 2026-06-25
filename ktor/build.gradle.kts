@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.jvm)
+    id("maven-publish")
 }
 
 group = "me.gkiss01.pagination"
@@ -16,4 +17,17 @@ dependencies {
 
     testImplementation(libs.kotlin.test.junit)
     testImplementation(libs.ktor.server.test.host)
+}
+
+java {
+    withSourcesJar()
+}
+
+publishing {
+    publications {
+        create<MavenPublication>("maven") {
+            from(components["java"])
+            artifactId = "ktor"
+        }
+    }
 }
