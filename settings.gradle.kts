@@ -1,4 +1,4 @@
-rootProject.name = "Pagination"
+rootProject.name = "Kontinue"
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 dependencyResolutionManagement {

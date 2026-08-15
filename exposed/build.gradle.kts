@@ -29,7 +29,7 @@ publishing {
     publications {
         create<MavenPublication>("maven") {
             from(components["java"])
-            artifactId = "exposed"
+            artifactId = "kontinue-exposed"
         }
     }
 }

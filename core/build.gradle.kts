@@ -27,7 +27,7 @@ publishing {
     publications {
         create<MavenPublication>("maven") {
             from(components["java"])
-            artifactId = "core"
+            artifactId = "kontinue-core"
         }
     }
 }

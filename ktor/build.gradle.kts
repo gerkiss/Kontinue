@@ -27,7 +27,7 @@ publishing {
     publications {
         create<MavenPublication>("maven") {
             from(components["java"])
-            artifactId = "ktor"
+            artifactId = "kontinue-ktor"
         }
     }
 }
