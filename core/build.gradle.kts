@@ -5,8 +5,8 @@ plugins {
     id("maven-publish")
 }
 
-group = "me.gkiss01.pagination"
-version = "1.0.0"
+group = "io.github.gerkiss"
+version = "0.1.0"
 
 kotlin {
     explicitApi()
