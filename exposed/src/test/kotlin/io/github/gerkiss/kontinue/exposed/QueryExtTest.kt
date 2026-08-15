@@ -8,6 +8,7 @@ import io.github.gerkiss.kontinue.exposed.helpers.Books
 import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.jdbc.SchemaUtils
+import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import kotlin.test.*
 
