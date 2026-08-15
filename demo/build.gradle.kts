@@ -1,8 +1,12 @@
 plugins {
     alias(libs.plugins.jvm)
     alias(libs.plugins.ktor)
-    alias(libs.plugins.ksp)
     alias(libs.plugins.kotlinx.serialization)
+    alias(libs.plugins.koin.compiler)
+}
+
+koinCompiler {
+    strictSafety = true
 }
 
 group = "io.github.gerkiss"
@@ -40,7 +44,6 @@ dependencies {
     // Koin
     implementation(libs.koin.ktor)
     implementation(libs.koin.annotations)
-    ksp(libs.koin.kspCompiler)
 
     // Database
     implementation(libs.exposed.core)

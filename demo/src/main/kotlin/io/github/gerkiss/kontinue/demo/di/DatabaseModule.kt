@@ -3,11 +3,13 @@ package io.github.gerkiss.kontinue.demo.di
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.jetbrains.exposed.v1.jdbc.Database
+import org.koin.core.annotation.Configuration
 import org.koin.core.annotation.Module
 import org.koin.core.annotation.Single
 import javax.sql.DataSource
 
 @Module
+@Configuration
 class DatabaseModule {
 
     @Single
