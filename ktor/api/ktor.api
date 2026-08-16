@@ -1,0 +1,4 @@
+public final class io/github/gerkiss/kontinue/ktor/ApplicationCallExtKt {
+	public static final fun pageRequest (Lio/ktor/server/application/ApplicationCall;Lio/github/gerkiss/kontinue/core/Pagination;)Lio/github/gerkiss/kontinue/core/PageRequest;
+}
+

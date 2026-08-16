@@ -1,19 +1,22 @@
+import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
+
 plugins {
     alias(libs.plugins.jvm)
     alias(libs.plugins.kotlinx.serialization)
-    id("java-test-fixtures")
-    id("maven-publish")
+    alias(libs.plugins.maven.publish)
+    alias(libs.plugins.java.test.fixtures)
 }
-
-group = "io.github.gerkiss"
-version = "0.1.0"
 
 kotlin {
     explicitApi()
+    jvmToolchain(17)
+
+    @OptIn(ExperimentalAbiValidation::class)
+    abiValidation()
 }
 
 dependencies {
-    implementation(libs.ktor.serialization.kotlinx.json)
+    implementation(libs.kotlinx.serialization.json)
 
     testImplementation(libs.kotlin.test.junit)
     testFixturesImplementation(libs.kotlin.test.junit)
@@ -21,6 +24,13 @@ dependencies {
 
 java {
     withSourcesJar()
+}
+
+// Test fixtures exist for this project's own tests, not as a supported API, so they
+// are kept out of the published module.
+(components["java"] as AdhocComponentWithVariants).run {
+    withVariantsFromConfiguration(configurations["testFixturesApiElements"]) { skip() }
+    withVariantsFromConfiguration(configurations["testFixturesRuntimeElements"]) { skip() }
 }
 
 publishing {

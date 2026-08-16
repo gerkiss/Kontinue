@@ -1,0 +1,24 @@
+public final class io/github/gerkiss/kontinue/exposed/ColumnSortFieldKt {
+	public static final fun sortFieldEntityIdColumn (Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/String;Ljava/lang/String;Lio/github/gerkiss/kontinue/exposed/ColumnValueMapper;)Lio/github/gerkiss/kontinue/core/SortField;
+	public static synthetic fun sortFieldEntityIdColumn$default (Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/String;Ljava/lang/String;Lio/github/gerkiss/kontinue/exposed/ColumnValueMapper;ILjava/lang/Object;)Lio/github/gerkiss/kontinue/core/SortField;
+	public static final fun sortFieldNonNullableColumn (Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/String;Ljava/lang/String;Lio/github/gerkiss/kontinue/exposed/ColumnValueMapper;)Lio/github/gerkiss/kontinue/core/SortField;
+	public static synthetic fun sortFieldNonNullableColumn$default (Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/String;Ljava/lang/String;Lio/github/gerkiss/kontinue/exposed/ColumnValueMapper;ILjava/lang/Object;)Lio/github/gerkiss/kontinue/core/SortField;
+	public static final fun sortFieldNullableColumn (Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/String;Ljava/lang/String;Lio/github/gerkiss/kontinue/exposed/ColumnValueMapper;)Lio/github/gerkiss/kontinue/core/SortField;
+	public static synthetic fun sortFieldNullableColumn$default (Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/String;Ljava/lang/String;Lio/github/gerkiss/kontinue/exposed/ColumnValueMapper;ILjava/lang/Object;)Lio/github/gerkiss/kontinue/core/SortField;
+}
+
+public abstract interface class io/github/gerkiss/kontinue/exposed/ColumnValueMapper {
+	public abstract fun valueFromString (Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/String;)Ljava/lang/Object;
+	public abstract fun valueToString (Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/Object;)Ljava/lang/String;
+}
+
+public final class io/github/gerkiss/kontinue/exposed/QueryExtKt {
+	public static final fun paginated (Lorg/jetbrains/exposed/v1/jdbc/Query;Lio/github/gerkiss/kontinue/core/Pagination;Lio/github/gerkiss/kontinue/core/PageRequest;)Lio/github/gerkiss/kontinue/core/Page;
+	public static final fun paginatedWithRegistries (Lorg/jetbrains/exposed/v1/jdbc/Query;Lio/github/gerkiss/kontinue/core/Pagination;Ljava/util/List;Lio/github/gerkiss/kontinue/core/PageRequest;)Lio/github/gerkiss/kontinue/core/Page;
+	public static final fun paginatedWithTables (Lorg/jetbrains/exposed/v1/jdbc/Query;Lio/github/gerkiss/kontinue/core/Pagination;Ljava/util/List;Lio/github/gerkiss/kontinue/core/PageRequest;)Lio/github/gerkiss/kontinue/core/Page;
+}
+
+public abstract interface class io/github/gerkiss/kontinue/exposed/SortableTable {
+	public abstract fun getRegistry ()Lio/github/gerkiss/kontinue/core/SortFieldRegistry;
+}
+

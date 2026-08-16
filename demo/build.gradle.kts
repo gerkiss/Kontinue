@@ -9,10 +9,9 @@ koinCompiler {
     strictSafety = true
 }
 
-group = "io.github.gerkiss"
-version = "0.1.0"
-
 kotlin {
+    jvmToolchain(17)
+
     sourceSets.all {
         languageSettings {
             optIn("kotlin.uuid.ExperimentalUuidApi")
@@ -39,7 +38,7 @@ dependencies {
     implementation(libs.ktor.serialization.kotlinx.json)
 
     // Logback
-    implementation(libs.logback.classic)
+    runtimeOnly(libs.logback.classic)
 
     // Koin
     implementation(libs.koin.ktor)
@@ -47,12 +46,11 @@ dependencies {
 
     // Database
     implementation(libs.exposed.core)
-    implementation(libs.exposed.dao)
     implementation(libs.exposed.jdbc)
     implementation(libs.exposed.kotlin.datetime)
 
     // Database Drivers
-    implementation(libs.h2)
+    runtimeOnly(libs.h2)
     implementation(libs.hikariCP)
 
     // DateTime

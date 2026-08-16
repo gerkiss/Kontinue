@@ -1,22 +1,25 @@
+import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
+
 plugins {
     alias(libs.plugins.jvm)
-    id("maven-publish")
+    alias(libs.plugins.maven.publish)
 }
-
-group = "io.github.gerkiss"
-version = "0.1.0"
 
 kotlin {
     explicitApi()
+    jvmToolchain(17)
+
+    @OptIn(ExperimentalAbiValidation::class)
+    abiValidation()
 }
 
 dependencies {
-    implementation(projects.core)
-
-    implementation(libs.ktor.server.core)
+    api(projects.core)
+    api(libs.ktor.server.core)
 
     testImplementation(libs.kotlin.test.junit)
     testImplementation(libs.ktor.server.test.host)
+    testRuntimeOnly(libs.logback.classic)
 }
 
 java {
