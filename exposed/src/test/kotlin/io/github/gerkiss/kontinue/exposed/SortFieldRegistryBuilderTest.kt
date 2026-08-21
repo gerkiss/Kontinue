@@ -8,7 +8,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
-// 1. LongIdTable: tie-breaker is the generated id, nothing to declare
+/** Tie-breaker is the generated id, nothing to declare. */
 private object BuilderBooks : LongIdTable("books"), SortableTable {
     val title = varchar("title", 255)
     val price = double("price").nullable()
@@ -19,7 +19,7 @@ private object BuilderBooks : LongIdTable("books"), SortableTable {
     }
 }
 
-// 2. Plain table with a single custom primary key
+/** Plain table with a single custom primary key. */
 private object BuilderEvents : Table("events"), SortableTable {
     val eventId = long("event_id")
     val name = varchar("name", 100)
@@ -30,7 +30,7 @@ private object BuilderEvents : Table("events"), SortableTable {
     }
 }
 
-// 3. Plain table with a composite primary key
+/** Plain table with a composite primary key. */
 private object BuilderBookTags : Table("book_tags"), SortableTable {
     val bookId = long("book_id")
     val tagId = long("tag_id")
@@ -42,7 +42,7 @@ private object BuilderBookTags : Table("book_tags"), SortableTable {
     }
 }
 
-// 4. CompositeIdTable: the same, through EntityID columns
+/** The same composite key, but through EntityID columns. */
 private object BuilderMemberships : CompositeIdTable("memberships"), SortableTable {
     val orgId = long("org_id").entityId()
     val userId = long("user_id").entityId()
@@ -54,7 +54,7 @@ private object BuilderMemberships : CompositeIdTable("memberships"), SortableTab
     }
 }
 
-// 5. No primary key: the tie-breaker has to be named, and it can carry a direction
+/** No primary key, so the tie-breaker has to be named, and it can carry a direction. */
 private object BuilderAuditLog : Table("audit_log"), SortableTable {
     val occurredAt = long("occurred_at")
     val sequence = long("sequence")
@@ -67,7 +67,7 @@ private object BuilderAuditLog : Table("audit_log"), SortableTable {
     }
 }
 
-// 6. Renamed sort field: the derived tie-breaker follows the rename
+/** Renamed sort field, which the derived tie-breaker has to follow. */
 private object BuilderRenamed : LongIdTable("renamed"), SortableTable {
     val title = varchar("title", 255)
 
@@ -77,7 +77,7 @@ private object BuilderRenamed : LongIdTable("renamed"), SortableTable {
     }
 }
 
-// 7. Primary key that should not be the tie-breaker: explicit declaration wins
+/** Primary key that should not be the tie-breaker, so the declaration has to override it. */
 private object BuilderSnapshots : LongIdTable("snapshots"), SortableTable {
     val takenAt = long("taken_at")
 
@@ -89,30 +89,41 @@ private object BuilderSnapshots : LongIdTable("snapshots"), SortableTable {
 
 class SortFieldRegistryBuilderTest {
 
+    // region Tie-breaker derived from the primary key
+
     @Test
-    fun `generated id becomes the tie-breaker`() {
+    fun `given a generated id, when the registry is built, then it is both the tie-breaker and a sortable field`() {
         assertEquals(listOf("books.id"), BuilderBooks.registry.tieBreaker.map { it.name })
         assertEquals(listOf(null), BuilderBooks.registry.tieBreaker.map { it.direction })
         assertEquals(listOf("title", "price", "id"), BuilderBooks.registry.fields.map { it.name })
     }
 
     @Test
-    fun `custom single primary key becomes the tie-breaker`() {
+    fun `given a custom single-column primary key, when the registry is built, then that key is the tie-breaker`() {
         assertEquals(listOf("events.event_id"), BuilderEvents.registry.tieBreaker.map { it.name })
     }
 
     @Test
-    fun `composite primary key becomes the tie-breaker in key order`() {
+    fun `given a composite primary key, when the registry is built, then the tie-breaker follows the key order`() {
         assertEquals(listOf("book_tags.book_id", "book_tags.tag_id"), BuilderBookTags.registry.tieBreaker.map { it.name })
     }
 
     @Test
-    fun `composite entity id becomes the tie-breaker in key order`() {
+    fun `given a composite entity id, when the registry is built, then the tie-breaker follows the key order`() {
         assertEquals(listOf("memberships.org_id", "memberships.user_id"), BuilderMemberships.registry.tieBreaker.map { it.name })
     }
 
     @Test
-    fun `declared tie-breakers keep their order and direction`() {
+    fun `given a renamed primary key column, when the registry is built, then the tie-breaker uses the new name`() {
+        assertEquals(listOf("renamed.book"), BuilderRenamed.registry.tieBreaker.map { it.name })
+    }
+
+    // endregion
+
+    // region Declared tie-breaker
+
+    @Test
+    fun `given declared tie-breakers, when the registry is built, then their order and direction are kept`() {
         assertEquals(listOf("audit_log.occurred_at", "audit_log.sequence"), BuilderAuditLog.registry.tieBreaker.map { it.name })
         assertEquals(
             listOf(SortDirection.DESC, SortDirection.DESC),
@@ -121,18 +132,17 @@ class SortFieldRegistryBuilderTest {
     }
 
     @Test
-    fun `renaming a primary key column renames the derived tie-breaker`() {
-        assertEquals(listOf("renamed.book"), BuilderRenamed.registry.tieBreaker.map { it.name })
-    }
-
-    @Test
-    fun `declaring a tie-breaker replaces primary key derivation`() {
+    fun `given a declared tie-breaker on a table with a primary key, when the registry is built, then the declaration wins`() {
         assertEquals(listOf("snapshots.taken_at"), BuilderSnapshots.registry.tieBreaker.map { it.name })
         assertEquals(listOf("id", "taken_at"), BuilderSnapshots.registry.fields.map { it.name })
     }
 
+    // endregion
+
+    // region Rejected tables
+
     @Test
-    fun `table without primary key and without declared tie-breaker fails`() {
+    fun `given no primary key and no declared tie-breaker, when the registry is built, then throws`() {
         val failure = assertFailsWith<IllegalArgumentException> {
             object : Table("no_pk") {
                 val a = long("a")
@@ -143,11 +153,13 @@ class SortFieldRegistryBuilderTest {
     }
 
     @Test
-    fun `registering the same column twice fails`() {
+    fun `given the same column registered twice, when the registry is built, then throws`() {
         assertFailsWith<IllegalArgumentException> {
             object : LongIdTable("dup") {
                 val a = long("a")
             }.run { sortFieldRegistry { field(a); field(a, name = "other") } }
         }
     }
+
+    // endregion
 }
