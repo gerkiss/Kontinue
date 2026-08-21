@@ -5,16 +5,21 @@ import io.github.gerkiss.kontinue.core.PageRequest
 import io.github.gerkiss.kontinue.core.Pagination
 import io.github.gerkiss.kontinue.core.map
 import io.github.gerkiss.kontinue.demo.books.data.mappers.toBook
+import io.github.gerkiss.kontinue.demo.books.data.mappers.toBookPair
 import io.github.gerkiss.kontinue.demo.books.data.table.Authors
 import io.github.gerkiss.kontinue.demo.books.data.table.Books
 import io.github.gerkiss.kontinue.demo.books.data.table.Reviews
 import io.github.gerkiss.kontinue.demo.books.domain.BookService
 import io.github.gerkiss.kontinue.demo.books.domain.model.Book
+import io.github.gerkiss.kontinue.demo.books.domain.model.BookPair
 import io.github.gerkiss.kontinue.exposed.paginated
 import org.jetbrains.exposed.v1.core.JoinType
+import org.jetbrains.exposed.v1.core.alias
 import org.jetbrains.exposed.v1.core.avg
 import org.jetbrains.exposed.v1.core.count
+import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.jdbc.Query
+import org.jetbrains.exposed.v1.jdbc.andWhere
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.koin.core.annotation.Single
@@ -23,6 +28,8 @@ import org.koin.core.annotation.Single
 class BookServiceImpl(
     private val pagination: Pagination
 ) : BookService {
+
+    private val otherBooks = Books.alias("other_books")
 
     override fun getBooks(): List<Book> = transaction {
         val reviewCountExpr = Reviews.id.count()
@@ -43,6 +50,46 @@ class BookServiceImpl(
             )
             .map { it.toBook(reviewCountExpr, avgRatingExpr) }
     }
+
+    override fun getSameAuthorPairs(): List<BookPair> = transaction {
+        sameAuthorQuery().map { it.toBookPair(otherBooks) }
+    }
+
+    override fun getSameAuthorPairsPage(
+        pageRequest: PageRequest,
+        withAliasTieBreaker: Boolean
+    ): Page<BookPair> = transaction {
+        val query = sameAuthorQuery()
+        val page = if (withAliasTieBreaker) {
+            query.paginated(
+                pagination = pagination,
+                request = pageRequest,
+                tieBreaker = listOf(Books.id, otherBooks[Books.id])
+            )
+        } else {
+            query.paginated(
+                pagination = pagination,
+                request = pageRequest
+            )
+        }
+        page.map { it.toBookPair(otherBooks) }
+    }
+
+    /**
+     * Pairs every book with the author's other books, by joining the books table to an alias of
+     * itself. An author with four books contributes twelve pairs, so [Books.id] repeats and cannot
+     * order the result on its own.
+     */
+    private fun sameAuthorQuery(): Query =
+        Books.join(otherBooks, JoinType.INNER, Books.authorId, otherBooks[Books.authorId])
+            .select(
+                Books.id,
+                Books.title,
+                Books.authorId,
+                otherBooks[Books.id],
+                otherBooks[Books.title]
+            )
+            .andWhere { Books.id neq otherBooks[Books.id] }
 
     private fun booksQuery(): Query {
         val reviewCountExpr = Reviews.id.count()
