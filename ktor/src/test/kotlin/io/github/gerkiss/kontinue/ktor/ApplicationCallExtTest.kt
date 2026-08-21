@@ -21,12 +21,7 @@ class ApplicationCallExtTest {
         val pageRequestNormalizer = pageRequestNormalizerStub {
             onNormalize = { raw ->
                 captured = raw
-                PageRequest(
-                    pageSize = 0,
-                    normalizedSorts = emptyList(),
-                    removedSorts = emptyList(),
-                    addedSorts = emptyList()
-                )
+                PageRequest(pageSize = 0, sorts = emptyList(), cursor = null)
             }
         }
 

@@ -5,6 +5,7 @@ import io.github.gerkiss.kontinue.core.stubs.sortCursorCodecStub
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class PageRequestNormalizerTest {
@@ -105,7 +106,7 @@ class PageRequestNormalizerTest {
 
         val result = normalizer.normalize(rawRequest(sorts = listOf("name,asc")))
 
-        result.assertHasNormalized(sort("name", SortDirection.ASC))
+        result.assertHasSort(sort("name", SortDirection.ASC))
     }
 
     @Test
@@ -114,7 +115,7 @@ class PageRequestNormalizerTest {
 
         val result = normalizer.normalize(rawRequest(sorts = listOf("name,desc")))
 
-        result.assertHasNormalized(sort("name", SortDirection.DESC))
+        result.assertHasSort(sort("name", SortDirection.DESC))
     }
 
     @Test
@@ -124,7 +125,7 @@ class PageRequestNormalizerTest {
 
         val result = normalizer.normalize(rawRequest(sorts = listOf("name")))
 
-        result.assertHasNormalized(sort("name", SortDirection.DESC))
+        result.assertHasSort(sort("name", SortDirection.DESC))
     }
 
     @Test
@@ -142,8 +143,40 @@ class PageRequestNormalizerTest {
 
         val result = normalizer.normalize(rawRequest(sorts = listOf("  ", "name,asc")))
 
-        result.assertHasNormalized(sort("name", SortDirection.ASC))
-        assertTrue(result.normalizedSorts.none { it.field.isBlank() })
+        result.assertHasSort(sort("name", SortDirection.ASC))
+        assertTrue(result.sorts.none { it.field.isBlank() })
+    }
+
+    @Test
+    fun `given sort with empty field name, when normalized, then throws instead of reading the direction as a field`() {
+        val normalizer = testNormalizer()
+
+        val exception = assertFailsWith<InvalidSortException> {
+            normalizer.normalize(rawRequest(sorts = listOf(",asc")))
+        }
+
+        assertTrue(
+            exception.message.orEmpty().contains(",asc"),
+            "Expected the message to quote the offending token, got: '${exception.message}'"
+        )
+    }
+
+    @Test
+    fun `given sort with blank field name and a direction, when normalized, then throws`() {
+        val normalizer = testNormalizer()
+
+        assertFailsWith<InvalidSortException> {
+            normalizer.normalize(rawRequest(sorts = listOf("  ,desc")))
+        }
+    }
+
+    @Test
+    fun `given sort with a separator but no direction, when normalized, then throws`() {
+        val normalizer = testNormalizer()
+
+        assertFailsWith<InvalidSortException> {
+            normalizer.normalize(rawRequest(sorts = listOf("name,")))
+        }
     }
 
     @Test
@@ -152,9 +185,9 @@ class PageRequestNormalizerTest {
 
         val result = normalizer.normalize(rawRequest(sorts = listOf("name,asc", "title,desc", "score,asc")))
 
-        result.assertNormalizedAt(0, sort("name", SortDirection.ASC))
-        result.assertNormalizedAt(1, sort("title", SortDirection.DESC))
-        result.assertNormalizedAt(2, sort("score", SortDirection.ASC))
+        result.assertSortAt(0, sort("name", SortDirection.ASC))
+        result.assertSortAt(1, sort("title", SortDirection.DESC))
+        result.assertSortAt(2, sort("score", SortDirection.ASC))
     }
 
     // endregion
@@ -178,8 +211,8 @@ class PageRequestNormalizerTest {
 
         val result = normalizer.normalize(rawRequest(sorts = listOf("name,asc", "name,desc")))
 
-        result.assertHasNormalized(sort("name", SortDirection.ASC))
-        assertEquals(1, result.normalizedSorts.count { it.field == "name" })
+        result.assertHasSort(sort("name", SortDirection.ASC))
+        assertEquals(1, result.sorts.count { it.field == "name" })
     }
 
     @Test
@@ -189,8 +222,8 @@ class PageRequestNormalizerTest {
 
         val result = normalizer.normalize(rawRequest(sorts = listOf("name,asc", "name,desc")))
 
-        result.assertHasNormalized(sort("name", SortDirection.DESC))
-        assertEquals(1, result.normalizedSorts.count { it.field == "name" })
+        result.assertHasSort(sort("name", SortDirection.DESC))
+        assertEquals(1, result.sorts.count { it.field == "name" })
     }
 
     @Test
@@ -201,7 +234,7 @@ class PageRequestNormalizerTest {
 
             val result = normalizer.normalize(rawRequest(sorts = listOf("name,asc", "title,desc", "score,asc")))
 
-            result.assertHasNormalized(
+            result.assertHasSort(
                 sort("name", SortDirection.ASC),
                 sort("title", SortDirection.DESC),
                 sort("score", SortDirection.ASC)
@@ -209,113 +242,14 @@ class PageRequestNormalizerTest {
         }
     }
 
-    // endregion
-
-    // region Tie-breaker normalization
-
     @Test
-    fun `given no sorts, when normalized, then only tie-breaker is present`() {
-        val config = paginationConfig {
-            defaultTieBreakerField = "id"
-            defaultSortDirection = SortDirection.ASC
-        }
+    fun `given the very same sort twice, when normalized, then a single occurrence is kept`() {
+        val config = paginationConfig { duplicateSortPolicy = DuplicateSortPolicy.FIRST_WINS }
         val normalizer = testNormalizer(config = config)
 
-        val result = normalizer.normalize(rawRequest(sorts = emptyList()))
+        val result = normalizer.normalize(rawRequest(sorts = listOf("name,asc", "name,asc")))
 
-        result.assertHasExactlyNormalized(sort("id", SortDirection.ASC))
-    }
-
-    @Test
-    fun `given sorts without tie-breaker, when normalized, then tie-breaker is appended at the end`() {
-        val config = paginationConfig {
-            defaultTieBreakerField = "id"
-            defaultSortDirection = SortDirection.DESC
-        }
-        val normalizer = testNormalizer(config = config)
-
-        val result = normalizer.normalize(rawRequest(sorts = listOf("name,asc")))
-
-        result.assertNormalizedCount(2)
-        result.assertNormalizedAt(0, sort("name", SortDirection.ASC))
-        result.assertNormalizedAt(1, sort("id", SortDirection.DESC))
-    }
-
-    @Test
-    fun `given tie-breaker as last sort, when normalized, then sorts are unchanged`() {
-        val config = paginationConfig { defaultTieBreakerField = "id" }
-        val normalizer = testNormalizer(config = config)
-
-        val result = normalizer.normalize(rawRequest(sorts = listOf("name,asc", "id,asc")))
-
-        result.assertNormalizedCount(2)
-        result.assertNormalizedAt(0, sort("name", SortDirection.ASC))
-        result.assertNormalizedAt(1, sort("id", SortDirection.ASC))
-    }
-
-    @Test
-    fun `given tie-breaker in the middle of sorts, when normalized, then sorts are truncated after tie-breaker`() {
-        val config = paginationConfig { defaultTieBreakerField = "id" }
-        val normalizer = testNormalizer(config = config)
-
-        val result = normalizer.normalize(rawRequest(sorts = listOf("name,asc", "id,asc", "title,asc")))
-
-        result.assertNormalizedCount(2)
-        result.assertNormalizedAt(0, sort("name", SortDirection.ASC))
-        result.assertNormalizedAt(1, sort("id", SortDirection.ASC))
-    }
-
-    @Test
-    fun `given tie-breaker as only sort, when normalized, then only tie-breaker is present`() {
-        val config = paginationConfig {
-            defaultTieBreakerField = "id"
-            defaultSortDirection = SortDirection.DESC
-        }
-        val normalizer = testNormalizer(config = config)
-
-        val result = normalizer.normalize(rawRequest(sorts = listOf("id,asc")))
-
-        result.assertHasExactlyNormalized(sort("id", SortDirection.ASC))
-    }
-
-    // endregion
-
-    // region removedSorts / addedSorts
-
-    @Test
-    fun `given tie-breaker not in input sorts, when normalized, then tie-breaker appears in added sorts`() {
-        val config = paginationConfig {
-            defaultTieBreakerField = "id"
-            defaultSortDirection = SortDirection.DESC
-        }
-        val normalizer = testNormalizer(config = config)
-
-        val result = normalizer.normalize(rawRequest(sorts = listOf("name,asc")))
-
-        result.assertHasExactlyAdded(sort("id", SortDirection.DESC))
-        result.assertRemovedIsEmpty()
-    }
-
-    @Test
-    fun `given tie-breaker in middle and trailing sorts exist, when normalized, then trailing sorts appear in removed sorts`() {
-        val config = paginationConfig { defaultTieBreakerField = "id" }
-        val normalizer = testNormalizer(config = config)
-
-        val result = normalizer.normalize(rawRequest(sorts = listOf("name,asc", "id,asc", "title,asc")))
-
-        result.assertHasExactlyRemoved(sort("title", SortDirection.ASC))
-        result.assertAddedIsEmpty()
-    }
-
-    @Test
-    fun `given sorts unchanged after normalization, when normalized, then no sorts are added or removed`() {
-        val config = paginationConfig { defaultTieBreakerField = "id" }
-        val normalizer = testNormalizer(config = config)
-
-        val result = normalizer.normalize(rawRequest(sorts = listOf("name,asc", "id,asc")))
-
-        result.assertAddedIsEmpty()
-        result.assertRemovedIsEmpty()
+        result.assertHasExactlySort(sort("name", SortDirection.ASC))
     }
 
     // endregion
@@ -323,67 +257,31 @@ class PageRequestNormalizerTest {
     // region Cursor
 
     @Test
-    fun `given null cursor, when normalized, then no pivot values are applied`() {
-        val config = paginationConfig { defaultTieBreakerField = "id" }
-        val normalizer = testNormalizer(config = config)
+    fun `given null cursor, when normalized, then cursor is null`() {
+        val normalizer = testNormalizer()
 
         val result = normalizer.normalize(rawRequest(sorts = listOf("name,asc"), cursor = null))
 
-        assertTrue(result.normalizedSorts.all { it.pivotValue == null })
+        assertNull(result.cursor)
     }
 
     @Test
-    fun `given blank cursor token, when normalized, then no pivot values are applied`() {
-        val config = paginationConfig { defaultTieBreakerField = "id" }
-        val normalizer = testNormalizer(config = config)
+    fun `given blank cursor token, when normalized, then cursor is null`() {
+        val normalizer = testNormalizer()
 
         val result = normalizer.normalize(rawRequest(sorts = listOf("name,asc"), cursor = "   "))
 
-        assertTrue(result.normalizedSorts.all { it.pivotValue == null })
+        assertNull(result.cursor)
     }
 
     @Test
-    fun `given valid cursor matching all sorts, when normalized, then pivot values are set on each sort`() {
-        val config = paginationConfig {
-            defaultTieBreakerField = "id"
-            defaultSortDirection = SortDirection.ASC
-        }
-        val cursor = SortCursor(
-            anchors = listOf(
-                anchor("name", SortDirection.ASC, value = "Alice"),
-                anchor("id", SortDirection.ASC, value = "42")
-            )
-        )
-        val normalizer = testNormalizer(config = config, decodedCursor = cursor)
+    fun `given decodable cursor token, when normalized, then decoded cursor is carried through`() {
+        val cursor = SortCursor(anchors = listOf(anchor("name", SortDirection.ASC, value = "Alice")))
+        val normalizer = testNormalizer(decodedCursor = cursor)
 
         val result = normalizer.normalize(rawRequest(sorts = listOf("name,asc"), cursor = "token"))
 
-        result.assertHasNormalized(
-            sort("name", SortDirection.ASC, pivotValue = "Alice"),
-            sort("id", SortDirection.ASC, pivotValue = "42")
-        )
-    }
-
-    @Test
-    fun `given cursor with null anchor value, when normalized, then null pivot value is set`() {
-        val config = paginationConfig {
-            defaultTieBreakerField = "id"
-            defaultSortDirection = SortDirection.ASC
-        }
-        val cursor = SortCursor(
-            anchors = listOf(
-                anchor("name", SortDirection.ASC, value = null),
-                anchor("id", SortDirection.ASC, value = null)
-            )
-        )
-        val normalizer = testNormalizer(config = config, decodedCursor = cursor)
-
-        val result = normalizer.normalize(rawRequest(sorts = listOf("name,asc"), cursor = "token"))
-
-        result.assertHasNormalized(
-            sort("name", SortDirection.ASC, pivotValue = null),
-            sort("id", SortDirection.ASC, pivotValue = null)
-        )
+        assertEquals(cursor, result.cursor)
     }
 
     @Test
@@ -392,43 +290,6 @@ class PageRequestNormalizerTest {
 
         assertFailsWith<InvalidCursorException> {
             normalizer.normalize(rawRequest(sorts = listOf("name,asc"), cursor = "invalid"))
-        }
-    }
-
-    @Test
-    fun `given cursor with missing anchor for a sort field, when normalized, then throws`() {
-        val config = paginationConfig {
-            defaultTieBreakerField = "id"
-            defaultSortDirection = SortDirection.ASC
-        }
-        val cursor = SortCursor(
-            anchors = listOf(
-                anchor("id", SortDirection.ASC, value = "42")
-            )
-        )
-        val normalizer = testNormalizer(config = config, decodedCursor = cursor)
-
-        assertFailsWith<InvalidCursorException> {
-            normalizer.normalize(rawRequest(sorts = listOf("name,asc"), cursor = "token"))
-        }
-    }
-
-    @Test
-    fun `given cursor with mismatched direction for a sort field, when normalized, then throws`() {
-        val config = paginationConfig {
-            defaultTieBreakerField = "id"
-            defaultSortDirection = SortDirection.ASC
-        }
-        val cursor = SortCursor(
-            anchors = listOf(
-                anchor("name", SortDirection.DESC, value = "Alice"),
-                anchor("id", SortDirection.ASC, value = "42")
-            )
-        )
-        val normalizer = testNormalizer(config = config, decodedCursor = cursor)
-
-        assertFailsWith<InvalidCursorException> {
-            normalizer.normalize(rawRequest(sorts = listOf("name,asc"), cursor = "token"))
         }
     }
 

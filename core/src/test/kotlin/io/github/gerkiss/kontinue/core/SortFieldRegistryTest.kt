@@ -47,6 +47,82 @@ class SortFieldRegistryTest {
 
     // endregion
 
+    // region Tie-breaker
+
+    @Test
+    fun `given no tie-breaker, when registry is created, then no exception is thrown`() {
+        SortFieldRegistry(fields = listOf(sortFieldStub<Int>(name = "id", table = "test_table")))
+    }
+
+    @Test
+    fun `given tie-breaker referring to a field by simple name, when registry is created, then no exception is thrown`() {
+        SortFieldRegistry(
+            fields = listOf(sortFieldStub<Int>(name = "id", table = "test_table")),
+            tieBreaker = listOf(TieBreakerField("id"))
+        )
+    }
+
+    @Test
+    fun `given tie-breaker referring to a field by qualified name, when registry is created, then no exception is thrown`() {
+        SortFieldRegistry(
+            fields = listOf(sortFieldStub<Int>(name = "id", table = "test_table")),
+            tieBreaker = listOf(TieBreakerField("test_table.id"))
+        )
+    }
+
+    @Test
+    fun `given composite tie-breaker of distinct fields, when registry is created, then no exception is thrown`() {
+        SortFieldRegistry(
+            fields = listOf(
+                sortFieldStub<Int>(name = "org_id", table = "test_table"),
+                sortFieldStub<Int>(name = "user_id", table = "test_table")
+            ),
+            tieBreaker = listOf(TieBreakerField("org_id"), TieBreakerField("user_id"))
+        )
+    }
+
+    @Test
+    fun `given tie-breaker naming the same field twice, when registry is created, then throws`() {
+        assertFailsWith<IllegalArgumentException> {
+            SortFieldRegistry(
+                fields = listOf(sortFieldStub<Int>(name = "id", table = "test_table")),
+                tieBreaker = listOf(TieBreakerField("id"), TieBreakerField("id"))
+            )
+        }
+    }
+
+    @Test
+    fun `given tie-breaker naming the same field by simple and qualified name, when registry is created, then throws`() {
+        assertFailsWith<IllegalArgumentException> {
+            SortFieldRegistry(
+                fields = listOf(sortFieldStub<Int>(name = "id", table = "test_table")),
+                tieBreaker = listOf(TieBreakerField("id"), TieBreakerField("test_table.id"))
+            )
+        }
+    }
+
+    @Test
+    fun `given tie-breaker referring to an unregistered field, when registry is created, then throws`() {
+        assertFailsWith<IllegalArgumentException> {
+            SortFieldRegistry(
+                fields = listOf(sortFieldStub<Int>(name = "id", table = "test_table")),
+                tieBreaker = listOf(TieBreakerField("nonexistent"))
+            )
+        }
+    }
+
+    @Test
+    fun `given tie-breaker referring to a field of another table, when registry is created, then throws`() {
+        assertFailsWith<IllegalArgumentException> {
+            SortFieldRegistry(
+                fields = listOf(sortFieldStub<Int>(name = "id", table = "test_table")),
+                tieBreaker = listOf(TieBreakerField("another_table.id"))
+            )
+        }
+    }
+
+    // endregion
+
     // region Lookup
 
     @Test

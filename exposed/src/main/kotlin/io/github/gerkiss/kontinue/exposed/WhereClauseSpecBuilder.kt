@@ -42,7 +42,9 @@ internal class DefaultWhereClauseSpecBuilder(
                 if (pivotValue != null) add(ValueComponent(sortField))
             } else {
                 if (!sortField.field.reference.isNullable && pivotValue == null)
-                    throw InvalidCursorException("Cursor value for non-nullable field '${sortField.field}' cannot be null")
+                    throw InvalidCursorException(
+                        "Cursor value for non-nullable field '${sortField.field.qualifiedName}' cannot be null"
+                    )
 
                 add(ValueComponent(sortField))
             }

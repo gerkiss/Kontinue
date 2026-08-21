@@ -32,24 +32,6 @@ class PaginationConfigTest {
 
     // endregion
 
-    // region defaultTieBreakerField
-
-    @Test
-    fun `given blank defaultTieBreakerField, when config created, then throws`() {
-        assertFailsWith<IllegalArgumentException> {
-            PaginationConfig(defaultTieBreakerField = "   ")
-        }
-    }
-
-    @Test
-    fun `given empty defaultTieBreakerField, when config created, then throws`() {
-        assertFailsWith<IllegalArgumentException> {
-            PaginationConfig(defaultTieBreakerField = "")
-        }
-    }
-
-    // endregion
-
     // region defaultPageSize
 
     @Test

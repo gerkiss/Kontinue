@@ -42,7 +42,7 @@ class QueryExtTest {
 
     @Test
     fun `given page size 0, when paginated, then all rows returned and nextCursor is null`() {
-        val config = paginationConfig { defaultTieBreakerField = "id"; defaultSortDirection = SortDirection.ASC }
+        val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
         val pagination = Pagination(config)
         val rawRequest = RawPageRequest(pageSize = "0", cursor = null, sorts = listOf("id,asc"))
         val request = pagination.normalizeRequest(rawRequest)
@@ -55,7 +55,7 @@ class QueryExtTest {
 
     @Test
     fun `given page size 0 with cursor, when paginated, then remaining rows are returned and nextCursor is null`() {
-        val config = paginationConfig { defaultTieBreakerField = "id"; defaultSortDirection = SortDirection.ASC }
+        val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
         val pagination = Pagination(config)
         val rawRequest = RawPageRequest(pageSize = "2", cursor = null, sorts = listOf("id,asc"))
         val firstRequest = pagination.normalizeRequest(rawRequest)
@@ -79,7 +79,7 @@ class QueryExtTest {
 
     @Test
     fun `given page size smaller than total rows, when first page fetched, then correct items are returned`() {
-        val config = paginationConfig { defaultTieBreakerField = "id"; defaultSortDirection = SortDirection.ASC }
+        val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
         val pagination = Pagination(config)
         val rawRequest = RawPageRequest(pageSize = "2", cursor = null, sorts = listOf("id,desc"))
         val request = pagination.normalizeRequest(rawRequest)
@@ -94,7 +94,7 @@ class QueryExtTest {
 
     @Test
     fun `given page size equal to total rows, when first page fetched, then nextCursor is null`() {
-        val config = paginationConfig { defaultTieBreakerField = "id"; defaultSortDirection = SortDirection.ASC }
+        val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
         val pagination = Pagination(config)
         val rawRequest = RawPageRequest(pageSize = "5", cursor = null, sorts = listOf("id,asc"))
         val request = pagination.normalizeRequest(rawRequest)
@@ -107,7 +107,7 @@ class QueryExtTest {
 
     @Test
     fun `given page size smaller than total rows, when first page fetched, then nextCursor is not null`() {
-        val config = paginationConfig { defaultTieBreakerField = "id"; defaultSortDirection = SortDirection.ASC }
+        val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
         var capturedCursor: SortCursor? = null
         val codec = sortCursorCodecStub { onEncode = { capturedCursor = it; "token" } }
         val pagination = Pagination(config, codec)
@@ -118,7 +118,7 @@ class QueryExtTest {
 
         val expected = SortCursor(
             anchors = listOf(
-                SortCursorAnchor(field = "id", direction = SortDirection.ASC, value = "2")
+                SortCursorAnchor(field = "books.id", direction = SortDirection.ASC, value = "2")
             )
         )
         assertEquals(expected, capturedCursor)
@@ -131,7 +131,7 @@ class QueryExtTest {
 
     @Test
     fun `given cursor from first page, when next page fetched, then returns continuation`() {
-        val config = paginationConfig { defaultTieBreakerField = "id"; defaultSortDirection = SortDirection.ASC }
+        val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
         val pagination = Pagination(config)
         val rawRequest = RawPageRequest(pageSize = "2", cursor = null, sorts = listOf("id,asc"))
         val firstRequest = pagination.normalizeRequest(rawRequest)
@@ -149,7 +149,7 @@ class QueryExtTest {
 
     @Test
     fun `given cursor from second page, when last page fetched, then nextCursor is null`() {
-        val config = paginationConfig { defaultTieBreakerField = "id"; defaultSortDirection = SortDirection.ASC }
+        val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
         val pagination = Pagination(config)
         val rawRequest = RawPageRequest(pageSize = "2", cursor = null, sorts = listOf("id,asc"))
         val firstRequest = pagination.normalizeRequest(rawRequest)
@@ -176,7 +176,6 @@ class QueryExtTest {
     @Test
     fun `given nullable score column with NULLS_LAST, when sorted by score asc, then non-null rows come first`() {
         val config = paginationConfig {
-            defaultTieBreakerField = "id"
             defaultSortDirection = SortDirection.ASC
             nullSortOrder = NullSortOrder.NULLS_LAST
         }
@@ -197,7 +196,6 @@ class QueryExtTest {
     @Test
     fun `given nullable score column with NULLS_FIRST, when sorted by score asc, then null rows come first`() {
         val config = paginationConfig {
-            defaultTieBreakerField = "id"
             defaultSortDirection = SortDirection.ASC
             nullSortOrder = NullSortOrder.NULLS_FIRST
         }
@@ -218,7 +216,6 @@ class QueryExtTest {
     @Test
     fun `given NULLS_LAST and tie-breaker ASC, when sorted by score asc, then null rows are ordered by id asc`() {
         val config = paginationConfig {
-            defaultTieBreakerField = "id"
             defaultSortDirection = SortDirection.ASC
             nullSortOrder = NullSortOrder.NULLS_LAST
         }
@@ -239,7 +236,6 @@ class QueryExtTest {
     @Test
     fun `given NULLS_LAST and tie-breaker DESC, when sorted by score asc, then null rows are ordered by id desc`() {
         val config = paginationConfig {
-            defaultTieBreakerField = "id"
             defaultSortDirection = SortDirection.DESC
             nullSortOrder = NullSortOrder.NULLS_LAST
         }
@@ -260,7 +256,6 @@ class QueryExtTest {
     @Test
     fun `given NULLS_FIRST and tie-breaker ASC, when sorted by score asc, then null rows are ordered by id asc`() {
         val config = paginationConfig {
-            defaultTieBreakerField = "id"
             defaultSortDirection = SortDirection.ASC
             nullSortOrder = NullSortOrder.NULLS_FIRST
         }
@@ -281,7 +276,6 @@ class QueryExtTest {
     @Test
     fun `given NULLS_FIRST and tie-breaker DESC, when sorted by score asc, then null rows are ordered by id desc`() {
         val config = paginationConfig {
-            defaultTieBreakerField = "id"
             defaultSortDirection = SortDirection.DESC
             nullSortOrder = NullSortOrder.NULLS_FIRST
         }
@@ -305,7 +299,7 @@ class QueryExtTest {
 
     @Test
     fun `given cursor after sort on nullable column, when next page fetched, then continuation is correct`() {
-        val config = paginationConfig { defaultTieBreakerField = "id"; defaultSortDirection = SortDirection.ASC }
+        val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
         val pagination = Pagination(config)
         val rawRequest = RawPageRequest(pageSize = "3", cursor = null, sorts = listOf("score,desc"))
         val firstRequest = pagination.normalizeRequest(rawRequest)
@@ -328,7 +322,7 @@ class QueryExtTest {
 
     @Test
     fun `given known sort field, when paginated, then field is in appliedSorts`() {
-        val config = paginationConfig { defaultTieBreakerField = "id"; defaultSortDirection = SortDirection.ASC }
+        val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
         val pagination = Pagination(config)
         val rawRequest = RawPageRequest(pageSize = "5", cursor = null, sorts = listOf("title,asc"))
         val request = pagination.normalizeRequest(rawRequest)
@@ -336,13 +330,12 @@ class QueryExtTest {
         val page = withDatabaseContext { Books.selectAll().paginated(pagination, request) }
 
         val appliedFields = page.metadata.appliedSorts.map { it.field }
-        assertTrue(appliedFields.contains("title"))
+        assertTrue(appliedFields.contains("books.title"))
     }
 
     @Test
     fun `given unknown sort field with IGNORE policy, when paginated, then field is in ignoredSorts`() {
         val config = paginationConfig {
-            defaultTieBreakerField = "id"
             defaultSortDirection = SortDirection.ASC
             unsupportedSortFieldPolicy = UnsupportedSortFieldPolicy.IGNORE
         }
@@ -357,8 +350,29 @@ class QueryExtTest {
     }
 
     @Test
+    fun `given unknown sort field with IGNORE policy, when paging with the returned cursor, then the next page continues`() {
+        val config = paginationConfig {
+            defaultSortDirection = SortDirection.ASC
+            unsupportedSortFieldPolicy = UnsupportedSortFieldPolicy.IGNORE
+        }
+        val pagination = Pagination(config)
+        val sorts = listOf("unknown,asc", "title,asc")
+        val firstRequest = pagination.normalizeRequest(RawPageRequest(pageSize = "2", cursor = null, sorts = sorts))
+        val firstPage = withDatabaseContext { Books.selectAll().paginated(pagination, firstRequest) }
+        assertNotNull(firstPage.nextCursor)
+
+        val secondRequest = pagination.normalizeRequest(
+            RawPageRequest(pageSize = "2", cursor = firstPage.nextCursor, sorts = sorts)
+        )
+        val secondPage = withDatabaseContext { Books.selectAll().paginated(pagination, secondRequest) }
+
+        assertEquals(listOf("Alpha", "Bravo"), firstPage.items.map { it[Books.title] })
+        assertEquals(listOf("Charlie", "Delta"), secondPage.items.map { it[Books.title] })
+    }
+
+    @Test
     fun `given no sorts requested, when paginated, then tie-breaker is in addedSorts`() {
-        val config = paginationConfig { defaultTieBreakerField = "id"; defaultSortDirection = SortDirection.ASC }
+        val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
         val pagination = Pagination(config)
         val rawRequest = RawPageRequest(pageSize = "5", cursor = null, sorts = emptyList())
         val request = pagination.normalizeRequest(rawRequest)
@@ -366,12 +380,12 @@ class QueryExtTest {
         val page = withDatabaseContext { Books.selectAll().paginated(pagination, request) }
 
         val addedFields = page.metadata.addedSorts.map { it.field }
-        assertTrue(addedFields.contains("id"))
+        assertTrue(addedFields.contains("books.id"))
     }
 
     @Test
     fun `given sort field after tie-breaker, when paginated, then trailing field is in removedSorts`() {
-        val config = paginationConfig { defaultTieBreakerField = "id"; defaultSortDirection = SortDirection.ASC }
+        val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
         val pagination = Pagination(config)
         val rawRequest = RawPageRequest(pageSize = "5", cursor = null, sorts = listOf("id,asc", "title,asc"))
         val request = pagination.normalizeRequest(rawRequest)
@@ -379,7 +393,7 @@ class QueryExtTest {
         val page = withDatabaseContext { Books.selectAll().paginated(pagination, request) }
 
         val removedFields = page.metadata.removedSorts.map { it.field }
-        assertTrue(removedFields.contains("title"))
+        assertTrue(removedFields.contains("books.title"))
     }
 
     // endregion
@@ -388,7 +402,7 @@ class QueryExtTest {
 
     @Test
     fun `given join between Books and Authors, when paginated by author name desc, then correct rows returned`() {
-        val config = paginationConfig { defaultTieBreakerField = "id"; defaultSortDirection = SortDirection.ASC }
+        val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
         val pagination = Pagination(config)
         val rawRequest = RawPageRequest(pageSize = "5", cursor = null, sorts = listOf("authors.name,desc"))
         val request = pagination.normalizeRequest(rawRequest)

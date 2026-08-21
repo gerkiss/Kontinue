@@ -7,7 +7,6 @@ private val defaults = PaginationConfig()
 class PaginationConfigBuilder {
     var defaultPageSize: Int? = defaults.defaultPageSize
     var maxPageSize: Int = defaults.maxPageSize
-    var defaultTieBreakerField: String = defaults.defaultTieBreakerField
     var defaultSortDirection: SortDirection = defaults.defaultSortDirection
     var nullSortEnabled: Boolean = defaults.nullSortEnabled
     var nullSortOrder: NullSortOrder = defaults.nullSortOrder
@@ -17,7 +16,6 @@ class PaginationConfigBuilder {
     fun build() = PaginationConfig(
         defaultPageSize = defaultPageSize,
         maxPageSize = maxPageSize,
-        defaultTieBreakerField = defaultTieBreakerField,
         defaultSortDirection = defaultSortDirection,
         nullSortEnabled = nullSortEnabled,
         nullSortOrder = nullSortOrder,

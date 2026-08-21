@@ -11,26 +11,11 @@ internal class DefaultPageRequestNormalizer(
     val cursorCodec: SortCursorCodec
 ) : PageRequestNormalizer {
 
-    override fun normalize(request: RawPageRequest): PageRequest {
-        val pageSize = parsePageSize(request.pageSize)
-        val sorts = parseSorts(request.sorts)
-        val cursor = parseCursor(request.cursor)
-
-        val deDuplicatedSorts = applyDuplicateSortPolicy(sorts)
-        val normalizedSorts = normalizeSorts(deDuplicatedSorts)
-        val removedSorts = deDuplicatedSorts - normalizedSorts.toSet()
-        val addedSorts = normalizedSorts - deDuplicatedSorts.toSet()
-
-        val sortsWithCursorValues =
-            if (cursor != null) mergeSortsWithCursor(normalizedSorts, cursor) else normalizedSorts
-
-        return PageRequest(
-            pageSize = pageSize,
-            normalizedSorts = sortsWithCursorValues,
-            removedSorts = removedSorts,
-            addedSorts = addedSorts
-        )
-    }
+    override fun normalize(request: RawPageRequest): PageRequest = PageRequest(
+        pageSize = parsePageSize(request.pageSize),
+        sorts = applyDuplicateSortPolicy(parseSorts(request.sorts)),
+        cursor = parseCursor(request.cursor)
+    )
 
     private fun parsePageSize(raw: String?): Int {
         val pageSize = when {
@@ -48,11 +33,20 @@ internal class DefaultPageRequestNormalizer(
         return cursorCodec.decode(token) ?: throw InvalidCursorException("Cursor is invalid or malformed")
     }
 
+    /**
+     * A sort token is positional ("field" or "field,direction"), so blank parts cannot be filtered
+     * out before splitting: ",asc" would collapse to a single part and read "asc" as the field name.
+     * An entirely blank token is dropped, because an empty query parameter carries no intent, but a
+     * token that is present with an empty field name is rejected rather than guessed at.
+     */
     private fun parseSorts(rawSorts: List<String>): List<SortSpec> = rawSorts.mapNotNull { raw ->
-        val parts = raw.split(",").map { it.trim() }.filter { it.isNotBlank() }
-        if (parts.isEmpty()) return@mapNotNull null
+        if (raw.isBlank()) return@mapNotNull null
 
+        val parts = raw.split(",").map { it.trim() }
         val field = parts[0]
+
+        if (field.isEmpty()) throw InvalidSortException("Sort field name must not be empty, got: '$raw'")
+
         val direction = parts.getOrNull(1)
             ?.lowercase()
             ?.toSortDirection()
@@ -61,6 +55,13 @@ internal class DefaultPageRequestNormalizer(
         SortSpec(field = field, direction = direction)
     }
 
+    /**
+     * Note that what the non-ERROR policies drop here is not reported anywhere: it appears in
+     * neither [PageMetadata.removedSorts] nor [PageMetadata.ignoredSorts]. So a client sending
+     * "title,asc" and "title,desc" is told that "title,asc" was applied, but never that its second
+     * sort was discarded. Surfacing it would mean carrying the dropped sorts all the way to the
+     * query layer, which is not worth the coupling for an advisory field.
+     */
     private fun applyDuplicateSortPolicy(sorts: List<SortSpec>): List<SortSpec> {
         if (sorts.isEmpty()) return emptyList()
 
@@ -85,28 +86,4 @@ internal class DefaultPageRequestNormalizer(
         }
     }
 
-    private fun normalizeSorts(sorts: List<SortSpec>): List<SortSpec> {
-        val tieBreaker = SortSpec(
-            field = config.defaultTieBreakerField,
-            direction = config.defaultSortDirection
-        )
-
-        if (sorts.isEmpty()) return listOf(tieBreaker)
-
-        // If the tie-breaker is already present, truncate at its first occurrence (must be last).
-        val firstTieBreakerIndex = sorts.indexOfFirst { it.field == config.defaultTieBreakerField }
-        if (firstTieBreakerIndex >= 0) return sorts.take(firstTieBreakerIndex + 1)
-
-        return sorts + tieBreaker
-    }
-
-    private fun mergeSortsWithCursor(sorts: List<SortSpec>, cursor: SortCursor): List<SortSpec> =
-        sorts.map { sortSpec ->
-            val anchor = cursor.anchors.firstOrNull { it.field == sortSpec.field && it.direction == sortSpec.direction }
-                ?: throw InvalidCursorException(
-                    "Cursor does not match requested sort (missing anchor for '${sortSpec.field},${sortSpec.direction.value}')"
-                )
-
-            sortSpec.copy(pivotValue = anchor.value)
-        }
 }

@@ -1,8 +1,7 @@
 package io.github.gerkiss.kontinue.demo.books.data.table
 
-import io.github.gerkiss.kontinue.core.SortFieldRegistry
 import io.github.gerkiss.kontinue.exposed.SortableTable
-import io.github.gerkiss.kontinue.exposed.sortField
+import io.github.gerkiss.kontinue.exposed.sortFieldRegistry
 import org.jetbrains.exposed.v1.core.ReferenceOption
 import org.jetbrains.exposed.v1.core.dao.id.LongIdTable
 import org.jetbrains.exposed.v1.datetime.date
@@ -15,12 +14,11 @@ object Books : LongIdTable("books"), SortableTable {
     val pageCount = integer("page_count")
     val authorId = reference("author_id", Authors, onDelete = ReferenceOption.CASCADE, onUpdate = ReferenceOption.CASCADE)
 
-    override val registry = SortFieldRegistry(
-        sortField(id),
-        sortField(title),
-        sortField(publishedDate),
-        sortField(price),
-        sortField(pageCount),
-        sortField(authorId)
-    )
+    override val registry = sortFieldRegistry {
+        field(title)
+        field(publishedDate)
+        field(price)
+        field(pageCount)
+        field(authorId)
+    }
 }

@@ -1,8 +1,7 @@
 package io.github.gerkiss.kontinue.exposed.helpers
 
-import io.github.gerkiss.kontinue.core.SortFieldRegistry
 import io.github.gerkiss.kontinue.exposed.SortableTable
-import io.github.gerkiss.kontinue.exposed.sortField
+import io.github.gerkiss.kontinue.exposed.sortFieldRegistry
 import org.jetbrains.exposed.v1.core.Table
 
 object Books : Table("books"), SortableTable {
@@ -12,11 +11,10 @@ object Books : Table("books"), SortableTable {
 
     override val primaryKey = PrimaryKey(id)
 
-    override val registry = SortFieldRegistry(
-        sortField(id),
-        sortField(title),
-        sortField(score)
-    )
+    override val registry = sortFieldRegistry {
+        field(title)
+        field(score)
+    }
 }
 
 object Authors : Table("authors"), SortableTable {
@@ -26,8 +24,7 @@ object Authors : Table("authors"), SortableTable {
 
     override val primaryKey = PrimaryKey(id)
 
-    override val registry = SortFieldRegistry(
-        sortField(id),
-        sortField(name)
-    )
+    override val registry = sortFieldRegistry {
+        field(name)
+    }
 }

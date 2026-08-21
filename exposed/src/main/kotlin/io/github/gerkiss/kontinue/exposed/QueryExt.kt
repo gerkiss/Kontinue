@@ -1,6 +1,7 @@
 package io.github.gerkiss.kontinue.exposed
 
 import io.github.gerkiss.kontinue.core.*
+import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.jdbc.Query
 import org.jetbrains.exposed.v1.jdbc.andWhere
@@ -11,14 +12,20 @@ import org.jetbrains.exposed.v1.jdbc.andWhere
  *
  * Registry order follows the join order of the query, which determines priority when
  * multiple tables register the same simple field name (e.g. "id").
+ *
+ * @param tieBreaker Columns that make this query's row order unique, overriding what the
+ * registries would give. Needed when a join fans out in a way the library cannot see, or when
+ * the derived tie-breaker is longer than the query needs.
  */
 public fun Query.paginated(
     pagination: Pagination,
-    request: PageRequest
+    request: PageRequest,
+    tieBreaker: List<Column<*>>? = null
 ): Page<ResultRow> = paginated(
     pagination = pagination,
     tables = targets.filterIsInstance<SortableTable>(),
-    request = request
+    request = request,
+    tieBreaker = tieBreaker
 )
 
 /**
@@ -31,11 +38,13 @@ public fun Query.paginated(
 public fun Query.paginated(
     pagination: Pagination,
     tables: List<SortableTable>,
-    request: PageRequest
+    request: PageRequest,
+    tieBreaker: List<Column<*>>? = null
 ): Page<ResultRow> = paginated(
     pagination = pagination,
     registries = tables.map { it.registry },
-    request = request
+    request = request,
+    tieBreaker = tieBreaker
 )
 
 /**
@@ -49,11 +58,14 @@ public fun Query.paginated(
 public fun Query.paginated(
     pagination: Pagination,
     registries: List<SortFieldRegistry>,
-    request: PageRequest
+    request: PageRequest,
+    tieBreaker: List<Column<*>>? = null
 ): Page<ResultRow> = paginated(
     pagination = pagination,
     registries = registries,
     request = request,
+    tieBreaker = tieBreaker,
+    sortPlanBuilder = DefaultSortPlanBuilder,
     orderBySpecBuilder = DefaultOrderBySpecBuilder(),
     whereClauseSpecBuilder = DefaultWhereClauseSpecBuilder(),
     cursorBuilder = DefaultSortCursorBuilder
@@ -63,14 +75,23 @@ internal fun Query.paginated(
     pagination: Pagination,
     registries: List<SortFieldRegistry>,
     request: PageRequest,
+    tieBreaker: List<Column<*>>?,
+    sortPlanBuilder: SortPlanBuilder,
     orderBySpecBuilder: OrderBySpecBuilder,
     whereClauseSpecBuilder: WhereClauseSpecBuilder,
     cursorBuilder: SortCursorBuilder
 ): Page<ResultRow> {
-    val orderBySpec = orderBySpecBuilder.build(pagination.config, registries, request.normalizedSorts)
+    val plan = sortPlanBuilder.build(
+        config = pagination.config,
+        tieBreaker = resolveTieBreaker(registries, tieBreaker),
+        requestedSorts = registries.qualifySorts(request.sorts),
+        cursor = request.cursor
+    )
+
+    val orderBySpec = orderBySpecBuilder.build(pagination.config, registries, plan.normalizedSorts)
     orderBy(*orderBySpec.orderBy.toTypedArray())
 
-    val hasCursor = request.normalizedSorts.any { it.pivotValue != null }
+    val hasCursor = plan.normalizedSorts.any { it.pivotValue != null }
     if (hasCursor) andWhere { whereClauseSpecBuilder.build(pagination.config, orderBySpec) }
 
     val fetched = if (request.pageSize == 0) toList() else limit(request.pageSize + 1).toList()
@@ -86,8 +107,8 @@ internal fun Query.paginated(
         items = pageRows,
         nextCursor = nextCursor?.let { pagination.cursorCodec.encode(it) },
         metadata = PageMetadata(
-            removedSorts = request.removedSorts,
-            addedSorts = request.addedSorts,
+            removedSorts = plan.removedSorts,
+            addedSorts = plan.addedSorts,
             appliedSorts = orderBySpec.lookup.appliedSorts,
             ignoredSorts = orderBySpec.lookup.ignoredSorts
         )
