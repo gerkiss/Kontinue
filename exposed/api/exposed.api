@@ -1,21 +1,37 @@
-public final class io/github/gerkiss/kontinue/exposed/ColumnSortFieldKt {
-	public static final fun sortFieldEntityIdColumn (Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/String;Ljava/lang/String;Lio/github/gerkiss/kontinue/exposed/ColumnValueMapper;)Lio/github/gerkiss/kontinue/core/SortField;
-	public static synthetic fun sortFieldEntityIdColumn$default (Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/String;Ljava/lang/String;Lio/github/gerkiss/kontinue/exposed/ColumnValueMapper;ILjava/lang/Object;)Lio/github/gerkiss/kontinue/core/SortField;
-	public static final fun sortFieldNonNullableColumn (Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/String;Ljava/lang/String;Lio/github/gerkiss/kontinue/exposed/ColumnValueMapper;)Lio/github/gerkiss/kontinue/core/SortField;
-	public static synthetic fun sortFieldNonNullableColumn$default (Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/String;Ljava/lang/String;Lio/github/gerkiss/kontinue/exposed/ColumnValueMapper;ILjava/lang/Object;)Lio/github/gerkiss/kontinue/core/SortField;
-	public static final fun sortFieldNullableColumn (Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/String;Ljava/lang/String;Lio/github/gerkiss/kontinue/exposed/ColumnValueMapper;)Lio/github/gerkiss/kontinue/core/SortField;
-	public static synthetic fun sortFieldNullableColumn$default (Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/String;Ljava/lang/String;Lio/github/gerkiss/kontinue/exposed/ColumnValueMapper;ILjava/lang/Object;)Lio/github/gerkiss/kontinue/core/SortField;
-}
-
 public abstract interface class io/github/gerkiss/kontinue/exposed/ColumnValueMapper {
 	public abstract fun valueFromString (Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/String;)Ljava/lang/Object;
 	public abstract fun valueToString (Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public final class io/github/gerkiss/kontinue/exposed/QueryExtKt {
-	public static final fun paginated (Lorg/jetbrains/exposed/v1/jdbc/Query;Lio/github/gerkiss/kontinue/core/Pagination;Lio/github/gerkiss/kontinue/core/PageRequest;)Lio/github/gerkiss/kontinue/core/Page;
-	public static final fun paginatedWithRegistries (Lorg/jetbrains/exposed/v1/jdbc/Query;Lio/github/gerkiss/kontinue/core/Pagination;Ljava/util/List;Lio/github/gerkiss/kontinue/core/PageRequest;)Lio/github/gerkiss/kontinue/core/Page;
-	public static final fun paginatedWithTables (Lorg/jetbrains/exposed/v1/jdbc/Query;Lio/github/gerkiss/kontinue/core/Pagination;Ljava/util/List;Lio/github/gerkiss/kontinue/core/PageRequest;)Lio/github/gerkiss/kontinue/core/Page;
+	public static final fun paginated (Lorg/jetbrains/exposed/v1/jdbc/Query;Lio/github/gerkiss/kontinue/core/Pagination;Lio/github/gerkiss/kontinue/core/PageRequest;Ljava/util/List;)Lio/github/gerkiss/kontinue/core/Page;
+	public static synthetic fun paginated$default (Lorg/jetbrains/exposed/v1/jdbc/Query;Lio/github/gerkiss/kontinue/core/Pagination;Lio/github/gerkiss/kontinue/core/PageRequest;Ljava/util/List;ILjava/lang/Object;)Lio/github/gerkiss/kontinue/core/Page;
+	public static final fun paginatedWithRegistries (Lorg/jetbrains/exposed/v1/jdbc/Query;Lio/github/gerkiss/kontinue/core/Pagination;Ljava/util/List;Lio/github/gerkiss/kontinue/core/PageRequest;Ljava/util/List;)Lio/github/gerkiss/kontinue/core/Page;
+	public static synthetic fun paginatedWithRegistries$default (Lorg/jetbrains/exposed/v1/jdbc/Query;Lio/github/gerkiss/kontinue/core/Pagination;Ljava/util/List;Lio/github/gerkiss/kontinue/core/PageRequest;Ljava/util/List;ILjava/lang/Object;)Lio/github/gerkiss/kontinue/core/Page;
+	public static final fun paginatedWithTables (Lorg/jetbrains/exposed/v1/jdbc/Query;Lio/github/gerkiss/kontinue/core/Pagination;Ljava/util/List;Lio/github/gerkiss/kontinue/core/PageRequest;Ljava/util/List;)Lio/github/gerkiss/kontinue/core/Page;
+	public static synthetic fun paginatedWithTables$default (Lorg/jetbrains/exposed/v1/jdbc/Query;Lio/github/gerkiss/kontinue/core/Pagination;Ljava/util/List;Lio/github/gerkiss/kontinue/core/PageRequest;Ljava/util/List;ILjava/lang/Object;)Lio/github/gerkiss/kontinue/core/Page;
+}
+
+public final class io/github/gerkiss/kontinue/exposed/SortFieldRegistryBuilder {
+	public final fun fieldEntityIdColumn (Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/String;Lio/github/gerkiss/kontinue/exposed/ColumnValueMapper;)V
+	public static synthetic fun fieldEntityIdColumn$default (Lio/github/gerkiss/kontinue/exposed/SortFieldRegistryBuilder;Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/String;Lio/github/gerkiss/kontinue/exposed/ColumnValueMapper;ILjava/lang/Object;)V
+	public final fun fieldNonNullableColumn (Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/String;Lio/github/gerkiss/kontinue/exposed/ColumnValueMapper;)V
+	public static synthetic fun fieldNonNullableColumn$default (Lio/github/gerkiss/kontinue/exposed/SortFieldRegistryBuilder;Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/String;Lio/github/gerkiss/kontinue/exposed/ColumnValueMapper;ILjava/lang/Object;)V
+	public final fun fieldNullableColumn (Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/String;Lio/github/gerkiss/kontinue/exposed/ColumnValueMapper;)V
+	public static synthetic fun fieldNullableColumn$default (Lio/github/gerkiss/kontinue/exposed/SortFieldRegistryBuilder;Lorg/jetbrains/exposed/v1/core/Column;Ljava/lang/String;Lio/github/gerkiss/kontinue/exposed/ColumnValueMapper;ILjava/lang/Object;)V
+	public final fun tieBreakerEntityIdColumn (Lorg/jetbrains/exposed/v1/core/Column;Lio/github/gerkiss/kontinue/core/SortDirection;Ljava/lang/String;Lio/github/gerkiss/kontinue/exposed/ColumnValueMapper;)V
+	public static synthetic fun tieBreakerEntityIdColumn$default (Lio/github/gerkiss/kontinue/exposed/SortFieldRegistryBuilder;Lorg/jetbrains/exposed/v1/core/Column;Lio/github/gerkiss/kontinue/core/SortDirection;Ljava/lang/String;Lio/github/gerkiss/kontinue/exposed/ColumnValueMapper;ILjava/lang/Object;)V
+	public final fun tieBreakerNonNullableColumn (Lorg/jetbrains/exposed/v1/core/Column;Lio/github/gerkiss/kontinue/core/SortDirection;Ljava/lang/String;Lio/github/gerkiss/kontinue/exposed/ColumnValueMapper;)V
+	public static synthetic fun tieBreakerNonNullableColumn$default (Lio/github/gerkiss/kontinue/exposed/SortFieldRegistryBuilder;Lorg/jetbrains/exposed/v1/core/Column;Lio/github/gerkiss/kontinue/core/SortDirection;Ljava/lang/String;Lio/github/gerkiss/kontinue/exposed/ColumnValueMapper;ILjava/lang/Object;)V
+	public final fun tieBreakerNullableColumn (Lorg/jetbrains/exposed/v1/core/Column;Lio/github/gerkiss/kontinue/core/SortDirection;Ljava/lang/String;Lio/github/gerkiss/kontinue/exposed/ColumnValueMapper;)V
+	public static synthetic fun tieBreakerNullableColumn$default (Lio/github/gerkiss/kontinue/exposed/SortFieldRegistryBuilder;Lorg/jetbrains/exposed/v1/core/Column;Lio/github/gerkiss/kontinue/core/SortDirection;Ljava/lang/String;Lio/github/gerkiss/kontinue/exposed/ColumnValueMapper;ILjava/lang/Object;)V
+}
+
+public final class io/github/gerkiss/kontinue/exposed/SortFieldRegistryBuilderKt {
+	public static final fun sortFieldRegistry (Lorg/jetbrains/exposed/v1/core/Table;Lkotlin/jvm/functions/Function1;)Lio/github/gerkiss/kontinue/core/SortFieldRegistry;
+}
+
+public abstract interface annotation class io/github/gerkiss/kontinue/exposed/SortFieldRegistryDsl : java/lang/annotation/Annotation {
 }
 
 public abstract interface class io/github/gerkiss/kontinue/exposed/SortableTable {

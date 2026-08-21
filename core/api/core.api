@@ -8,6 +8,11 @@ public final class io/github/gerkiss/kontinue/core/DefaultSortFieldLookupResolve
 	public fun resolve (Lio/github/gerkiss/kontinue/core/PaginationConfig;Ljava/util/List;Ljava/util/List;)Lio/github/gerkiss/kontinue/core/SortFieldLookup;
 }
 
+public final class io/github/gerkiss/kontinue/core/DefaultSortPlanBuilder : io/github/gerkiss/kontinue/core/SortPlanBuilder {
+	public static final field INSTANCE Lio/github/gerkiss/kontinue/core/DefaultSortPlanBuilder;
+	public fun build (Lio/github/gerkiss/kontinue/core/PaginationConfig;Ljava/util/List;Ljava/util/List;Lio/github/gerkiss/kontinue/core/SortCursor;)Lio/github/gerkiss/kontinue/core/SortPlan;
+}
+
 public final class io/github/gerkiss/kontinue/core/DuplicateSortPolicy : java/lang/Enum {
 	public static final field ERROR Lio/github/gerkiss/kontinue/core/DuplicateSortPolicy;
 	public static final field FIRST_WINS Lio/github/gerkiss/kontinue/core/DuplicateSortPolicy;
@@ -74,18 +79,16 @@ public final class io/github/gerkiss/kontinue/core/PageMetadata {
 }
 
 public final class io/github/gerkiss/kontinue/core/PageRequest {
-	public fun <init> (ILjava/util/List;Ljava/util/List;Ljava/util/List;)V
+	public fun <init> (ILjava/util/List;Lio/github/gerkiss/kontinue/core/SortCursor;)V
 	public final fun component1 ()I
 	public final fun component2 ()Ljava/util/List;
-	public final fun component3 ()Ljava/util/List;
-	public final fun component4 ()Ljava/util/List;
-	public final fun copy (ILjava/util/List;Ljava/util/List;Ljava/util/List;)Lio/github/gerkiss/kontinue/core/PageRequest;
-	public static synthetic fun copy$default (Lio/github/gerkiss/kontinue/core/PageRequest;ILjava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lio/github/gerkiss/kontinue/core/PageRequest;
+	public final fun component3 ()Lio/github/gerkiss/kontinue/core/SortCursor;
+	public final fun copy (ILjava/util/List;Lio/github/gerkiss/kontinue/core/SortCursor;)Lio/github/gerkiss/kontinue/core/PageRequest;
+	public static synthetic fun copy$default (Lio/github/gerkiss/kontinue/core/PageRequest;ILjava/util/List;Lio/github/gerkiss/kontinue/core/SortCursor;ILjava/lang/Object;)Lio/github/gerkiss/kontinue/core/PageRequest;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getAddedSorts ()Ljava/util/List;
-	public final fun getNormalizedSorts ()Ljava/util/List;
+	public final fun getCursor ()Lio/github/gerkiss/kontinue/core/SortCursor;
 	public final fun getPageSize ()I
-	public final fun getRemovedSorts ()Ljava/util/List;
+	public final fun getSorts ()Ljava/util/List;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -105,22 +108,20 @@ public final class io/github/gerkiss/kontinue/core/Pagination {
 
 public final class io/github/gerkiss/kontinue/core/PaginationConfig {
 	public fun <init> ()V
-	public fun <init> (Ljava/lang/Integer;ILjava/lang/String;Lio/github/gerkiss/kontinue/core/SortDirection;ZLio/github/gerkiss/kontinue/core/NullSortOrder;Lio/github/gerkiss/kontinue/core/DuplicateSortPolicy;Lio/github/gerkiss/kontinue/core/UnsupportedSortFieldPolicy;)V
-	public synthetic fun <init> (Ljava/lang/Integer;ILjava/lang/String;Lio/github/gerkiss/kontinue/core/SortDirection;ZLio/github/gerkiss/kontinue/core/NullSortOrder;Lio/github/gerkiss/kontinue/core/DuplicateSortPolicy;Lio/github/gerkiss/kontinue/core/UnsupportedSortFieldPolicy;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/Integer;ILio/github/gerkiss/kontinue/core/SortDirection;ZLio/github/gerkiss/kontinue/core/NullSortOrder;Lio/github/gerkiss/kontinue/core/DuplicateSortPolicy;Lio/github/gerkiss/kontinue/core/UnsupportedSortFieldPolicy;)V
+	public synthetic fun <init> (Ljava/lang/Integer;ILio/github/gerkiss/kontinue/core/SortDirection;ZLio/github/gerkiss/kontinue/core/NullSortOrder;Lio/github/gerkiss/kontinue/core/DuplicateSortPolicy;Lio/github/gerkiss/kontinue/core/UnsupportedSortFieldPolicy;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/Integer;
 	public final fun component2 ()I
-	public final fun component3 ()Ljava/lang/String;
-	public final fun component4 ()Lio/github/gerkiss/kontinue/core/SortDirection;
-	public final fun component5 ()Z
-	public final fun component6 ()Lio/github/gerkiss/kontinue/core/NullSortOrder;
-	public final fun component7 ()Lio/github/gerkiss/kontinue/core/DuplicateSortPolicy;
-	public final fun component8 ()Lio/github/gerkiss/kontinue/core/UnsupportedSortFieldPolicy;
-	public final fun copy (Ljava/lang/Integer;ILjava/lang/String;Lio/github/gerkiss/kontinue/core/SortDirection;ZLio/github/gerkiss/kontinue/core/NullSortOrder;Lio/github/gerkiss/kontinue/core/DuplicateSortPolicy;Lio/github/gerkiss/kontinue/core/UnsupportedSortFieldPolicy;)Lio/github/gerkiss/kontinue/core/PaginationConfig;
-	public static synthetic fun copy$default (Lio/github/gerkiss/kontinue/core/PaginationConfig;Ljava/lang/Integer;ILjava/lang/String;Lio/github/gerkiss/kontinue/core/SortDirection;ZLio/github/gerkiss/kontinue/core/NullSortOrder;Lio/github/gerkiss/kontinue/core/DuplicateSortPolicy;Lio/github/gerkiss/kontinue/core/UnsupportedSortFieldPolicy;ILjava/lang/Object;)Lio/github/gerkiss/kontinue/core/PaginationConfig;
+	public final fun component3 ()Lio/github/gerkiss/kontinue/core/SortDirection;
+	public final fun component4 ()Z
+	public final fun component5 ()Lio/github/gerkiss/kontinue/core/NullSortOrder;
+	public final fun component6 ()Lio/github/gerkiss/kontinue/core/DuplicateSortPolicy;
+	public final fun component7 ()Lio/github/gerkiss/kontinue/core/UnsupportedSortFieldPolicy;
+	public final fun copy (Ljava/lang/Integer;ILio/github/gerkiss/kontinue/core/SortDirection;ZLio/github/gerkiss/kontinue/core/NullSortOrder;Lio/github/gerkiss/kontinue/core/DuplicateSortPolicy;Lio/github/gerkiss/kontinue/core/UnsupportedSortFieldPolicy;)Lio/github/gerkiss/kontinue/core/PaginationConfig;
+	public static synthetic fun copy$default (Lio/github/gerkiss/kontinue/core/PaginationConfig;Ljava/lang/Integer;ILio/github/gerkiss/kontinue/core/SortDirection;ZLio/github/gerkiss/kontinue/core/NullSortOrder;Lio/github/gerkiss/kontinue/core/DuplicateSortPolicy;Lio/github/gerkiss/kontinue/core/UnsupportedSortFieldPolicy;ILjava/lang/Object;)Lio/github/gerkiss/kontinue/core/PaginationConfig;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getDefaultPageSize ()Ljava/lang/Integer;
 	public final fun getDefaultSortDirection ()Lio/github/gerkiss/kontinue/core/SortDirection;
-	public final fun getDefaultTieBreakerField ()Ljava/lang/String;
 	public final fun getDuplicateSortPolicy ()Lio/github/gerkiss/kontinue/core/DuplicateSortPolicy;
 	public final fun getMaxPageSize ()I
 	public final fun getNullSortEnabled ()Z
@@ -259,13 +260,16 @@ public abstract interface class io/github/gerkiss/kontinue/core/SortFieldReferen
 }
 
 public final class io/github/gerkiss/kontinue/core/SortFieldRegistry {
-	public fun <init> (Ljava/util/List;)V
+	public fun <init> (Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> ([Lio/github/gerkiss/kontinue/core/SortField;)V
 	public final fun component1 ()Ljava/util/List;
-	public final fun copy (Ljava/util/List;)Lio/github/gerkiss/kontinue/core/SortFieldRegistry;
-	public static synthetic fun copy$default (Lio/github/gerkiss/kontinue/core/SortFieldRegistry;Ljava/util/List;ILjava/lang/Object;)Lio/github/gerkiss/kontinue/core/SortFieldRegistry;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ljava/util/List;)Lio/github/gerkiss/kontinue/core/SortFieldRegistry;
+	public static synthetic fun copy$default (Lio/github/gerkiss/kontinue/core/SortFieldRegistry;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lio/github/gerkiss/kontinue/core/SortFieldRegistry;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getFields ()Ljava/util/List;
+	public final fun getTieBreaker ()Ljava/util/List;
 	public fun hashCode ()I
 	public final fun lookupField (Ljava/lang/String;)Lio/github/gerkiss/kontinue/core/SortField;
 	public fun toString ()Ljava/lang/String;
@@ -274,6 +278,25 @@ public final class io/github/gerkiss/kontinue/core/SortFieldRegistry {
 public abstract interface class io/github/gerkiss/kontinue/core/SortFieldValueMapper {
 	public abstract fun fromString (Ljava/lang/String;)Ljava/lang/Object;
 	public abstract fun toString (Ljava/lang/Object;)Ljava/lang/String;
+}
+
+public final class io/github/gerkiss/kontinue/core/SortPlan {
+	public fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ljava/util/List;Ljava/util/List;)Lio/github/gerkiss/kontinue/core/SortPlan;
+	public static synthetic fun copy$default (Lio/github/gerkiss/kontinue/core/SortPlan;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lio/github/gerkiss/kontinue/core/SortPlan;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAddedSorts ()Ljava/util/List;
+	public final fun getNormalizedSorts ()Ljava/util/List;
+	public final fun getRemovedSorts ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class io/github/gerkiss/kontinue/core/SortPlanBuilder {
+	public abstract fun build (Lio/github/gerkiss/kontinue/core/PaginationConfig;Ljava/util/List;Ljava/util/List;Lio/github/gerkiss/kontinue/core/SortCursor;)Lio/github/gerkiss/kontinue/core/SortPlan;
 }
 
 public final class io/github/gerkiss/kontinue/core/SortSpec {
@@ -288,6 +311,20 @@ public final class io/github/gerkiss/kontinue/core/SortSpec {
 	public final fun getDirection ()Lio/github/gerkiss/kontinue/core/SortDirection;
 	public final fun getField ()Ljava/lang/String;
 	public final fun getPivotValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/github/gerkiss/kontinue/core/TieBreakerField {
+	public fun <init> (Ljava/lang/String;Lio/github/gerkiss/kontinue/core/SortDirection;)V
+	public synthetic fun <init> (Ljava/lang/String;Lio/github/gerkiss/kontinue/core/SortDirection;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lio/github/gerkiss/kontinue/core/SortDirection;
+	public final fun copy (Ljava/lang/String;Lio/github/gerkiss/kontinue/core/SortDirection;)Lio/github/gerkiss/kontinue/core/TieBreakerField;
+	public static synthetic fun copy$default (Lio/github/gerkiss/kontinue/core/TieBreakerField;Ljava/lang/String;Lio/github/gerkiss/kontinue/core/SortDirection;ILjava/lang/Object;)Lio/github/gerkiss/kontinue/core/TieBreakerField;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDirection ()Lio/github/gerkiss/kontinue/core/SortDirection;
+	public final fun getName ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

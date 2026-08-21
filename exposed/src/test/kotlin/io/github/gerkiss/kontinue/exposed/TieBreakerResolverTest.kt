@@ -9,9 +9,12 @@ import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.JoinType
+import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.core.alias
 import org.jetbrains.exposed.v1.core.count
 import org.jetbrains.exposed.v1.core.dao.id.LongIdTable
+import org.jetbrains.exposed.v1.jdbc.Query
 import org.jetbrains.exposed.v1.jdbc.SchemaUtils
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.select
@@ -55,11 +58,18 @@ private object TieTags : Table("tie_tags") {
 /** Its key is an EntityID column, so the registry stores the unwrapped column behind it. */
 private object TieAuthors : LongIdTable("tie_authors"), SortableTable {
     val name = varchar("name", 255)
+    val country = varchar("country", 2)
 
     override val registry = sortFieldRegistry {
         field(name)
+        field(country)
     }
 }
+
+/** Aliases of the tables above, for the self-joins the tests below build. */
+private val OtherReviews = TieReviews.alias("other_reviews")
+private val OtherAuthors = TieAuthors.alias("other_authors")
+private val OtherTags = TieTags.alias("other_tags")
 
 /** Registers a sort field but declares no tie-breaker, which no query can page on. */
 private object TieLedger : Table("tie_ledger"), SortableTable {
@@ -80,8 +90,10 @@ class TieBreakerResolverTest {
         withDatabaseContext {
             SchemaUtils.create(TieBooks, TieReviews, TieTags, TieLedger, TieAuthors)
 
-            TieAuthors.insert { it[name] = "Ann" }
-            TieAuthors.insert { it[name] = "Bob" }
+            // Two authors share a country, so joining on it fans out.
+            TieAuthors.insert { it[name] = "Ann"; it[country] = "HU" }
+            TieAuthors.insert { it[name] = "Bob"; it[country] = "HU" }
+            TieAuthors.insert { it[name] = "Cid"; it[country] = "SK" }
 
             TieBooks.insert { it[id] = 1; it[title] = "Alpha" }
             TieBooks.insert { it[id] = 2; it[title] = "Bravo" }
@@ -302,7 +314,96 @@ class TieBreakerResolverTest {
 
     // endregion
 
+    // region aliased tables
+
+    @Test
+    fun `given a self-join, when paginated, then both sides' keys are in the tie-breaker`() {
+        val page = withDatabaseContext { reviewPairs().paginated(pagination, request("2")) }
+
+        assertEquals(
+            listOf("tie_reviews.id", "other_reviews.id"),
+            page.metadata.appliedSorts.map { it.field }
+        )
+    }
+
+    /**
+     * The alias is what tells the two halves apart. Resolving it back to the table it aliases left
+     * a tie-breaker of one key that repeats once per pair, and paging on it walked past rows.
+     */
+    @Test
+    fun `given a fan-out self-join, when paged through, then every row is returned exactly once`() {
+        val expected = withDatabaseContext { reviewPairs().map { it.reviewPair() } }
+        val seen = pageThrough(pageSize = 2, query = ::reviewPairs) { it.reviewPair() }
+
+        assertEquals(expected.inOrder(), seen.inOrder())
+    }
+
+    @Test
+    fun `given an aliased table, when the client sorts by its qualified field name, then that side is sorted`() {
+        val page = withDatabaseContext {
+            reviewPairs().paginated(pagination, request("2", sorts = listOf("other_reviews.rating,desc")))
+        }
+
+        assertEquals(
+            listOf("other_reviews.rating", "tie_reviews.id", "other_reviews.id"),
+            page.metadata.appliedSorts.map { it.field }
+        )
+    }
+
+    @Test
+    fun `given an aliased column as explicit tie-breaker, when paginated, then it is accepted`() {
+        val page = withDatabaseContext {
+            reviewPairs().paginated(
+                pagination,
+                request("2"),
+                tieBreaker = listOf(OtherReviews[TieReviews.id], TieReviews.id)
+            )
+        }
+
+        assertEquals(
+            listOf("other_reviews.id", "tie_reviews.id"),
+            page.metadata.appliedSorts.map { it.field }
+        )
+    }
+
+    /**
+     * An EntityID key is stored unwrapped, and unwrapping reaches through to the underlying table,
+     * which used to drop the alias and point the order at the wrong side of the join.
+     */
+    @Test
+    fun `given an aliased table with an EntityID key, when paginated, then the tie-breaker carries the alias`() {
+        val page = withDatabaseContext { authorPairs().paginated(pagination, request("2")) }
+
+        assertEquals(
+            listOf("tie_authors.id", "other_authors.id"),
+            page.metadata.appliedSorts.map { it.field }
+        )
+    }
+
+    @Test
+    fun `given a fan-out self-join on an EntityID key, when paged through, then every row is returned exactly once`() {
+        val expected = withDatabaseContext { authorPairs().map { it.authorPair() } }
+        val seen = pageThrough(pageSize = 2, query = ::authorPairs) { it.authorPair() }
+
+        assertEquals(expected.inOrder(), seen.inOrder())
+    }
+
+    // endregion
+
     // region rejected queries
+
+    @Test
+    fun `given an aliased table without a registry, when paginated, then throws naming the alias`() {
+        val exception = assertFailsWith<InvalidSortException> {
+            withDatabaseContext {
+                TieBooks.join(OtherTags, JoinType.INNER, TieBooks.id, OtherTags[TieTags.bookId])
+                    .selectAll()
+                    .paginated(pagination, request("2"))
+            }
+        }
+
+        assertEquals(true, exception.message?.contains("other_tags"))
+    }
 
     @Test
     fun `given a registry without a tie-breaker, when paginated, then throws instead of paging non-deterministically`() {
@@ -354,6 +455,42 @@ class TieBreakerResolverTest {
 
     private fun joinedQuery() =
         TieBooks.join(TieReviews, JoinType.INNER, TieBooks.id, TieReviews.bookId).selectAll()
+
+    /** Pairs every review with the reviews of the same book, itself included. */
+    private fun reviewPairs() =
+        TieReviews.join(OtherReviews, JoinType.INNER, TieReviews.bookId, OtherReviews[TieReviews.bookId])
+            .select(TieReviews.id, TieReviews.rating, OtherReviews[TieReviews.id], OtherReviews[TieReviews.rating])
+
+    /** The same shape over a table whose key is an EntityID column. */
+    private fun authorPairs() =
+        TieAuthors.join(OtherAuthors, JoinType.INNER, TieAuthors.country, OtherAuthors[TieAuthors.country])
+            .select(TieAuthors.id, TieAuthors.name, OtherAuthors[TieAuthors.id], OtherAuthors[TieAuthors.name])
+
+    private fun ResultRow.reviewPair() = this[TieReviews.id] to this[OtherReviews[TieReviews.id]]
+
+    private fun ResultRow.authorPair() =
+        this[TieAuthors.id].value.toInt() to this[OtherAuthors[TieAuthors.id]].value.toInt()
+
+    private fun pageThrough(
+        pageSize: Int,
+        query: () -> Query,
+        row: (ResultRow) -> Pair<Int, Int>
+    ): List<Pair<Int, Int>> {
+        val seen = mutableListOf<Pair<Int, Int>>()
+        var cursor: String? = null
+
+        do {
+            val page = withDatabaseContext {
+                query().paginated(pagination, request(pageSize.toString(), cursor = cursor))
+            }
+            seen += page.items.map(row)
+            cursor = page.nextCursor
+        } while (cursor != null)
+
+        return seen
+    }
+
+    private fun List<Pair<Int, Int>>.inOrder() = sortedWith(compareBy({ it.first }, { it.second }))
 
     private fun pageThroughJoin(pageSize: Int, tieBreaker: List<Column<*>>? = null): List<Int> {
         val seen = mutableListOf<Int>()

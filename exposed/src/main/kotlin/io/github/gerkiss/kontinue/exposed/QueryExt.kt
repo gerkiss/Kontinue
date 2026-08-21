@@ -10,6 +10,9 @@ import org.jetbrains.exposed.v1.jdbc.andWhere
  * Paginates this query using sort registries discovered automatically from the query's
  * joined tables. Each table that implements [SortableTable] contributes its [SortFieldRegistry].
  *
+ * An aliased table contributes its own copy of the registry, named after the alias, so that both
+ * halves of a self-join can be sorted on and told apart.
+ *
  * Registry order follows the join order of the query, which determines priority when
  * multiple tables register the same simple field name (e.g. "id").
  *
@@ -23,7 +26,7 @@ public fun Query.paginated(
     tieBreaker: List<Column<*>>? = null
 ): Page<ResultRow> = paginated(
     pagination = pagination,
-    tables = targets.filterIsInstance<SortableTable>(),
+    registries = sortFieldRegistries(),
     request = request,
     tieBreaker = tieBreaker
 )

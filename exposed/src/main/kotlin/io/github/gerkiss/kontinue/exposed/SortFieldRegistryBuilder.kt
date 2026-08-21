@@ -4,6 +4,7 @@ import io.github.gerkiss.kontinue.core.SortDirection
 import io.github.gerkiss.kontinue.core.SortField
 import io.github.gerkiss.kontinue.core.SortFieldRegistry
 import io.github.gerkiss.kontinue.core.TieBreakerField
+import io.github.gerkiss.kontinue.exposed.utils.qualifiedName
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
@@ -127,18 +128,23 @@ public class SortFieldRegistryBuilder internal constructor(private val table: Ta
         // DECISION: primary key columns are registered as client-sortable. Make this
         // configurable once there is a use case for a tie-breaker that stays hidden.
         return primaryKeyColumns.map { column ->
-            val existing = entries.firstOrNull { it.column.name == column.name }
+            val existing = entries.firstOrNull { it.column == column }
                 ?: Entry(column, sortFieldForErasedColumn(column), null).also { entries += it }
 
             TieBreakerField(existing.field.qualifiedName)
         }
     }
 
+    /**
+     * Columns are matched on identity rather than on their bare name, because a registry may
+     * register columns of more than one table, and two tables commonly share a column name.
+     */
     private fun add(column: Column<*>, field: SortField<*>, tieBreakerDirection: Given?) {
-        val existing = entries.firstOrNull { it.column.name == column.name }
+        val existing = entries.firstOrNull { it.column == column }
 
         require(existing == null) {
-            "Column '${column.name}' is already registered as sort field '${existing?.field?.name}'"
+            "Column '${column.qualifiedName}' is already registered as sort field " +
+                "'${existing?.field?.qualifiedName}'"
         }
 
         entries += Entry(column, field, tieBreakerDirection)

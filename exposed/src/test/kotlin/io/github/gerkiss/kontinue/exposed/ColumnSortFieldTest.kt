@@ -42,11 +42,11 @@ class ColumnSortFieldTest {
     }
 
     @Test
-    fun `given non-nullable column with explicit name and table, when sortField is called, then overrides are applied`() {
-        val field = sortField(TestTable.id, name = "my_id", table = "my_table")
+    fun `given non-nullable column with explicit name, when sortField is called, then the override is applied`() {
+        val field = sortField(TestTable.id, name = "my_id")
 
         field.assertName("my_id")
-        field.assertTable("my_table")
+        field.assertTable("test_table")
     }
 
     @Test
@@ -58,11 +58,11 @@ class ColumnSortFieldTest {
     }
 
     @Test
-    fun `given nullable column with explicit name and table, when sortField is called, then overrides are applied`() {
-        val field = sortField(TestTable.score, name = "my_score", table = "my_table")
+    fun `given nullable column with explicit name, when sortField is called, then the override is applied`() {
+        val field = sortField(TestTable.score, name = "my_score")
 
         field.assertName("my_score")
-        field.assertTable("my_table")
+        field.assertTable("test_table")
     }
 
     @Test
@@ -74,13 +74,12 @@ class ColumnSortFieldTest {
     }
 
     @Test
-    fun `given EntityID column with explicit name and table, when sortField is called, then overrides are applied`() {
-        val field = sortField(TestIdTable.id, name = "pk", table = "override")
+    fun `given EntityID column with explicit name, when sortField is called, then the override is applied`() {
+        val field = sortField(TestIdTable.id, name = "pk")
 
         field.assertName("pk")
-        field.assertTable("override")
+        field.assertTable("test_id_table")
     }
-
 
     @Test
     fun `given no value mapper, when sortField is called, then default mapper is used`() {

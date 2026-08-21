@@ -77,6 +77,25 @@ private object BuilderRenamed : LongIdTable("renamed"), SortableTable {
     }
 }
 
+/** Another table whose column names collide with the ones registered below. */
+private object BuilderSibling : LongIdTable("sibling") {
+    val title = varchar("title", 255)
+}
+
+/**
+ * A registry is not limited to its own table's columns, and column names repeat across tables.
+ * Neither the duplicate check nor the key derivation may confuse a sibling's column with its own.
+ */
+private object BuilderShared : LongIdTable("shared"), SortableTable {
+    val title = varchar("title", 255)
+
+    override val registry = sortFieldRegistry {
+        field(title)
+        field(BuilderSibling.title)
+        field(BuilderSibling.id)
+    }
+}
+
 /** Primary key that should not be the tie-breaker, so the declaration has to override it. */
 private object BuilderSnapshots : LongIdTable("snapshots"), SortableTable {
     val takenAt = long("taken_at")
@@ -118,6 +137,11 @@ class SortFieldRegistryBuilderTest {
         assertEquals(listOf("renamed.book"), BuilderRenamed.registry.tieBreaker.map { it.name })
     }
 
+    @Test
+    fun `given another table's identically named key registered, when the registry is built, then the own key is the tie-breaker`() {
+        assertEquals(listOf("shared.id"), BuilderShared.registry.tieBreaker.map { it.name })
+    }
+
     // endregion
 
     // region Declared tie-breaker
@@ -139,6 +163,18 @@ class SortFieldRegistryBuilderTest {
 
     // endregion
 
+    // region Column identity
+
+    @Test
+    fun `given columns of the same name from two tables, when the registry is built, then both are registered`() {
+        assertEquals(
+            listOf("shared.title", "sibling.title", "sibling.id", "shared.id"),
+            BuilderShared.registry.fields.map { it.qualifiedName }
+        )
+    }
+
+    // endregion
+
     // region Rejected tables
 
     @Test
@@ -154,11 +190,16 @@ class SortFieldRegistryBuilderTest {
 
     @Test
     fun `given the same column registered twice, when the registry is built, then throws`() {
-        assertFailsWith<IllegalArgumentException> {
+        val failure = assertFailsWith<IllegalArgumentException> {
             object : LongIdTable("dup") {
                 val a = long("a")
             }.run { sortFieldRegistry { field(a); field(a, name = "other") } }
         }
+
+        assertEquals(
+            "Column 'dup.a' is already registered as sort field 'dup.a'",
+            failure.message
+        )
     }
 
     // endregion

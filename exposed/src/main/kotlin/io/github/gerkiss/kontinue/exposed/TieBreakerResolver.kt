@@ -5,6 +5,7 @@ import io.github.gerkiss.kontinue.core.SortField
 import io.github.gerkiss.kontinue.core.SortFieldRegistry
 import io.github.gerkiss.kontinue.core.SortSpec
 import io.github.gerkiss.kontinue.core.TieBreakerField
+import io.github.gerkiss.kontinue.exposed.utils.qualifiedName
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.Expression
 import org.jetbrains.exposed.v1.core.Table
@@ -57,7 +58,7 @@ internal fun Query.resolveTieBreaker(
 private fun Query.deriveTieBreaker(registries: List<SortFieldRegistry>): List<TieBreakerField> {
     if (groupedByColumns.isNotEmpty()) return groupingTieBreaker(registries)
 
-    val untracked = targets.filter { it !is SortableTable }
+    val untracked = sides().filter { it.sortFieldRegistryOrNull() == null }
 
     if (untracked.isNotEmpty()) {
         throw InvalidSortException(
@@ -120,7 +121,7 @@ private fun SortFieldRegistry.groupingKeyOrNull(groupedBy: List<Expression<*>>):
 private fun List<SortFieldRegistry>.tieBreakerFor(column: Column<*>): TieBreakerField {
     val field = firstNotNullOfOrNull { registry -> registry.fields.firstOrNull { it.matches(column) } }
         ?: throw InvalidSortException(
-            "Column '${column.table.tableName}.${column.name}' cannot be used as a tie-breaker " +
+            "Column '${column.qualifiedName}' cannot be used as a tie-breaker " +
                 "because it is not registered as a sort field"
         )
 
@@ -160,4 +161,4 @@ private fun List<Expression<*>>.containsColumnOf(field: SortField<*>): Boolean {
 
 /** Grouping is not limited to columns, and an expression has no name to report. */
 private fun Expression<*>.describe(): String =
-    if (this is Column<*>) "${table.tableName}.$name" else toString()
+    if (this is Column<*>) qualifiedName else toString()
