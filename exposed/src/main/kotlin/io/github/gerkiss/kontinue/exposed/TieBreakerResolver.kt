@@ -7,6 +7,7 @@ import io.github.gerkiss.kontinue.core.SortSpec
 import io.github.gerkiss.kontinue.core.TieBreakerField
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.Expression
+import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.jdbc.Query
 
 /**
@@ -50,8 +51,12 @@ internal fun Query.resolveTieBreaker(
  * Uses every participating registry's tie-breaker, in join order. A joined table adds rows to the
  * result, so its key is needed to tell those rows apart. For joins that do not fan out this is
  * one column longer than strictly necessary, which is why the explicit override exists.
+ *
+ * Grouping replaces this entirely rather than narrowing it, see [groupingTieBreaker].
  */
 private fun Query.deriveTieBreaker(registries: List<SortFieldRegistry>): List<TieBreakerField> {
+    if (groupedByColumns.isNotEmpty()) return groupingTieBreaker(registries)
+
     val untracked = targets.filter { it !is SortableTable }
 
     if (untracked.isNotEmpty()) {
@@ -61,15 +66,55 @@ private fun Query.deriveTieBreaker(registries: List<SortFieldRegistry>): List<Ti
         )
     }
 
-    val derived = registries.flatMap { it.tieBreaker }.distinctBy { it.name }
+    return registries.flatMap { it.tieBreaker }.distinctBy { it.name }
+}
 
-    if (groupedByColumns.isEmpty()) return derived
+/**
+ * A grouped query returns one row per distinct combination of its grouping columns, so those
+ * columns are what makes a row unique, and the tables' own tie-breakers say nothing about it.
+ *
+ * Keeping only the tie-breakers that also happen to be grouping columns would be wrong in both
+ * directions: grouping by a non-key column leaves nothing at all, and grouping by a key plus a
+ * column the key does not determine keeps just the key, which repeats across groups and would
+ * page past rows.
+ *
+ * Grouping columns of a table whose key is itself being grouped by are dropped, because the key
+ * already determines them. This is the functional dependency SQL itself applies to GROUP BY, and
+ * it matters in practice: listing every selected column in GROUP BY is the usual way to write an
+ * aggregate query, and ordering by all of them would be pointless.
+ */
+private fun Query.groupingTieBreaker(registries: List<SortFieldRegistry>): List<TieBreakerField> {
+    val groupingKeys = registries.mapNotNull { it.groupingKeyOrNull(groupedByColumns) }
 
-    // One row per group, so only the grouping columns can tell rows apart.
-    return derived.filter { component ->
-        val field = registries.firstNotNullOfOrNull { it.lookupField(component.name) } ?: return@filter false
-        groupedByColumns.containsColumnOf(field)
-    }
+    return groupedByColumns
+        .filterNot { grouped -> groupingKeys.any { it.determines(grouped) } }
+        .map { grouped ->
+            val field = registries
+                .firstNotNullOfOrNull { registry -> registry.fields.firstOrNull { it.matches(grouped) } }
+                ?: throw InvalidSortException(
+                    "This query groups by '${grouped.describe()}', which is not registered as a sort " +
+                        "field. A grouped query can only be paged on its grouping columns, because that " +
+                        "is what makes a row unique. Register it, or pass a tie-breaker to " +
+                        "paginated(tieBreaker = ...)."
+                )
+
+            TieBreakerField(field.qualifiedName)
+        }
+}
+
+/** A table whose whole key is among the grouping columns, and so determines its other columns. */
+private class GroupingKey(private val table: Table, private val columns: List<Column<*>>) {
+    fun determines(expression: Expression<*>): Boolean =
+        expression is Column<*> && expression.table == table && columns.none { it == expression }
+}
+
+private fun SortFieldRegistry.groupingKeyOrNull(groupedBy: List<Expression<*>>): GroupingKey? {
+    val keyColumns = tieBreaker.mapNotNull { lookupField(it.name)?.column }
+
+    if (keyColumns.isEmpty() || keyColumns.size != tieBreaker.size) return null
+    if (!keyColumns.all { key -> groupedBy.any { it == key } }) return null
+
+    return GroupingKey(keyColumns.first().table, keyColumns)
 }
 
 private fun List<SortFieldRegistry>.tieBreakerFor(column: Column<*>): TieBreakerField {
@@ -106,9 +151,13 @@ internal fun List<SortFieldRegistry>.qualifySorts(sorts: List<SortSpec>): List<S
 private val SortField<*>.column: Column<*>?
     get() = (reference as? ColumnReference<*>)?.column
 
-private fun SortField<*>.matches(other: Column<*>): Boolean = column == other
+private fun SortField<*>.matches(other: Expression<*>): Boolean = column == other
 
 private fun List<Expression<*>>.containsColumnOf(field: SortField<*>): Boolean {
     val column = field.column ?: return false
     return filterIsInstance<Column<*>>().any { it == column }
 }
+
+/** Grouping is not limited to columns, and an expression has no name to report. */
+private fun Expression<*>.describe(): String =
+    if (this is Column<*>) "${table.tableName}.$name" else toString()
