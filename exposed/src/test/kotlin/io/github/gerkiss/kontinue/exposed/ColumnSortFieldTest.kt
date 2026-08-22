@@ -12,6 +12,8 @@ import kotlin.test.assertIs
 
 class ColumnSortFieldTest {
 
+    // region reference
+
     @Test
     fun `given non-nullable column, when sortField is called, then reference points to the correct column`() {
         val field = sortField(TestTable.id)
@@ -33,19 +35,15 @@ class ColumnSortFieldTest {
         field.assertReference(ColumnReference.from(TestIdTable.id))
     }
 
+    // endregion
+
+    // region derived name and table
+
     @Test
     fun `given non-nullable column, when sortField is called, then name and table are derived from column`() {
         val field = sortField(TestTable.id)
 
         field.assertName("id")
-        field.assertTable("test_table")
-    }
-
-    @Test
-    fun `given non-nullable column with explicit name, when sortField is called, then the override is applied`() {
-        val field = sortField(TestTable.id, name = "my_id")
-
-        field.assertName("my_id")
         field.assertTable("test_table")
     }
 
@@ -58,19 +56,31 @@ class ColumnSortFieldTest {
     }
 
     @Test
-    fun `given nullable column with explicit name, when sortField is called, then the override is applied`() {
-        val field = sortField(TestTable.score, name = "my_score")
-
-        field.assertName("my_score")
-        field.assertTable("test_table")
-    }
-
-    @Test
     fun `given EntityID column, when sortField is called, then name and table are derived from underlying id column`() {
         val field = sortField(TestIdTable.id)
 
         field.assertName("id")
         field.assertTable("test_id_table")
+    }
+
+    // endregion
+
+    // region name override
+
+    @Test
+    fun `given non-nullable column with explicit name, when sortField is called, then the override is applied`() {
+        val field = sortField(TestTable.id, name = "my_id")
+
+        field.assertName("my_id")
+        field.assertTable("test_table")
+    }
+
+    @Test
+    fun `given nullable column with explicit name, when sortField is called, then the override is applied`() {
+        val field = sortField(TestTable.score, name = "my_score")
+
+        field.assertName("my_score")
+        field.assertTable("test_table")
     }
 
     @Test
@@ -80,6 +90,10 @@ class ColumnSortFieldTest {
         field.assertName("pk")
         field.assertTable("test_id_table")
     }
+
+    // endregion
+
+    // region value mapper
 
     @Test
     fun `given no value mapper, when sortField is called, then default mapper is used`() {
@@ -98,4 +112,6 @@ class ColumnSortFieldTest {
         assertIs<ColumnValueMapper<Int>>(boundMapper.mapper)
         assertEquals(customMapper, boundMapper.mapper)
     }
+
+    // endregion
 }

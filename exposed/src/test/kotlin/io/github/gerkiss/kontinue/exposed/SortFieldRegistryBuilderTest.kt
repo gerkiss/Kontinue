@@ -108,7 +108,7 @@ private object BuilderSnapshots : LongIdTable("snapshots"), SortableTable {
 
 class SortFieldRegistryBuilderTest {
 
-    // region Tie-breaker derived from the primary key
+    // region derived tie-breaker
 
     @Test
     fun `given a generated id, when the registry is built, then it is both the tie-breaker and a sortable field`() {
@@ -144,7 +144,7 @@ class SortFieldRegistryBuilderTest {
 
     // endregion
 
-    // region Declared tie-breaker
+    // region declared tie-breaker
 
     @Test
     fun `given declared tie-breakers, when the registry is built, then their order and direction are kept`() {
@@ -163,7 +163,7 @@ class SortFieldRegistryBuilderTest {
 
     // endregion
 
-    // region Column identity
+    // region column identity
 
     @Test
     fun `given columns of the same name from two tables, when the registry is built, then both are registered`() {
@@ -175,7 +175,7 @@ class SortFieldRegistryBuilderTest {
 
     // endregion
 
-    // region Rejected tables
+    // region rejected tables
 
     @Test
     fun `given no primary key and no declared tie-breaker, when the registry is built, then throws`() {

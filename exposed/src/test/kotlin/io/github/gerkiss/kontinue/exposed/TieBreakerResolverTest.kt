@@ -141,6 +141,10 @@ class TieBreakerResolverTest {
         )
     }
 
+    // endregion
+
+    // region grouped query
+
     @Test
     fun `given grouped query, when paginated, then the grouping columns are the tie-breaker`() {
         val page = withDatabaseContext {
