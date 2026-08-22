@@ -14,6 +14,7 @@ import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.alias
 import org.jetbrains.exposed.v1.core.count
 import org.jetbrains.exposed.v1.core.dao.id.LongIdTable
+import org.jetbrains.exposed.v1.core.dao.id.UuidTable
 import org.jetbrains.exposed.v1.jdbc.Query
 import org.jetbrains.exposed.v1.jdbc.SchemaUtils
 import org.jetbrains.exposed.v1.jdbc.insert
@@ -71,6 +72,40 @@ private val OtherReviews = TieReviews.alias("other_reviews")
 private val OtherAuthors = TieAuthors.alias("other_authors")
 private val OtherTags = TieTags.alias("other_tags")
 
+/** A key that is neither generated nor numeric, so the erased sort field cannot assume a number. */
+private object TieIsbn : Table("tie_isbn"), SortableTable {
+    val isbn = varchar("isbn", 20)
+    val title = varchar("title", 255)
+
+    override val primaryKey = PrimaryKey(isbn)
+
+    override val registry = sortFieldRegistry {
+        field(title)
+    }
+}
+
+/** A generated key that is not a number either, and reaches the sort field through EntityID. */
+private object TieSession : UuidTable("tie_session"), SortableTable {
+    val label = varchar("label", 50)
+
+    override val registry = sortFieldRegistry {
+        field(label)
+    }
+}
+
+/** A composite key mixing a text and a numeric column, which no single placeholder type fits. */
+private object TieShelf : Table("tie_shelf"), SortableTable {
+    val room = varchar("room", 10)
+    val position = long("position")
+    val label = varchar("label", 50)
+
+    override val primaryKey = PrimaryKey(room, position)
+
+    override val registry = sortFieldRegistry {
+        field(label)
+    }
+}
+
 /** Registers a sort field but declares no tie-breaker, which no query can page on. */
 private object TieLedger : Table("tie_ledger"), SortableTable {
     val entryId = integer("entry_id")
@@ -88,7 +123,18 @@ class TieBreakerResolverTest {
     @BeforeTest
     fun setup() {
         withDatabaseContext {
-            SchemaUtils.create(TieBooks, TieReviews, TieTags, TieLedger, TieAuthors)
+            SchemaUtils.create(
+                TieBooks, TieReviews, TieTags, TieLedger, TieAuthors, TieIsbn, TieSession, TieShelf
+            )
+
+            // Inserted out of key order, so paging can only come out sorted if the key is honoured.
+            listOf("978-3" to "Gamma", "978-1" to "Alpha", "978-5" to "Epsilon", "978-2" to "Beta")
+                .forEach { (key, name) -> TieIsbn.insert { it[isbn] = key; it[title] = name } }
+
+            listOf("B" to 2L, "A" to 1L, "B" to 1L, "A" to 2L, "A" to 3L)
+                .forEach { (r, p) -> TieShelf.insert { it[room] = r; it[position] = p; it[label] = "$r$p" } }
+
+            (1..4).forEach { n -> TieSession.insert { it[label] = "session-$n" } }
 
             // Two authors share a country, so joining on it fans out.
             TieAuthors.insert { it[name] = "Ann"; it[country] = "HU" }
@@ -107,7 +153,11 @@ class TieBreakerResolverTest {
 
     @AfterTest
     fun teardown() {
-        withDatabaseContext { SchemaUtils.drop(TieAuthors, TieLedger, TieTags, TieReviews, TieBooks) }
+        withDatabaseContext {
+            SchemaUtils.drop(
+                TieShelf, TieSession, TieIsbn, TieAuthors, TieLedger, TieTags, TieReviews, TieBooks
+            )
+        }
     }
 
     private fun request(pageSize: String, cursor: String? = null, sorts: List<String> = emptyList()) =
@@ -139,6 +189,37 @@ class TieBreakerResolverTest {
             listOf("tie_books.title", "tie_books.id", "tie_reviews.id"),
             page.metadata.appliedSorts.map { it.field }
         )
+    }
+
+    /**
+     * A key column read off [org.jetbrains.exposed.v1.core.Table.primaryKey] has no static value
+     * type, so its sort field is built with a placeholder one. These two walk a text key and a
+     * mixed composite key end to end, where a placeholder that reached a real cast would break:
+     * the value travels from the row into the cursor and back into the WHERE clause.
+     */
+    @Test
+    fun `given a text primary key, when paged through, then every row is returned exactly once`() {
+        val seen = pageThrough(pageSize = 2, query = { TieIsbn.selectAll() }) { it[TieIsbn.isbn] }
+
+        assertEquals(listOf("978-1", "978-2", "978-3", "978-5"), seen)
+    }
+
+    @Test
+    fun `given a generated UUID primary key, when paged through, then every row is returned exactly once`() {
+        val expected = withDatabaseContext { TieSession.selectAll().map { it[TieSession.id].value } }
+        val seen = pageThrough(pageSize = 2, query = { TieSession.selectAll() }) { it[TieSession.id].value }
+
+        assertEquals(expected.sorted(), seen.sorted())
+        assertEquals(expected.size, seen.toSet().size)
+    }
+
+    @Test
+    fun `given a composite primary key of mixed types, when paged through, then every row is returned exactly once`() {
+        val seen = pageThrough(pageSize = 2, query = { TieShelf.selectAll() }) {
+            it[TieShelf.room] to it[TieShelf.position]
+        }
+
+        assertEquals(listOf("A" to 1L, "A" to 2L, "A" to 3L, "B" to 1L, "B" to 2L), seen)
     }
 
     // endregion
@@ -475,12 +556,12 @@ class TieBreakerResolverTest {
     private fun ResultRow.authorPair() =
         this[TieAuthors.id].value.toInt() to this[OtherAuthors[TieAuthors.id]].value.toInt()
 
-    private fun pageThrough(
+    private fun <T> pageThrough(
         pageSize: Int,
         query: () -> Query,
-        row: (ResultRow) -> Pair<Int, Int>
-    ): List<Pair<Int, Int>> {
-        val seen = mutableListOf<Pair<Int, Int>>()
+        row: (ResultRow) -> T
+    ): List<T> {
+        val seen = mutableListOf<T>()
         var cursor: String? = null
 
         do {

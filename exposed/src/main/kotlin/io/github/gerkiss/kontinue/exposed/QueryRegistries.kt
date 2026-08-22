@@ -34,7 +34,7 @@ internal fun Table.sortFieldRegistryOrNull(): SortFieldRegistry? = when (this) {
  * in an ORDER BY and in a cursor.
  */
 private fun SortFieldRegistry.rebasedOn(alias: Alias<*>): SortFieldRegistry {
-    val rebased = fields.associateWith { it.rebasedOn(alias) }
+    val rebased = fields.associateWith { it.rebase(alias) }
 
     return SortFieldRegistry(
         fields = rebased.values.toList(),
@@ -44,11 +44,6 @@ private fun SortFieldRegistry.rebasedOn(alias: Alias<*>): SortFieldRegistry {
         }
     )
 }
-
-/** The type argument is a placeholder, as in [sortFieldForErasedColumn]. */
-@Suppress("UNCHECKED_CAST")
-private fun SortField<*>.rebasedOn(alias: Alias<*>): SortField<*> =
-    (this as SortField<Int>).rebase(alias)
 
 /**
  * The aliased column keeps the original's column type, which is the only thing the value mappers

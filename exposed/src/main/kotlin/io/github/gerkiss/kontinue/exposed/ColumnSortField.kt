@@ -45,11 +45,13 @@ internal fun <T : Comparable<T>> sortField(
 
 /**
  * Builds a sort field for a column whose value type is not known statically, as is the case for
- * the columns behind [org.jetbrains.exposed.v1.core.Table.primaryKey].
+ * the columns behind [org.jetbrains.exposed.v1.core.Table.primaryKey], which are `Column<*>`.
  *
- * The type argument is a placeholder. Both the reference and the default value mapper delegate
- * every conversion to the column's own [org.jetbrains.exposed.v1.core.ColumnType], so nothing
- * downstream depends on it surviving erasure.
+ * `Int` is a placeholder, not a claim about the key: a text, UUID or mixed composite key works the
+ * same. The value is never cast to it, because every step that touches a value is generic and ends
+ * up in the column's own [org.jetbrains.exposed.v1.core.ColumnType] — reading the row, encoding
+ * into the cursor, and decoding back into the WHERE clause alike. Only the compiler ever sees the
+ * placeholder, and `TieBreakerResolverTest` pages through non-integer keys to keep it that way.
  */
 @Suppress("UNCHECKED_CAST")
 internal fun sortFieldForErasedColumn(column: Column<*>): SortField<*> {
