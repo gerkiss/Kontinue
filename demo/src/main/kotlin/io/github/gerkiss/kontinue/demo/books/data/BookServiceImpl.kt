@@ -13,11 +13,7 @@ import io.github.gerkiss.kontinue.demo.books.domain.BookService
 import io.github.gerkiss.kontinue.demo.books.domain.model.Book
 import io.github.gerkiss.kontinue.demo.books.domain.model.BookPair
 import io.github.gerkiss.kontinue.exposed.paginated
-import org.jetbrains.exposed.v1.core.JoinType
-import org.jetbrains.exposed.v1.core.alias
-import org.jetbrains.exposed.v1.core.avg
-import org.jetbrains.exposed.v1.core.count
-import org.jetbrains.exposed.v1.core.neq
+import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.jdbc.Query
 import org.jetbrains.exposed.v1.jdbc.andWhere
 import org.jetbrains.exposed.v1.jdbc.select
@@ -52,27 +48,18 @@ class BookServiceImpl(
     }
 
     override fun getSameAuthorPairs(): List<BookPair> = transaction {
-        sameAuthorQuery().map { it.toBookPair(otherBooks) }
+        sameAuthorQuery()
+            .map { it.toBookPair(otherBooks) }
     }
 
-    override fun getSameAuthorPairsPage(
-        pageRequest: PageRequest,
-        withAliasTieBreaker: Boolean
-    ): Page<BookPair> = transaction {
-        val query = sameAuthorQuery()
-        val page = if (withAliasTieBreaker) {
-            query.paginated(
+    override fun getSameAuthorPairsPage(pageRequest: PageRequest): Page<BookPair> = transaction {
+        sameAuthorQuery()
+            .paginated(
                 pagination = pagination,
                 request = pageRequest,
-                tieBreaker = listOf(Books.id, otherBooks[Books.id])
+                //tieBreaker = listOf(Books.id, otherBooks[Books.id])
             )
-        } else {
-            query.paginated(
-                pagination = pagination,
-                request = pageRequest
-            )
-        }
-        page.map { it.toBookPair(otherBooks) }
+            .map { it.toBookPair(otherBooks) }
     }
 
     /**
@@ -80,8 +67,11 @@ class BookServiceImpl(
      * itself. An author with four books contributes twelve pairs, so [Books.id] repeats and cannot
      * order the result on its own.
      */
-    private fun sameAuthorQuery(): Query =
-        Books.join(otherBooks, JoinType.INNER, Books.authorId, otherBooks[Books.authorId])
+    private fun sameAuthorQuery(): Query {
+        val join = Books
+            .join(otherBooks, JoinType.INNER, Books.authorId, otherBooks[Books.authorId])
+
+        return join
             .select(
                 Books.id,
                 Books.title,
@@ -90,6 +80,7 @@ class BookServiceImpl(
                 otherBooks[Books.title]
             )
             .andWhere { Books.id neq otherBooks[Books.id] }
+    }
 
     private fun booksQuery(): Query {
         val reviewCountExpr = Reviews.id.count()

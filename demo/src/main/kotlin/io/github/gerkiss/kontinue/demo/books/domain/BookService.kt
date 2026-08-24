@@ -9,5 +9,5 @@ interface BookService {
     fun getBooks(): List<Book>
     fun getBooksPage(pageRequest: PageRequest): Page<Book>
     fun getSameAuthorPairs(): List<BookPair>
-    fun getSameAuthorPairsPage(pageRequest: PageRequest, withAliasTieBreaker: Boolean): Page<BookPair>
+    fun getSameAuthorPairsPage(pageRequest: PageRequest): Page<BookPair>
 }
