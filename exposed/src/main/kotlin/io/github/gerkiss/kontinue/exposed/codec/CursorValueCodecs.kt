@@ -45,6 +45,8 @@ import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import java.util.UUID as JavaUUID
 
+// region resolution
+
 /**
  * The codec for [this] column, or a failure describing what to do about it.
  *
@@ -54,7 +56,7 @@ import java.util.UUID as JavaUUID
  * failure at that point in an `ExceptionInInitializerError`, with this message on its cause.
  */
 internal fun <T : Comparable<T>> Column<T?>.requireCursorValueCodec(): CursorValueCodec<T> =
-    resolve(columnType) as CursorValueCodec<T>?
+    builtInCodecFor(columnType) as CursorValueCodec<T>?
         ?: throw IllegalArgumentException(
             "Column '$qualifiedName' cannot be used as a sort field because there is no built-in " +
                 "cursor value codec for ${columnType::class.simpleName}, so its values could not " +
@@ -63,8 +65,15 @@ internal fun <T : Comparable<T>> Column<T?>.requireCursorValueCodec(): CursorVal
                 "where myCodec implements CursorValueCodec."
         )
 
+// endregion
+
+// region built-in codecs
+
 /**
- * The built-in codec table, keyed on Exposed column types.
+ * The codec table this module ships, keyed on Exposed column types.
+ *
+ * Kept file-private on purpose: a column type with no branch here has to come back out through
+ * [requireCursorValueCodec] and its message, never as a silent null somebody forgot to check.
  *
  * Two things about how it is keyed are deliberate.
  *
@@ -80,10 +89,10 @@ internal fun <T : Comparable<T>> Column<T?>.requireCursorValueCodec(): CursorVal
  * this module needs none of them on its classpath.
  */
 @OptIn(ExperimentalUuidApi::class, ExperimentalTime::class)
-private fun resolve(type: IColumnType<*>): CursorValueCodec<Any>? = when (type) {
+private fun builtInCodecFor(type: IColumnType<*>): CursorValueCodec<Any>? = when (type) {
     // An auto-increment column stores exactly what its delegate stores; a transformed column stores
     // something else, so its codec is composed rather than substituted.
-    is AutoIncColumnType<*> -> resolve(type.delegate)
+    is AutoIncColumnType<*> -> builtInCodecFor(type.delegate)
     is ColumnWithTransform<*, *> -> transformed(type)
 
     is ByteColumnType -> codec({ it.toString() }, { it.toByte() })
@@ -146,7 +155,7 @@ private fun resolve(type: IColumnType<*>): CursorValueCodec<Any>? = when (type) 
 
 private fun transformed(type: ColumnWithTransform<*, *>): CursorValueCodec<Any>? {
     val transform = type as ColumnWithTransform<Any, Any>
-    val delegate = resolve(transform.delegate) ?: return null
+    val delegate = builtInCodecFor(transform.delegate) ?: return null
 
     return codec(
         { delegate.encode(transform.transformer.unwrap(it)) },
@@ -176,3 +185,5 @@ private fun String.toStrictBoolean(): Boolean = when (this) {
     "false" -> false
     else -> error("expected 'true' or 'false'")
 }
+
+// endregion
