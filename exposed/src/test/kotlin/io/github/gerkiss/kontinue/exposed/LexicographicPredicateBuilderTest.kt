@@ -5,7 +5,6 @@ import io.github.gerkiss.kontinue.core.SortDirection
 import io.github.gerkiss.kontinue.core.SortSpec
 import io.github.gerkiss.kontinue.exposed.helpers.TestTable
 import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
-import io.github.gerkiss.kontinue.exposed.stubs.columnValueMapperStub
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.intLiteral
@@ -28,8 +27,8 @@ class LexicographicPredicateBuilderTest {
     @Test
     fun `given single ValueComponent, when predicate built, then result is (a_after)`() {
         val field = ResolvedSortField(
-            sort = SortSpec(field = "score", direction = SortDirection.ASC),
-            field = sortField(TestTable.score, mapper = columnValueMapperStub { onValueFromString = { _, _ -> 3.14 } })
+            sort = SortSpec(field = "score", direction = SortDirection.ASC, pivotValue = "3.14"),
+            field = sortField(TestTable.score)
         )
         val component = ValueComponent(field)
 
@@ -42,12 +41,12 @@ class LexicographicPredicateBuilderTest {
     @Test
     fun `given two ValueComponents, when predicate built, then result is (a_after) OR (a_eq AND b_after)`() {
         val fieldA = ResolvedSortField(
-            sort = SortSpec(field = "score", direction = SortDirection.ASC),
-            field = sortField(TestTable.score, mapper = columnValueMapperStub { onValueFromString = { _, _ -> 1.0 } })
+            sort = SortSpec(field = "score", direction = SortDirection.ASC, pivotValue = "1.0"),
+            field = sortField(TestTable.score)
         )
         val fieldB = ResolvedSortField(
-            sort = SortSpec(field = "rating", direction = SortDirection.DESC),
-            field = sortField(TestTable.rating, mapper = columnValueMapperStub { onValueFromString = { _, _ -> 2.0 } })
+            sort = SortSpec(field = "rating", direction = SortDirection.DESC, pivotValue = "2.0"),
+            field = sortField(TestTable.rating)
         )
         val a = ValueComponent(fieldA)
         val b = ValueComponent(fieldB)
@@ -61,16 +60,16 @@ class LexicographicPredicateBuilderTest {
     @Test
     fun `given three ValueComponents with non-null pivots, when predicate built, then result is (a_after) OR (a_eq AND b_after) OR (a_eq AND b_eq AND c_after)`() {
         val fieldA = ResolvedSortField(
-            sort = SortSpec(field = "score", direction = SortDirection.ASC),
-            field = sortField(TestTable.score, mapper = columnValueMapperStub { onValueFromString = { _, _ -> 1.0 } })
+            sort = SortSpec(field = "score", direction = SortDirection.ASC, pivotValue = "1.0"),
+            field = sortField(TestTable.score)
         )
         val fieldB = ResolvedSortField(
-            sort = SortSpec(field = "rating", direction = SortDirection.DESC),
-            field = sortField(TestTable.rating, mapper = columnValueMapperStub { onValueFromString = { _, _ -> 2.0 } })
+            sort = SortSpec(field = "rating", direction = SortDirection.DESC, pivotValue = "2.0"),
+            field = sortField(TestTable.rating)
         )
         val fieldC = ResolvedSortField(
-            sort = SortSpec(field = "rank", direction = SortDirection.ASC),
-            field = sortField(TestTable.rank, mapper = columnValueMapperStub { onValueFromString = { _, _ -> 3.0 } })
+            sort = SortSpec(field = "rank", direction = SortDirection.ASC, pivotValue = "3.0"),
+            field = sortField(TestTable.rank)
         )
         val a = ValueComponent(fieldA)
         val b = ValueComponent(fieldB)
@@ -90,7 +89,7 @@ class LexicographicPredicateBuilderTest {
     fun `given single ValueComponent with null pivot, when predicate built, then result is TRUE`() {
         val field = ResolvedSortField(
             sort = SortSpec(field = "score", direction = SortDirection.ASC),
-            field = sortField(TestTable.score, mapper = columnValueMapperStub { onValueFromString = { _, _ -> null } })
+            field = sortField(TestTable.score)
         )
         val component = ValueComponent(field)
 
@@ -101,11 +100,11 @@ class LexicographicPredicateBuilderTest {
     fun `given two ValueComponents where a has null pivot, when predicate built, then result is (a_eq AND b_after)`() {
         val fieldA = ResolvedSortField(
             sort = SortSpec(field = "score", direction = SortDirection.ASC),
-            field = sortField(TestTable.score, mapper = columnValueMapperStub { onValueFromString = { _, _ -> null } })
+            field = sortField(TestTable.score)
         )
         val fieldB = ResolvedSortField(
-            sort = SortSpec(field = "rating", direction = SortDirection.ASC),
-            field = sortField(TestTable.rating, mapper = columnValueMapperStub { onValueFromString = { _, _ -> 1.0 } })
+            sort = SortSpec(field = "rating", direction = SortDirection.ASC, pivotValue = "1.0"),
+            field = sortField(TestTable.rating)
         )
         val a = ValueComponent(fieldA)
         val b = ValueComponent(fieldB)
@@ -119,12 +118,12 @@ class LexicographicPredicateBuilderTest {
     @Test
     fun `given two ValueComponents where b has null pivot, when predicate built, then result is (a_after)`() {
         val fieldA = ResolvedSortField(
-            sort = SortSpec(field = "score", direction = SortDirection.ASC),
-            field = sortField(TestTable.score, mapper = columnValueMapperStub { onValueFromString = { _, _ -> 1.0 } })
+            sort = SortSpec(field = "score", direction = SortDirection.ASC, pivotValue = "1.0"),
+            field = sortField(TestTable.score)
         )
         val fieldB = ResolvedSortField(
             sort = SortSpec(field = "rating", direction = SortDirection.ASC),
-            field = sortField(TestTable.rating, mapper = columnValueMapperStub { onValueFromString = { _, _ -> null } })
+            field = sortField(TestTable.rating)
         )
         val a = ValueComponent(fieldA)
         val b = ValueComponent(fieldB)
@@ -139,11 +138,11 @@ class LexicographicPredicateBuilderTest {
     fun `given two ValueComponents where both have null pivot, when predicate built, then result is TRUE`() {
         val fieldA = ResolvedSortField(
             sort = SortSpec(field = "score", direction = SortDirection.ASC),
-            field = sortField(TestTable.score, mapper = columnValueMapperStub { onValueFromString = { _, _ -> null } })
+            field = sortField(TestTable.score)
         )
         val fieldB = ResolvedSortField(
             sort = SortSpec(field = "rating", direction = SortDirection.ASC),
-            field = sortField(TestTable.rating, mapper = columnValueMapperStub { onValueFromString = { _, _ -> null } })
+            field = sortField(TestTable.rating)
         )
         val a = ValueComponent(fieldA)
         val b = ValueComponent(fieldB)
@@ -166,15 +165,15 @@ class LexicographicPredicateBuilderTest {
     fun `given three ValueComponents where a has null pivot, when predicate built, then result is (a_eq AND b_after) OR (a_eq AND b_eq AND c_after)`() {
         val fieldA = ResolvedSortField(
             sort = SortSpec(field = "score", direction = SortDirection.ASC),
-            field = sortField(TestTable.score, mapper = columnValueMapperStub { onValueFromString = { _, _ -> null } })
+            field = sortField(TestTable.score)
         )
         val fieldB = ResolvedSortField(
-            sort = SortSpec(field = "rating", direction = SortDirection.ASC),
-            field = sortField(TestTable.rating, mapper = columnValueMapperStub { onValueFromString = { _, _ -> 1.0 } })
+            sort = SortSpec(field = "rating", direction = SortDirection.ASC, pivotValue = "1.0"),
+            field = sortField(TestTable.rating)
         )
         val fieldC = ResolvedSortField(
-            sort = SortSpec(field = "rank", direction = SortDirection.DESC),
-            field = sortField(TestTable.rank, mapper = columnValueMapperStub { onValueFromString = { _, _ -> 2.0 } })
+            sort = SortSpec(field = "rank", direction = SortDirection.DESC, pivotValue = "2.0"),
+            field = sortField(TestTable.rank)
         )
         val a = ValueComponent(fieldA)
         val b = ValueComponent(fieldB)
@@ -189,16 +188,16 @@ class LexicographicPredicateBuilderTest {
     @Test
     fun `given three ValueComponents where b has null pivot, when predicate built, then result is (a_after) OR (a_eq AND b_eq AND c_after)`() {
         val fieldA = ResolvedSortField(
-            sort = SortSpec(field = "score", direction = SortDirection.ASC),
-            field = sortField(TestTable.score, mapper = columnValueMapperStub { onValueFromString = { _, _ -> 1.0 } })
+            sort = SortSpec(field = "score", direction = SortDirection.ASC, pivotValue = "1.0"),
+            field = sortField(TestTable.score)
         )
         val fieldB = ResolvedSortField(
             sort = SortSpec(field = "rating", direction = SortDirection.ASC),
-            field = sortField(TestTable.rating, mapper = columnValueMapperStub { onValueFromString = { _, _ -> null } })
+            field = sortField(TestTable.rating)
         )
         val fieldC = ResolvedSortField(
-            sort = SortSpec(field = "rank", direction = SortDirection.DESC),
-            field = sortField(TestTable.rank, mapper = columnValueMapperStub { onValueFromString = { _, _ -> 2.0 } })
+            sort = SortSpec(field = "rank", direction = SortDirection.DESC, pivotValue = "2.0"),
+            field = sortField(TestTable.rank)
         )
         val a = ValueComponent(fieldA)
         val b = ValueComponent(fieldB)
@@ -213,16 +212,16 @@ class LexicographicPredicateBuilderTest {
     @Test
     fun `given three ValueComponents where c has null pivot, when predicate built, then result is (a_after) OR (a_eq AND b_after)`() {
         val fieldA = ResolvedSortField(
-            sort = SortSpec(field = "score", direction = SortDirection.ASC),
-            field = sortField(TestTable.score, mapper = columnValueMapperStub { onValueFromString = { _, _ -> 1.0 } })
+            sort = SortSpec(field = "score", direction = SortDirection.ASC, pivotValue = "1.0"),
+            field = sortField(TestTable.score)
         )
         val fieldB = ResolvedSortField(
-            sort = SortSpec(field = "rating", direction = SortDirection.DESC),
-            field = sortField(TestTable.rating, mapper = columnValueMapperStub { onValueFromString = { _, _ -> 2.0 } })
+            sort = SortSpec(field = "rating", direction = SortDirection.DESC, pivotValue = "2.0"),
+            field = sortField(TestTable.rating)
         )
         val fieldC = ResolvedSortField(
             sort = SortSpec(field = "rank", direction = SortDirection.ASC),
-            field = sortField(TestTable.rank, mapper = columnValueMapperStub { onValueFromString = { _, _ -> null } })
+            field = sortField(TestTable.rank)
         )
         val a = ValueComponent(fieldA)
         val b = ValueComponent(fieldB)
@@ -238,15 +237,15 @@ class LexicographicPredicateBuilderTest {
     fun `given three ValueComponents where all have null pivot, when predicate built, then result is TRUE`() {
         val fieldA = ResolvedSortField(
             sort = SortSpec(field = "score", direction = SortDirection.ASC),
-            field = sortField(TestTable.score, mapper = columnValueMapperStub { onValueFromString = { _, _ -> null } })
+            field = sortField(TestTable.score)
         )
         val fieldB = ResolvedSortField(
             sort = SortSpec(field = "rating", direction = SortDirection.ASC),
-            field = sortField(TestTable.rating, mapper = columnValueMapperStub { onValueFromString = { _, _ -> null } })
+            field = sortField(TestTable.rating)
         )
         val fieldC = ResolvedSortField(
             sort = SortSpec(field = "rank", direction = SortDirection.ASC),
-            field = sortField(TestTable.rank, mapper = columnValueMapperStub { onValueFromString = { _, _ -> null } })
+            field = sortField(TestTable.rank)
         )
         val a = ValueComponent(fieldA)
         val b = ValueComponent(fieldB)
@@ -289,8 +288,8 @@ class LexicographicPredicateBuilderTest {
     @Test
     fun `given single nullable column with non-null pivot, when predicate built, then result is (nullFlag_after) OR (nullFlag_eq AND value_after)`() {
         val field = ResolvedSortField(
-            sort = SortSpec(field = "score", direction = SortDirection.ASC),
-            field = sortField(TestTable.score, mapper = columnValueMapperStub { onValueFromString = { _, _ -> 3.14 } })
+            sort = SortSpec(field = "score", direction = SortDirection.ASC, pivotValue = "3.14"),
+            field = sortField(TestTable.score)
         )
         val nullComponent = NullComponent(NullFlagSpec(intLiteral(1), SortDirection.ASC, intLiteral(0)))
         val valueComponent = ValueComponent(field)
@@ -304,8 +303,8 @@ class LexicographicPredicateBuilderTest {
     @Test
     fun `given non-nullable then nullable column with null pivot, when predicate built, then result is (a_after) OR (a_eq AND nullFlag_after)`() {
         val nameField = ResolvedSortField(
-            sort = SortSpec(field = "name", direction = SortDirection.ASC),
-            field = sortField(TestTable.name, mapper = columnValueMapperStub { onValueFromString = { _, _ -> "Alice" } })
+            sort = SortSpec(field = "name", direction = SortDirection.ASC, pivotValue = "Alice"),
+            field = sortField(TestTable.name)
         )
         val nameValue = ValueComponent(nameField)
         val scoreNull = NullComponent(NullFlagSpec(intLiteral(1), SortDirection.ASC, intLiteral(1)))
@@ -319,12 +318,12 @@ class LexicographicPredicateBuilderTest {
     @Test
     fun `given non-nullable then nullable column with non-null pivot, when predicate built, then result is (a_after) OR (a_eq AND nullFlag_after) OR (a_eq AND nullFlag_eq AND value_after)`() {
         val nameField = ResolvedSortField(
-            sort = SortSpec(field = "name", direction = SortDirection.ASC),
-            field = sortField(TestTable.name, mapper = columnValueMapperStub { onValueFromString = { _, _ -> "Alice" } })
+            sort = SortSpec(field = "name", direction = SortDirection.ASC, pivotValue = "Alice"),
+            field = sortField(TestTable.name)
         )
         val scoreField = ResolvedSortField(
-            sort = SortSpec(field = "score", direction = SortDirection.ASC),
-            field = sortField(TestTable.score, mapper = columnValueMapperStub { onValueFromString = { _, _ -> 3.14 } })
+            sort = SortSpec(field = "score", direction = SortDirection.ASC, pivotValue = "3.14"),
+            field = sortField(TestTable.score)
         )
         val nameValue = ValueComponent(nameField)
         val scoreNull = NullComponent(NullFlagSpec(intLiteral(1), SortDirection.ASC, intLiteral(0)))
@@ -344,8 +343,8 @@ class LexicographicPredicateBuilderTest {
     @Test
     fun `given nullable column with null pivot then non-nullable, when predicate built, then result is (nullFlag_after) OR (nullFlag_eq AND b_after)`() {
         val nameField = ResolvedSortField(
-            sort = SortSpec(field = "name", direction = SortDirection.ASC),
-            field = sortField(TestTable.name, mapper = columnValueMapperStub { onValueFromString = { _, _ -> "Alice" } })
+            sort = SortSpec(field = "name", direction = SortDirection.ASC, pivotValue = "Alice"),
+            field = sortField(TestTable.name)
         )
         val scoreNull = NullComponent(NullFlagSpec(intLiteral(1), SortDirection.ASC, intLiteral(1)))
         val nameValue = ValueComponent(nameField)
@@ -359,12 +358,12 @@ class LexicographicPredicateBuilderTest {
     @Test
     fun `given nullable column with non-null pivot then non-nullable, when predicate built, then result is (nullFlag_after) OR (nullFlag_eq AND value_after) OR (nullFlag_eq AND value_eq AND b_after)`() {
         val scoreField = ResolvedSortField(
-            sort = SortSpec(field = "score", direction = SortDirection.ASC),
-            field = sortField(TestTable.score, mapper = columnValueMapperStub { onValueFromString = { _, _ -> 3.14 } })
+            sort = SortSpec(field = "score", direction = SortDirection.ASC, pivotValue = "3.14"),
+            field = sortField(TestTable.score)
         )
         val nameField = ResolvedSortField(
-            sort = SortSpec(field = "name", direction = SortDirection.ASC),
-            field = sortField(TestTable.name, mapper = columnValueMapperStub { onValueFromString = { _, _ -> "Alice" } })
+            sort = SortSpec(field = "name", direction = SortDirection.ASC, pivotValue = "Alice"),
+            field = sortField(TestTable.name)
         )
         val scoreNull = NullComponent(NullFlagSpec(intLiteral(1), SortDirection.ASC, intLiteral(0)))
         val scoreValue = ValueComponent(scoreField)

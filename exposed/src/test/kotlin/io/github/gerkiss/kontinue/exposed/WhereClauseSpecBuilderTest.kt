@@ -3,7 +3,6 @@ package io.github.gerkiss.kontinue.exposed
 import io.github.gerkiss.kontinue.core.*
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.exposed.helpers.TestTable
-import io.github.gerkiss.kontinue.exposed.stubs.columnValueMapperStub
 import io.github.gerkiss.kontinue.exposed.stubs.lexicographicPredicateBuilderStub
 import io.github.gerkiss.kontinue.exposed.stubs.nullFlagSpecBuilderStub
 import org.jetbrains.exposed.v1.core.Op
@@ -56,7 +55,7 @@ class WhereClauseSpecBuilderTest {
             lexicographicPredicateBuilderStub { onBuild = { capturedComponents = it; Op.TRUE } }
         val resolved = ResolvedSortField(
             sort = SortSpec("id", SortDirection.ASC, "42"),
-            field = sortField(TestTable.id, mapper = columnValueMapperStub { onValueFromString = { _, _ -> 42 } })
+            field = sortField(TestTable.id)
         )
 
         builder(lexicographicPredicateBuilder).build(config, orderBySpec(resolved))
@@ -70,7 +69,7 @@ class WhereClauseSpecBuilderTest {
         val config = paginationConfig { nullSortEnabled = false }
         val resolved = ResolvedSortField(
             sort = SortSpec("id", SortDirection.ASC, null),
-            field = sortField(TestTable.id, mapper = columnValueMapperStub { onValueFromString = { _, _ -> null } })
+            field = sortField(TestTable.id)
         )
 
         assertFailsWith<InvalidCursorException> {
@@ -90,7 +89,7 @@ class WhereClauseSpecBuilderTest {
             lexicographicPredicateBuilderStub { onBuild = { capturedComponents = it; Op.TRUE } }
         val resolved = ResolvedSortField(
             sort = SortSpec("score", SortDirection.ASC, "3.14"),
-            field = sortField(TestTable.score, mapper = columnValueMapperStub { onValueFromString = { _, _ -> 3.14 } })
+            field = sortField(TestTable.score)
         )
 
         builder(lexicographicPredicateBuilder).build(config, orderBySpec(resolved))
@@ -114,7 +113,7 @@ class WhereClauseSpecBuilderTest {
         }
         val resolved = ResolvedSortField(
             sort = SortSpec("score", SortDirection.ASC, "3.14"),
-            field = sortField(TestTable.score, mapper = columnValueMapperStub { onValueFromString = { _, _ -> 3.14 } })
+            field = sortField(TestTable.score)
         )
 
         builder(lexicographicPredicateBuilder).build(
@@ -138,7 +137,7 @@ class WhereClauseSpecBuilderTest {
         }
         val resolved = ResolvedSortField(
             sort = SortSpec("score", SortDirection.ASC, null),
-            field = sortField(TestTable.score, mapper = columnValueMapperStub { onValueFromString = { _, _ -> null } })
+            field = sortField(TestTable.score)
         )
 
         builder(lexicographicPredicateBuilder).build(
@@ -162,11 +161,11 @@ class WhereClauseSpecBuilderTest {
             lexicographicPredicateBuilderStub { onBuild = { capturedComponents = it; Op.TRUE } }
         val resolved1 = ResolvedSortField(
             sort = SortSpec("id", SortDirection.ASC, "1"),
-            field = sortField(TestTable.id, mapper = columnValueMapperStub { onValueFromString = { _, _ -> 1 } })
+            field = sortField(TestTable.id)
         )
         val resolved2 = ResolvedSortField(
             sort = SortSpec("id", SortDirection.DESC, "2"),
-            field = sortField(TestTable.id, mapper = columnValueMapperStub { onValueFromString = { _, _ -> 2 } })
+            field = sortField(TestTable.id)
         )
 
         builder(lexicographicPredicateBuilder).build(config, orderBySpec(resolved1, resolved2))
@@ -187,11 +186,11 @@ class WhereClauseSpecBuilderTest {
         }
         val resolved1 = ResolvedSortField(
             sort = SortSpec("id", SortDirection.ASC, "1"),
-            field = sortField(TestTable.id, mapper = columnValueMapperStub { onValueFromString = { _, _ -> 1 } })
+            field = sortField(TestTable.id)
         )
         val resolved2 = ResolvedSortField(
             sort = SortSpec("score", SortDirection.ASC, "3.14"),
-            field = sortField(TestTable.score, mapper = columnValueMapperStub { onValueFromString = { _, _ -> 3.14 } })
+            field = sortField(TestTable.score)
         )
 
         builder(lexicographicPredicateBuilder).build(
@@ -216,11 +215,11 @@ class WhereClauseSpecBuilderTest {
         }
         val resolved1 = ResolvedSortField(
             sort = SortSpec("id", SortDirection.ASC, "1"),
-            field = sortField(TestTable.id, mapper = columnValueMapperStub { onValueFromString = { _, _ -> 1 } })
+            field = sortField(TestTable.id)
         )
         val resolved2 = ResolvedSortField(
             sort = SortSpec("score", SortDirection.ASC, null),
-            field = sortField(TestTable.score, mapper = columnValueMapperStub { onValueFromString = { _, _ -> null } })
+            field = sortField(TestTable.score)
         )
 
         builder(lexicographicPredicateBuilder).build(
@@ -248,7 +247,7 @@ class WhereClauseSpecBuilderTest {
         }
         val resolved = ResolvedSortField(
             sort = SortSpec("score", SortDirection.ASC, "3.14"),
-            field = sortField(TestTable.score, mapper = columnValueMapperStub { onValueFromString = { _, _ -> 3.14 } })
+            field = sortField(TestTable.score)
         )
 
         builder(lexicographicPredicateBuilder).build(
@@ -273,7 +272,7 @@ class WhereClauseSpecBuilderTest {
         }
         val resolved = ResolvedSortField(
             sort = SortSpec("score", SortDirection.ASC, null),
-            field = sortField(TestTable.score, mapper = columnValueMapperStub { onValueFromString = { _, _ -> null } })
+            field = sortField(TestTable.score)
         )
 
         builder(lexicographicPredicateBuilder).build(
@@ -304,7 +303,7 @@ class WhereClauseSpecBuilderTest {
         }
         val resolved = ResolvedSortField(
             sort = SortSpec("score", SortDirection.ASC, "1.0"),
-            field = sortField(TestTable.score, mapper = columnValueMapperStub { onValueFromString = { _, _ -> 1.0 } })
+            field = sortField(TestTable.score)
         )
 
         builder(lexicographicPredicateBuilder).build(

@@ -5,7 +5,7 @@ import io.github.gerkiss.kontinue.core.helpers.assertReference
 import io.github.gerkiss.kontinue.core.helpers.assertTable
 import io.github.gerkiss.kontinue.exposed.helpers.TestIdTable
 import io.github.gerkiss.kontinue.exposed.helpers.TestTable
-import io.github.gerkiss.kontinue.exposed.stubs.columnValueMapperStub
+import io.github.gerkiss.kontinue.exposed.stubs.cursorValueCodecStub
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -93,24 +93,23 @@ class ColumnSortFieldTest {
 
     // endregion
 
-    // region value mapper
+    // region codec
 
     @Test
-    fun `given no value mapper, when sortField is called, then default mapper is used`() {
+    fun `given no codec, when sortField is called, then the built-in one for the column type is used`() {
         val field = sortField(TestTable.id)
 
         val boundMapper = assertIs<ColumnBoundValueMapper<Int>>(field.valueMapper)
-        assertIs<DefaultColumnValueMapper<Int>>(boundMapper.mapper)
+        assertEquals("42", boundMapper.codec.encode(42))
     }
 
     @Test
-    fun `given custom value mapper, when sortField is called, then that mapper is used`() {
-        val customMapper = columnValueMapperStub<Int>()
-        val field = sortField(TestTable.id, mapper = customMapper)
+    fun `given a custom codec, when sortField is called, then that codec is used`() {
+        val customCodec = cursorValueCodecStub<Int>()
+        val field = sortField(TestTable.id, codec = customCodec)
 
         val boundMapper = assertIs<ColumnBoundValueMapper<Int>>(field.valueMapper)
-        assertIs<ColumnValueMapper<Int>>(boundMapper.mapper)
-        assertEquals(customMapper, boundMapper.mapper)
+        assertEquals(customCodec, boundMapper.codec)
     }
 
     // endregion

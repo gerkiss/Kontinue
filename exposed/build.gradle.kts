@@ -20,6 +20,13 @@ dependencies {
 
     testImplementation(libs.kotlin.test.junit)
     testImplementation(testFixtures(projects.core))
+
+    // Concrete date and time column types, needed only to prove that the codecs keyed on the
+    // abstract bases in exposed-core cover every implementation of them. Test scope on purpose:
+    // consumers of this library are not dragged into a datetime flavour they did not choose.
+    testImplementation(libs.exposed.kotlin.datetime)
+    testImplementation(libs.exposed.java.time)
+
     testRuntimeOnly(libs.h2)
     testRuntimeOnly(libs.logback.classic)
 }

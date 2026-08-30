@@ -1,14 +1,29 @@
 package io.github.gerkiss.kontinue.exposed
 
+import io.github.gerkiss.kontinue.core.InvalidCursorException
 import io.github.gerkiss.kontinue.core.SortFieldValueMapper
+import io.github.gerkiss.kontinue.exposed.utils.qualifiedName
 import org.jetbrains.exposed.v1.core.Column
 
+/**
+ * Maps one column's values to and from cursor text through the [CursorValueCodec] it was declared
+ * with, and turns anything the codec rejects into an [InvalidCursorException].
+ */
 internal class ColumnBoundValueMapper<T : Comparable<T>>(
     val column: Column<T?>,
-    val mapper: ColumnValueMapper<T>
+    val codec: CursorValueCodec<T>
 ) : SortFieldValueMapper<T> {
 
-    override fun fromString(value: String?): T? = mapper.valueFromString(column, value)
+    override fun fromString(value: String?): T? = value?.let {
+        try {
+            codec.decode(it)
+        } catch (e: Exception) {
+            throw InvalidCursorException(
+                "Cursor value '$it' is not a valid ${column.columnType::class.simpleName} " +
+                    "value for column '${column.qualifiedName}': ${e.message}"
+            )
+        }
+    }
 
-    override fun toString(value: T?): String? = mapper.valueToString(column, value)
+    override fun toString(value: T?): String? = value?.let { codec.encode(it) }
 }

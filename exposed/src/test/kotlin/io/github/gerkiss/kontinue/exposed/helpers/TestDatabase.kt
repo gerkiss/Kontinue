@@ -14,6 +14,18 @@ object TestDatabase {
             driver = "org.h2.Driver"
         )
     }
+
+    /**
+     * H2 pretending to be MySQL, which is enough to change what Exposed hands the JDBC driver.
+     * A UUID becomes a 16-byte array here and a `java.util.UUID` on the default H2, and a boolean
+     * and a date change shape on other dialects in the same way. Cursor text must not.
+     */
+    val mysqlModeDb: Database by lazy {
+        Database.connect(
+            url = "jdbc:h2:mem:pagination_test_mysql_${System.nanoTime()};MODE=MySQL;DB_CLOSE_DELAY=-1",
+            driver = "org.h2.Driver"
+        )
+    }
 }
 
 /**
@@ -23,4 +35,5 @@ object TestDatabase {
  */
 fun <T> withDatabaseContext(block: () -> T): T = transaction(TestDatabase.db) { block() }
 
-
+/** Same as [withDatabaseContext], but with a dialect that stores several types differently. */
+fun <T> withMysqlModeDatabaseContext(block: () -> T): T = transaction(TestDatabase.mysqlModeDb) { block() }

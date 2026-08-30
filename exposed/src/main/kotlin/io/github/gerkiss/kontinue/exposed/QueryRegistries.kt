@@ -46,20 +46,20 @@ private fun SortFieldRegistry.rebasedOn(alias: Alias<*>): SortFieldRegistry {
 }
 
 /**
- * The aliased column keeps the original's column type, which is the only thing the value mappers
- * read, so an aliased field encodes and decodes cursor values exactly like the field it came from.
- * Only the table it belongs to differs, and Exposed compares columns by table and name, so the
- * rebased column still resolves against the row the query returns.
+ * The rebased field carries the original's codec over unchanged, so it encodes and decodes cursor
+ * values exactly like the field it came from. Only the table it belongs to differs, and Exposed
+ * compares columns by table and name, so the rebased column still resolves against the row the
+ * query returns.
  */
 @Suppress("UNCHECKED_CAST")
 private fun <T : Comparable<T>> SortField<T>.rebase(alias: Alias<*>): SortField<T> {
     val column = reference.exposedColumnReference().column
     val aliased = Column(alias, column.name, column.columnType) as Column<T?>
-    val mapper = (valueMapper as ColumnBoundValueMapper<T>).mapper
+    val codec = (valueMapper as ColumnBoundValueMapper<T>).codec
 
     return copy(
         reference = ColumnReference.from(aliased),
-        valueMapper = ColumnBoundValueMapper(aliased, mapper),
+        valueMapper = ColumnBoundValueMapper(aliased, codec),
         table = alias.alias
     )
 }

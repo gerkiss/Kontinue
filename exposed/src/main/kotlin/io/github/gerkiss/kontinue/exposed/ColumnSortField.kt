@@ -1,6 +1,7 @@
 package io.github.gerkiss.kontinue.exposed
 
 import io.github.gerkiss.kontinue.core.SortField
+import io.github.gerkiss.kontinue.exposed.codec.requireCursorValueCodec
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.EntityIDColumnType
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
@@ -8,15 +9,18 @@ import org.jetbrains.exposed.v1.core.dao.id.EntityID
 /**
  * The table part of the name comes from the column's own table, which for an aliased column is the
  * alias. That is what keeps the two sides of a self-join apart.
+ *
+ * The codec is resolved here rather than the first time a value is encoded, which makes an
+ * unsupported column type a startup failure instead of a failure on somebody's second page.
  */
 private fun <T : Comparable<T>> ColumnReference<T>.toSortField(
     name: String? = null,
-    mapper: ColumnValueMapper<T>? = null
+    codec: CursorValueCodec<T>? = null
 ): SortField<T> = SortField(
     reference = this,
     valueMapper = ColumnBoundValueMapper(
         column = column,
-        mapper = mapper ?: DefaultColumnValueMapper()
+        codec = codec ?: column.requireCursorValueCodec()
     ),
     name = name ?: column.name,
     table = column.table.tableName
@@ -26,22 +30,22 @@ private fun <T : Comparable<T>> ColumnReference<T>.toSortField(
 internal fun <T : Comparable<T>> sortField(
     column: Column<T>,
     name: String? = null,
-    mapper: ColumnValueMapper<T>? = null
-): SortField<T> = ColumnReference.from(column).toSortField(name, mapper)
+    codec: CursorValueCodec<T>? = null
+): SortField<T> = ColumnReference.from(column).toSortField(name, codec)
 
 @JvmName("sortFieldNullableColumn")
 internal fun <T : Comparable<T>> sortField(
     column: Column<T?>,
     name: String? = null,
-    mapper: ColumnValueMapper<T>? = null
-): SortField<T> = ColumnReference.from(column).toSortField(name, mapper)
+    codec: CursorValueCodec<T>? = null
+): SortField<T> = ColumnReference.from(column).toSortField(name, codec)
 
 @JvmName("sortFieldEntityIdColumn")
 internal fun <T : Comparable<T>> sortField(
     column: Column<EntityID<T>>,
     name: String? = null,
-    mapper: ColumnValueMapper<T>? = null
-): SortField<T> = ColumnReference.from(column).toSortField(name, mapper)
+    codec: CursorValueCodec<T>? = null
+): SortField<T> = ColumnReference.from(column).toSortField(name, codec)
 
 /**
  * Builds a sort field for a column whose value type is not known statically, as is the case for

@@ -56,22 +56,22 @@ public class SortFieldRegistryBuilder internal constructor(private val table: Ta
     public fun <T : Comparable<T>> field(
         column: Column<T>,
         name: String? = null,
-        mapper: ColumnValueMapper<T>? = null
-    ): Unit = add(column, sortField(column, name, mapper = mapper), tieBreakerDirection = null)
+        codec: CursorValueCodec<T>? = null
+    ): Unit = add(column, sortField(column, name, codec = codec), tieBreakerDirection = null)
 
     @JvmName("fieldNullableColumn")
     public fun <T : Comparable<T>> field(
         column: Column<T?>,
         name: String? = null,
-        mapper: ColumnValueMapper<T>? = null
-    ): Unit = add(column, sortField(column, name, mapper = mapper), tieBreakerDirection = null)
+        codec: CursorValueCodec<T>? = null
+    ): Unit = add(column, sortField(column, name, codec = codec), tieBreakerDirection = null)
 
     @JvmName("fieldEntityIdColumn")
     public fun <T : Comparable<T>> field(
         column: Column<EntityID<T>>,
         name: String? = null,
-        mapper: ColumnValueMapper<T>? = null
-    ): Unit = add(column, sortField(column, name, mapper = mapper), tieBreakerDirection = null)
+        codec: CursorValueCodec<T>? = null
+    ): Unit = add(column, sortField(column, name, codec = codec), tieBreakerDirection = null)
 
     /**
      * Registers a column as sortable and appends it to the tie-breaker, in declaration order.
@@ -85,24 +85,24 @@ public class SortFieldRegistryBuilder internal constructor(private val table: Ta
         column: Column<T>,
         direction: SortDirection? = null,
         name: String? = null,
-        mapper: ColumnValueMapper<T>? = null
-    ): Unit = add(column, sortField(column, name, mapper = mapper), tieBreakerDirection = Given(direction))
+        codec: CursorValueCodec<T>? = null
+    ): Unit = add(column, sortField(column, name, codec = codec), tieBreakerDirection = Given(direction))
 
     @JvmName("tieBreakerNullableColumn")
     public fun <T : Comparable<T>> tieBreaker(
         column: Column<T?>,
         direction: SortDirection? = null,
         name: String? = null,
-        mapper: ColumnValueMapper<T>? = null
-    ): Unit = add(column, sortField(column, name, mapper = mapper), tieBreakerDirection = Given(direction))
+        codec: CursorValueCodec<T>? = null
+    ): Unit = add(column, sortField(column, name, codec = codec), tieBreakerDirection = Given(direction))
 
     @JvmName("tieBreakerEntityIdColumn")
     public fun <T : Comparable<T>> tieBreaker(
         column: Column<EntityID<T>>,
         direction: SortDirection? = null,
         name: String? = null,
-        mapper: ColumnValueMapper<T>? = null
-    ): Unit = add(column, sortField(column, name, mapper = mapper), tieBreakerDirection = Given(direction))
+        codec: CursorValueCodec<T>? = null
+    ): Unit = add(column, sortField(column, name, codec = codec), tieBreakerDirection = Given(direction))
 
     internal fun build(): SortFieldRegistry {
         val declared = entries.filter { it.tieBreakerDirection != null }
