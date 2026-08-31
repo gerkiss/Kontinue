@@ -316,6 +316,58 @@ class QueryExtTest {
         assertNull(secondPage.nextCursor)
     }
 
+    /**
+     * Paging a nullable column asks the null flag to do two different jobs at once: place the null
+     * rows in the ORDER BY, and decide in the WHERE clause which side of the pivot a row falls on.
+     * The four combinations below are what keep those two in agreement, because a disagreement
+     * would not fail loudly — it would quietly skip or repeat the rows around the null boundary.
+     *
+     * The books hold score 9.0, 7.0, null, 8.0, null for ids 1 to 5, and the tie-breaker is id
+     * ascending, so the two null rows are ordered 3 then 5 wherever they land.
+     */
+    @Test
+    fun `given NULLS_LAST and score ascending, when paged through, then non-null rows come first and every row is visited once`() {
+        assertEquals(listOf(2, 4, 1, 3, 5), pageThroughIds(NullSortOrder.NULLS_LAST, "score,asc"))
+    }
+
+    @Test
+    fun `given NULLS_LAST and score descending, when paged through, then non-null rows come first and every row is visited once`() {
+        assertEquals(listOf(1, 4, 2, 3, 5), pageThroughIds(NullSortOrder.NULLS_LAST, "score,desc"))
+    }
+
+    @Test
+    fun `given NULLS_FIRST and score ascending, when paged through, then null rows come first and every row is visited once`() {
+        assertEquals(listOf(3, 5, 2, 4, 1), pageThroughIds(NullSortOrder.NULLS_FIRST, "score,asc"))
+    }
+
+    @Test
+    fun `given NULLS_FIRST and score descending, when paged through, then null rows come first and every row is visited once`() {
+        assertEquals(listOf(3, 5, 1, 4, 2), pageThroughIds(NullSortOrder.NULLS_FIRST, "score,desc"))
+    }
+
+    /** Walks every page two rows at a time, so the null boundary is crossed by a cursor. */
+    private fun pageThroughIds(nullOrder: NullSortOrder, sort: String, pageSize: Int = 2): List<Int> {
+        val pagination = Pagination(
+            paginationConfig {
+                defaultSortDirection = SortDirection.ASC
+                nullSortOrder = nullOrder
+            }
+        )
+        val ids = mutableListOf<Int>()
+        var cursor: String? = null
+
+        do {
+            val request = pagination.normalizeRequest(
+                RawPageRequest(pageSize = pageSize.toString(), cursor = cursor, sorts = listOf(sort))
+            )
+            val page = withDatabaseContext { Books.selectAll().paginated(pagination, request) }
+            ids += page.items.map { it[Books.id] }
+            cursor = page.nextCursor
+        } while (cursor != null)
+
+        return ids
+    }
+
     // endregion
 
     // region page metadata
