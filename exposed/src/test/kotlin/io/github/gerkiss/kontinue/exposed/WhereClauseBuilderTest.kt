@@ -14,7 +14,7 @@ import kotlin.test.assertIs
 
 class WhereClauseBuilderTest {
 
-    private lateinit var capturedComponents: List<ComparableComponent>
+    private lateinit var capturedComponents: List<ExposedComponent>
 
     private fun builder(
         nullFlagSpecBuilder: NullFlagSpecBuilder = nullFlagSpecBuilderStub()

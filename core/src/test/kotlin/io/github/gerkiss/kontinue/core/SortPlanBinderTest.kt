@@ -71,11 +71,6 @@ class SortPlanBinderTest {
         result.assertHasExactlyBound(knownSort to registry.fields[0])
     }
 
-    /**
-     * The ignored sorts are carried out of the binder rather than recovered afterwards by
-     * subtracting the applied ones from the normalized ones, which compared whole [SortSpec]
-     * values and could not tell two sorts of the same field apart.
-     */
     @Test
     fun `given the same unknown field twice with IGNORE policy, when bound, then both occurrences are reported as ignored`() {
         val config = paginationConfig { unsupportedSortFieldPolicy = UnsupportedSortFieldPolicy.IGNORE }

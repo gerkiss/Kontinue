@@ -41,18 +41,12 @@ object Products : Table("products"), SortableTable {
 }
 
 /**
- * The reported bug, end to end: sorting by a `decimal` column produced a first page and then threw
- * on the second, because the cursor carried "11.50" and `DecimalColumnType.valueFromDB` has no
- * branch for a `String`. Price, amount and rating are among the most common things to sort by, so
- * this is what a user hit first.
+ * Paging end to end on the column types whose stored form differs most from their cursor text: a
+ * decimal, a UUID, an ordinal enum and a duration.
  *
- * The other three columns were broken the same way and nobody had noticed: an ordinal enum decoded
- * through a `Number` branch that a `String` never matches, a duration through `Duration.parse` on a
- * nanosecond count, and a UUID through a byte array whose `toString` is its identity hash.
- *
- * Paging all the way through and comparing against the same query ordered in one go is the
- * assertion that matters, because it catches a cursor that decodes without throwing but lands in
- * the wrong place.
+ * Each test pages all the way through and compares the result against the same query ordered in one
+ * go. That is the assertion that matters here, because a cursor value can decode without throwing
+ * and still land in the wrong place, which no round-trip check on the value alone would catch.
  */
 @OptIn(ExperimentalUuidApi::class)
 class CursorRoundTripPagingTest {

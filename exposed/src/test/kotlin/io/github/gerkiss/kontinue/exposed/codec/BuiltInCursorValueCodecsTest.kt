@@ -18,8 +18,8 @@ import kotlin.test.assertTrue
  * to read back out of one.
  *
  * Every column type is covered in one go, from [columnTypeMatrixCases], rather than one type per
- * test: the encoding is a single mechanism, and testing it a type at a time is what let several
- * types stay broken while the ones with tests looked fine.
+ * test, because the encoding is a single mechanism. [assertAll] reports every failing type together
+ * instead of stopping at the first.
  *
  * Which codec a given column is handed in the first place is
  * [CursorValueCodecResolutionTest]'s subject.

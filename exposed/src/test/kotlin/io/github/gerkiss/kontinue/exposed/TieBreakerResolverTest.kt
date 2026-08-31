@@ -306,8 +306,8 @@ class TieBreakerResolverTest {
 
     /**
      * Grouping by a key plus a column the key does not determine produces several groups per key,
-     * so a tie-breaker of just the key repeats across rows. Paging on it used to walk past whole
-     * groups.
+     * so the key alone repeats across rows and cannot order them. Both grouping columns have to be
+     * in the tie-breaker for a page to land between groups rather than inside one.
      */
     @Test
     fun `given a query grouped by a key and a non-key column, when paged through, then every group is returned exactly once`() {
@@ -412,8 +412,8 @@ class TieBreakerResolverTest {
     }
 
     /**
-     * The alias is what tells the two halves apart. Resolving it back to the table it aliases left
-     * a tie-breaker of one key that repeats once per pair, and paging on it walked past rows.
+     * The alias is what tells the two halves of the join apart. Both sides' keys are needed,
+     * because one review's key repeats once per pair it takes part in.
      */
     @Test
     fun `given a fan-out self-join, when paged through, then every row is returned exactly once`() {
@@ -452,8 +452,9 @@ class TieBreakerResolverTest {
     }
 
     /**
-     * An EntityID key is stored unwrapped, and unwrapping reaches through to the underlying table,
-     * which used to drop the alias and point the order at the wrong side of the join.
+     * An EntityID key is stored unwrapped, and unwrapping reaches through to the underlying table.
+     * The tie-breaker still has to name the alias, or the order would point at the wrong side of
+     * the join.
      */
     @Test
     fun `given an aliased table with an EntityID key, when paginated, then the tie-breaker carries the alias`() {

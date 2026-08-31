@@ -28,6 +28,16 @@ public final class io/github/gerkiss/kontinue/core/BoundSortPlan {
 	public fun toString ()Ljava/lang/String;
 }
 
+public abstract interface class io/github/gerkiss/kontinue/core/ComparableComponent {
+	public abstract fun after ()Ljava/lang/Object;
+	public abstract fun eq ()Ljava/lang/Object;
+}
+
+public final class io/github/gerkiss/kontinue/core/DefaultLexicographicPredicateBuilder : io/github/gerkiss/kontinue/core/LexicographicPredicateBuilder {
+	public fun <init> (Lio/github/gerkiss/kontinue/core/PredicateAlgebra;)V
+	public fun build (Ljava/util/List;)Ljava/lang/Object;
+}
+
 public final class io/github/gerkiss/kontinue/core/DefaultSortCursorBuilder : io/github/gerkiss/kontinue/core/SortCursorBuilder {
 	public static final field INSTANCE Lio/github/gerkiss/kontinue/core/DefaultSortCursorBuilder;
 	public fun build (Lio/github/gerkiss/kontinue/core/BoundSortPlan;Lio/github/gerkiss/kontinue/core/SortFieldReferenceResolver;)Lio/github/gerkiss/kontinue/core/SortCursor;
@@ -62,6 +72,10 @@ public final class io/github/gerkiss/kontinue/core/InvalidPageSizeException : io
 
 public final class io/github/gerkiss/kontinue/core/InvalidSortException : io/github/gerkiss/kontinue/core/PaginationException {
 	public fun <init> (Ljava/lang/String;)V
+}
+
+public abstract interface class io/github/gerkiss/kontinue/core/LexicographicPredicateBuilder {
+	public abstract fun build (Ljava/util/List;)Ljava/lang/Object;
 }
 
 public final class io/github/gerkiss/kontinue/core/NullSortOrder : java/lang/Enum {
@@ -163,6 +177,11 @@ public final class io/github/gerkiss/kontinue/core/PaginationConfig {
 
 public class io/github/gerkiss/kontinue/core/PaginationException : java/lang/IllegalArgumentException {
 	public fun <init> (Ljava/lang/String;)V
+}
+
+public abstract interface class io/github/gerkiss/kontinue/core/PredicateAlgebra {
+	public abstract fun and (Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+	public abstract fun or (Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 }
 
 public final class io/github/gerkiss/kontinue/core/RawPageRequest {

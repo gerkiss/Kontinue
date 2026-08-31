@@ -8,6 +8,7 @@ import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
 import org.jetbrains.exposed.v1.core.*
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class ValueComponentTest {
 
@@ -68,13 +69,13 @@ class ValueComponentTest {
     }
 
     @Test
-    fun `given ValueComponent with null pivot, when after, then result is FALSE`() {
+    fun `given ValueComponent with null pivot, when after, then no comparison is produced`() {
         val field = BoundSortField(
             sort = SortSpec(field = "score", direction = SortDirection.ASC),
             field = sortField(TestTable.score)
         )
         val component = ValueComponent(field)
 
-        assertEquals(Op.FALSE, component.after())
+        assertNull(component.after())
     }
 }
