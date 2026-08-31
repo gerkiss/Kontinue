@@ -72,7 +72,7 @@ public fun Query.paginated(
     sortPlanBinder = DefaultSortPlanBinder,
     orderByBuilder = DefaultOrderByBuilder(),
     whereClauseBuilder = DefaultWhereClauseBuilder(),
-    cursorBuilder = DefaultSortCursorBuilder
+    sortCursorBuilder = DefaultSortCursorBuilder
 )
 
 /**
@@ -93,7 +93,7 @@ internal fun Query.paginated(
     sortPlanBinder: SortPlanBinder,
     orderByBuilder: OrderByBuilder,
     whereClauseBuilder: WhereClauseBuilder,
-    cursorBuilder: SortCursorBuilder
+    sortCursorBuilder: SortCursorBuilder
 ): Page<ResultRow> {
     val plan = sortPlanBuilder.build(
         config = pagination.config,
@@ -117,7 +117,7 @@ internal fun Query.paginated(
 
     val nextCursor = if (hasNext) {
         val resolver = ResultRowReferenceResolver(pageRows.last())
-        cursorBuilder.build(boundPlan, resolver)
+        sortCursorBuilder.build(boundPlan, resolver)
     } else null
 
     return Page(
