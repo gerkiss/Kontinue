@@ -2,7 +2,7 @@ package io.github.gerkiss.kontinue.exposed
 
 import io.github.gerkiss.kontinue.core.*
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
-import io.github.gerkiss.kontinue.core.stubs.sortCursorCodecStub
+import io.github.gerkiss.kontinue.core.stubs.sortCursorSerializerStub
 import io.github.gerkiss.kontinue.exposed.helpers.Authors
 import io.github.gerkiss.kontinue.exposed.helpers.Books
 import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
@@ -109,8 +109,8 @@ class QueryExtTest {
     fun `given page size smaller than total rows, when first page fetched, then nextCursor is not null`() {
         val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
         var capturedCursor: SortCursor? = null
-        val codec = sortCursorCodecStub { onEncode = { capturedCursor = it; "token" } }
-        val pagination = Pagination(config, codec)
+        val serializer = sortCursorSerializerStub { onSerialize = { capturedCursor = it; "token" } }
+        val pagination = Pagination(config, serializer)
         val rawRequest = RawPageRequest(pageSize = "2", cursor = null, sorts = listOf("id,asc"))
         val request = pagination.normalizeRequest(rawRequest)
 

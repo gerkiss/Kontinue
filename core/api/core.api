@@ -129,10 +129,10 @@ public abstract interface class io/github/gerkiss/kontinue/core/PageRequestNorma
 
 public final class io/github/gerkiss/kontinue/core/Pagination {
 	public fun <init> ()V
-	public fun <init> (Lio/github/gerkiss/kontinue/core/PaginationConfig;Lio/github/gerkiss/kontinue/core/SortCursorCodec;)V
-	public synthetic fun <init> (Lio/github/gerkiss/kontinue/core/PaginationConfig;Lio/github/gerkiss/kontinue/core/SortCursorCodec;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lio/github/gerkiss/kontinue/core/PaginationConfig;Lio/github/gerkiss/kontinue/core/SortCursorSerializer;)V
+	public synthetic fun <init> (Lio/github/gerkiss/kontinue/core/PaginationConfig;Lio/github/gerkiss/kontinue/core/SortCursorSerializer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getConfig ()Lio/github/gerkiss/kontinue/core/PaginationConfig;
-	public final fun getCursorCodec ()Lio/github/gerkiss/kontinue/core/SortCursorCodec;
+	public final fun getCursorSerializer ()Lio/github/gerkiss/kontinue/core/SortCursorSerializer;
 	public final fun normalizeRequest (Lio/github/gerkiss/kontinue/core/RawPageRequest;)Lio/github/gerkiss/kontinue/core/PageRequest;
 }
 
@@ -213,9 +213,9 @@ public abstract interface class io/github/gerkiss/kontinue/core/SortCursorBuilde
 	public abstract fun build (Lio/github/gerkiss/kontinue/core/BoundSortPlan;Lio/github/gerkiss/kontinue/core/SortFieldReferenceResolver;)Lio/github/gerkiss/kontinue/core/SortCursor;
 }
 
-public abstract interface class io/github/gerkiss/kontinue/core/SortCursorCodec {
-	public abstract fun decode (Ljava/lang/String;)Lio/github/gerkiss/kontinue/core/SortCursor;
-	public abstract fun encode (Lio/github/gerkiss/kontinue/core/SortCursor;)Ljava/lang/String;
+public abstract interface class io/github/gerkiss/kontinue/core/SortCursorSerializer {
+	public abstract fun deserialize (Ljava/lang/String;)Lio/github/gerkiss/kontinue/core/SortCursor;
+	public abstract fun serialize (Lio/github/gerkiss/kontinue/core/SortCursor;)Ljava/lang/String;
 }
 
 public final class io/github/gerkiss/kontinue/core/SortDirection : java/lang/Enum {
@@ -338,9 +338,9 @@ public final class io/github/gerkiss/kontinue/core/UnsupportedSortFieldPolicy : 
 	public static fun values ()[Lio/github/gerkiss/kontinue/core/UnsupportedSortFieldPolicy;
 }
 
-public final class io/github/gerkiss/kontinue/core/cursor/DefaultSortCursorCodec : io/github/gerkiss/kontinue/core/SortCursorCodec {
-	public static final field INSTANCE Lio/github/gerkiss/kontinue/core/cursor/DefaultSortCursorCodec;
-	public fun decode (Ljava/lang/String;)Lio/github/gerkiss/kontinue/core/SortCursor;
-	public fun encode (Lio/github/gerkiss/kontinue/core/SortCursor;)Ljava/lang/String;
+public final class io/github/gerkiss/kontinue/core/cursor/DefaultSortCursorSerializer : io/github/gerkiss/kontinue/core/SortCursorSerializer {
+	public static final field INSTANCE Lio/github/gerkiss/kontinue/core/cursor/DefaultSortCursorSerializer;
+	public fun deserialize (Ljava/lang/String;)Lio/github/gerkiss/kontinue/core/SortCursor;
+	public fun serialize (Lio/github/gerkiss/kontinue/core/SortCursor;)Ljava/lang/String;
 }
 

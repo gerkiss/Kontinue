@@ -8,7 +8,7 @@ public interface PageRequestNormalizer {
 
 internal class DefaultPageRequestNormalizer(
     val config: PaginationConfig,
-    val cursorCodec: SortCursorCodec
+    val cursorSerializer: SortCursorSerializer
 ) : PageRequestNormalizer {
 
     override fun normalize(request: RawPageRequest): PageRequest = PageRequest(
@@ -30,7 +30,7 @@ internal class DefaultPageRequestNormalizer(
 
     private fun parseCursor(raw: String?): SortCursor? {
         val token = raw?.takeIf { it.isNotBlank() } ?: return null
-        return cursorCodec.decode(token) ?: throw InvalidCursorException("Cursor is invalid or malformed")
+        return cursorSerializer.deserialize(token) ?: throw InvalidCursorException("Cursor is invalid or malformed")
     }
 
     /**

@@ -8,9 +8,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-class SortCursorCodecTest {
+class SortCursorSerializerTest {
 
-    private val codec = DefaultSortCursorCodec
+    private val serializer = DefaultSortCursorSerializer
 
     private fun anchor(field: String, direction: SortDirection = SortDirection.ASC, value: String? = null) =
         SortCursorAnchor(field = field, direction = direction, value = value)
@@ -18,10 +18,10 @@ class SortCursorCodecTest {
     private fun encodeBase64(json: String) = Base64.UrlSafe.encode(json.toByteArray(Charsets.UTF_8))
     private fun decodeBase64(token: String) = Base64.UrlSafe.decode(token).toString(Charsets.UTF_8)
 
-    // region Encode
+    // region Serialize
 
     @Test
-    fun `given a cursor, when encoded, then token is the expected base64 and decodes to expected json`() {
+    fun `given a cursor, when serialized, then token is the expected base64 and decodes to expected json`() {
         val cursor = SortCursor(
             version = 1,
             anchors = listOf(anchor("id", SortDirection.ASC, value = "42"))
@@ -29,7 +29,7 @@ class SortCursorCodecTest {
         val expectedJson = """{"version":1,"anchors":[{"field":"id","direction":"ASC","value":"42"}]}"""
         val expectedBase64 = encodeBase64(expectedJson)
 
-        val result = codec.encode(cursor)
+        val result = serializer.serialize(cursor)
 
         assertEquals(expectedBase64, result)
         assertEquals(expectedJson, decodeBase64(result))
@@ -37,13 +37,13 @@ class SortCursorCodecTest {
 
     // endregion
 
-    // region Decode
+    // region Deserialize
 
     @Test
-    fun `given a valid token, when decoded, then correct cursor is returned`() {
+    fun `given a valid token, when deserialized, then correct cursor is returned`() {
         val json = """{"version":1,"anchors":[{"field":"id","direction":"ASC","value":"42"}]}"""
 
-        val result = codec.decode(encodeBase64(json))
+        val result = serializer.deserialize(encodeBase64(json))
 
         val expected = SortCursor(
             version = 1,
@@ -53,11 +53,11 @@ class SortCursorCodecTest {
     }
 
     @Test
-    fun `given a token with unknown json fields, when decoded, then extra fields are ignored`() {
+    fun `given a token with unknown json fields, when deserialized, then extra fields are ignored`() {
         val json =
             """{"version":2,"anchors":[{"field":"id","direction":"ASC","value":"1","extra":"ignored"}],"unknownField":true}"""
 
-        val result = codec.decode(encodeBase64(json))
+        val result = serializer.deserialize(encodeBase64(json))
 
         val expected = SortCursor(
             version = 2,
@@ -71,16 +71,16 @@ class SortCursorCodecTest {
     // region Round-trip
 
     @Test
-    fun `given a cursor with a single anchor, when encoded then decoded, then original cursor is returned`() {
+    fun `given a cursor with a single anchor, when serialized then deserialized, then original cursor is returned`() {
         val original = SortCursor(anchors = listOf(anchor("id", value = "42")))
 
-        val result = codec.decode(codec.encode(original))
+        val result = serializer.deserialize(serializer.serialize(original))
 
         assertEquals(original, result)
     }
 
     @Test
-    fun `given a cursor with multiple anchors, when encoded then decoded, then original cursor is returned`() {
+    fun `given a cursor with multiple anchors, when serialized then deserialized, then original cursor is returned`() {
         val original = SortCursor(
             anchors = listOf(
                 anchor("name", SortDirection.ASC, value = "Alice"),
@@ -89,16 +89,16 @@ class SortCursorCodecTest {
             )
         )
 
-        val result = codec.decode(codec.encode(original))
+        val result = serializer.deserialize(serializer.serialize(original))
 
         assertEquals(original, result)
     }
 
     @Test
-    fun `given a cursor with a null anchor value, when encoded then decoded, then null value is preserved`() {
+    fun `given a cursor with a null anchor value, when serialized then deserialized, then null value is preserved`() {
         val original = SortCursor(anchors = listOf(anchor("id", value = null)))
 
-        val result = codec.decode(codec.encode(original))
+        val result = serializer.deserialize(serializer.serialize(original))
 
         assertEquals(original, result)
     }
@@ -108,22 +108,22 @@ class SortCursorCodecTest {
     // region Error handling
 
     @Test
-    fun `given an invalid base64 token, when decoded, then null is returned`() {
-        val result = codec.decode("not valid base64")
+    fun `given an invalid base64 token, when deserialized, then null is returned`() {
+        val result = serializer.deserialize("not valid base64")
 
         assertNull(result)
     }
 
     @Test
-    fun `given a valid base64 but invalid json token, when decoded, then null is returned`() {
-        val result = codec.decode(encodeBase64("not valid json"))
+    fun `given a valid base64 but invalid json token, when deserialized, then null is returned`() {
+        val result = serializer.deserialize(encodeBase64("not valid json"))
 
         assertNull(result)
     }
 
     @Test
-    fun `given an empty string token, when decoded, then null is returned`() {
-        val result = codec.decode("")
+    fun `given an empty string token, when deserialized, then null is returned`() {
+        val result = serializer.deserialize("")
 
         assertNull(result)
     }

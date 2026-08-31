@@ -120,7 +120,7 @@ internal fun Query.paginated(
 
     return Page(
         items = pageRows,
-        nextCursor = nextCursor?.let { pagination.cursorCodec.encode(it) },
+        nextCursor = nextCursor?.let { pagination.cursorSerializer.serialize(it) },
         metadata = PageMetadata(
             removedSorts = plan.removedSorts,
             addedSorts = plan.addedSorts,

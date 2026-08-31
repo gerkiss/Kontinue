@@ -1,7 +1,7 @@
 package io.github.gerkiss.kontinue.core
 
 import io.github.gerkiss.kontinue.core.helpers.*
-import io.github.gerkiss.kontinue.core.stubs.sortCursorCodecStub
+import io.github.gerkiss.kontinue.core.stubs.sortCursorSerializerStub
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -15,7 +15,7 @@ class PageRequestNormalizerTest {
         decodedCursor: SortCursor? = null
     ) = DefaultPageRequestNormalizer(
         config,
-        sortCursorCodecStub { onDecode = { decodedCursor } }
+        sortCursorSerializerStub { onDeserialize = { decodedCursor } }
     )
 
     private fun rawRequest(
