@@ -1,38 +1,33 @@
 package io.github.gerkiss.kontinue.exposed
 
+import io.github.gerkiss.kontinue.core.BoundSortPlan
 import io.github.gerkiss.kontinue.core.InvalidCursorException
 import io.github.gerkiss.kontinue.core.PaginationConfig
 import org.jetbrains.exposed.v1.core.Op
 
-internal interface WhereClauseSpecBuilder {
-    fun build(
-        config: PaginationConfig,
-        orderBy: OrderBySpec
-    ): Op<Boolean>
+internal interface WhereClauseBuilder {
+    fun build(config: PaginationConfig, plan: BoundSortPlan): Op<Boolean>
 }
 
-internal class DefaultWhereClauseSpecBuilder(
-    private val predicateBuilder: LexicographicPredicateBuilder = DefaultLexicographicPredicateBuilder
-) : WhereClauseSpecBuilder {
+/** See [DefaultOrderByBuilder] on why both sides share [DefaultNullFlagSpecBuilder]. */
+internal class DefaultWhereClauseBuilder(
+    private val predicateBuilder: LexicographicPredicateBuilder = DefaultLexicographicPredicateBuilder,
+    private val nullFlagSpecBuilder: NullFlagSpecBuilder = DefaultNullFlagSpecBuilder
+) : WhereClauseBuilder {
 
-    override fun build(
-        config: PaginationConfig,
-        orderBy: OrderBySpec
-    ): Op<Boolean> {
-        val components = buildComparisonComponents(config, orderBy)
-        return predicateBuilder.build(components)
-    }
+    override fun build(config: PaginationConfig, plan: BoundSortPlan): Op<Boolean> =
+        predicateBuilder.build(buildComparisonComponents(config, plan))
 
     private fun buildComparisonComponents(
         config: PaginationConfig,
-        orderBy: OrderBySpec
-    ): List<ComparableComponent> = buildList(orderBy.lookup.resolvedFields.size * 2) {
-        for (sortField in orderBy.lookup.resolvedFields) {
+        plan: BoundSortPlan
+    ): List<ComparableComponent> = buildList(plan.fields.size * 2) {
+        for (sortField in plan.fields) {
             val pivotValue = sortField.pivotValue
 
             if (config.nullSortEnabled && sortField.field.reference.isNullable) {
                 val reference = sortField.field.reference.exposedColumnReference()
-                val nullFlagSpec = orderBy.nullFlagSpecBuilder.build(
+                val nullFlagSpec = nullFlagSpecBuilder.build(
                     column = reference.column,
                     sortOrder = config.nullSortOrder,
                     pivotValue = pivotValue

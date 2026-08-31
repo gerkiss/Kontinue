@@ -1,6 +1,6 @@
 package io.github.gerkiss.kontinue.exposed
 
-import io.github.gerkiss.kontinue.core.ResolvedSortField
+import io.github.gerkiss.kontinue.core.BoundSortField
 import io.github.gerkiss.kontinue.core.SortDirection
 import org.jetbrains.exposed.v1.core.*
 
@@ -30,9 +30,11 @@ internal sealed interface ComparableComponent {
  * that match on that column can still be ordered by the ones that follow.
  *
  * **Fallback:** If no disjunct term survives (all components have `after() == Op.FALSE`), the result
- * is [Op.TRUE]. In practice this cannot occur: [WhereClauseSpecBuilder] never passes a null-pivot
- * [ValueComponent] for nullable columns — it emits a [NullComponent] instead, whose `after()`
- * always produces a real SQL comparison.
+ * is [Op.TRUE]. In practice this cannot occur, and what rules it out is upstream of
+ * [WhereClauseBuilder]: a nullable column only reaches it when `nullSortEnabled` is on, because
+ * [io.github.gerkiss.kontinue.core.DefaultSortPlanBinder] rejects the sort otherwise — and with it
+ * on, a nullable column always contributes a [NullComponent], whose `after()` is a real SQL
+ * comparison. A non-nullable column with a null pivot is rejected outright.
  *
  * **Nullable columns** require a [NullComponent] preceding their [ValueComponent], even when the
  * pivot is non-null. Without it, a plain `column > pivotValue` would silently exclude NULL rows,
@@ -85,7 +87,7 @@ internal data class NullComponent(
 }
 
 internal data class ValueComponent<T : Comparable<T>>(
-    val field: ResolvedSortField<T>
+    val field: BoundSortField<T>
 ) : ComparableComponent {
 
     private val reference get() = field.field.reference.exposedColumnReference()

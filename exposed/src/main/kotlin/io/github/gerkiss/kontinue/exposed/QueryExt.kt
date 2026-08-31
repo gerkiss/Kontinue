@@ -69,19 +69,30 @@ public fun Query.paginated(
     request = request,
     tieBreaker = tieBreaker,
     sortPlanBuilder = DefaultSortPlanBuilder,
-    orderBySpecBuilder = DefaultOrderBySpecBuilder(),
-    whereClauseSpecBuilder = DefaultWhereClauseSpecBuilder(),
+    sortPlanBinder = DefaultSortPlanBinder,
+    orderByBuilder = DefaultOrderByBuilder(),
+    whereClauseBuilder = DefaultWhereClauseBuilder(),
     cursorBuilder = DefaultSortCursorBuilder
 )
 
+/**
+ * The whole pipeline, in order: decide what makes a row unique, plan the sort order and bind the
+ * cursor to it, bind the plan's names to the fields the registries expose, translate that into an
+ * ORDER BY and a WHERE clause, fetch one row more than asked for to find out whether another page
+ * exists, and read the last row of this page back into the next cursor.
+ *
+ * Every stage is taken as a parameter rather than reached for directly, so that this stays the one
+ * place the pipeline is composed.
+ */
 internal fun Query.paginated(
     pagination: Pagination,
     registries: List<SortFieldRegistry>,
     request: PageRequest,
     tieBreaker: List<Column<*>>?,
     sortPlanBuilder: SortPlanBuilder,
-    orderBySpecBuilder: OrderBySpecBuilder,
-    whereClauseSpecBuilder: WhereClauseSpecBuilder,
+    sortPlanBinder: SortPlanBinder,
+    orderByBuilder: OrderByBuilder,
+    whereClauseBuilder: WhereClauseBuilder,
     cursorBuilder: SortCursorBuilder
 ): Page<ResultRow> {
     val plan = sortPlanBuilder.build(
@@ -91,11 +102,12 @@ internal fun Query.paginated(
         cursor = request.cursor
     )
 
-    val orderBySpec = orderBySpecBuilder.build(pagination.config, registries, plan.normalizedSorts)
-    orderBy(*orderBySpec.orderBy.toTypedArray())
+    val boundPlan = sortPlanBinder.bind(pagination.config, registries, plan.normalizedSorts)
+
+    orderBy(*orderByBuilder.build(pagination.config, boundPlan).toExposedOrderBy())
 
     val hasCursor = plan.normalizedSorts.any { it.pivotValue != null }
-    if (hasCursor) andWhere { whereClauseSpecBuilder.build(pagination.config, orderBySpec) }
+    if (hasCursor) andWhere { whereClauseBuilder.build(pagination.config, boundPlan) }
 
     val fetched = if (request.pageSize == 0) toList() else limit(request.pageSize + 1).toList()
     val hasNext = request.pageSize != 0 && fetched.size > request.pageSize
@@ -103,7 +115,7 @@ internal fun Query.paginated(
 
     val nextCursor = if (hasNext) {
         val resolver = ResultRowReferenceResolver(pageRows.last())
-        cursorBuilder.build(orderBySpec.lookup, resolver)
+        cursorBuilder.build(boundPlan, resolver)
     } else null
 
     return Page(
@@ -112,8 +124,8 @@ internal fun Query.paginated(
         metadata = PageMetadata(
             removedSorts = plan.removedSorts,
             addedSorts = plan.addedSorts,
-            appliedSorts = orderBySpec.lookup.appliedSorts,
-            ignoredSorts = orderBySpec.lookup.ignoredSorts
+            appliedSorts = boundPlan.appliedSorts,
+            ignoredSorts = boundPlan.ignoredSorts
         )
     )
 }
