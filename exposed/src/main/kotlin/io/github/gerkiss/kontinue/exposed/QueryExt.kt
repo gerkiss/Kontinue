@@ -117,7 +117,7 @@ internal fun Query.paginated(
 
     val nextCursor = if (hasNext) {
         val resolver = ResultRowReferenceResolver(pageRows.last())
-        sortCursorBuilder.build(boundPlan, resolver)
+        sortCursorBuilder.build(pagination.config, boundPlan, resolver)
     } else null
 
     return Page(

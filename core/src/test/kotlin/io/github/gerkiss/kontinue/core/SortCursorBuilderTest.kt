@@ -1,5 +1,6 @@
 package io.github.gerkiss.kontinue.core
 
+import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.core.stubs.SortFieldReferenceStub
 import io.github.gerkiss.kontinue.core.stubs.sortFieldReferenceResolverStub
 import io.github.gerkiss.kontinue.core.stubs.sortFieldStub
@@ -10,6 +11,7 @@ import kotlin.test.assertEquals
 class SortCursorBuilderTest {
 
     private val builder = DefaultSortCursorBuilder
+    private val config = paginationConfig()
 
     private fun boundPlan(
         normalizedSorts: List<SortSpec>,
@@ -24,7 +26,7 @@ class SortCursorBuilderTest {
         val plan = boundPlan(emptyList(), emptyList())
         val referenceResolver = sortFieldReferenceResolverStub()
 
-        val cursor = builder.build(plan, referenceResolver)
+        val cursor = builder.build(config, plan, referenceResolver)
 
         assertEquals(emptyList(), cursor.anchors)
     }
@@ -39,7 +41,7 @@ class SortCursorBuilderTest {
         val plan = boundPlan(listOf(sort), listOf(bound))
         val referenceResolver = sortFieldReferenceResolverStub { onResolve = { 1 } }
 
-        val cursor = builder.build(plan, referenceResolver)
+        val cursor = builder.build(config, plan, referenceResolver)
 
         val expected = SortCursorAnchor(field = "id", direction = SortDirection.ASC, value = "1")
         assertEquals(1, cursor.anchors.size)
@@ -60,7 +62,7 @@ class SortCursorBuilderTest {
         val plan = boundPlan(listOf(sort), listOf(bound))
         val referenceResolver = sortFieldReferenceResolverStub { onResolve = { null } }
 
-        val cursor = builder.build(plan, referenceResolver)
+        val cursor = builder.build(config, plan, referenceResolver)
 
         val expected = SortCursorAnchor(field = "score", direction = SortDirection.DESC, value = null)
         assertEquals(1, cursor.anchors.size)
@@ -73,7 +75,7 @@ class SortCursorBuilderTest {
         val plan = boundPlan(listOf(ignoredSort), emptyList(), ignoredSorts = listOf(ignoredSort))
         val referenceResolver = sortFieldReferenceResolverStub()
 
-        val cursor = builder.build(plan, referenceResolver)
+        val cursor = builder.build(config, plan, referenceResolver)
 
         val expected = SortCursorAnchor(field = "unknown", direction = SortDirection.ASC, value = null)
         assertEquals(1, cursor.anchors.size)
@@ -105,7 +107,7 @@ class SortCursorBuilderTest {
             }
         }
 
-        val cursor = builder.build(plan, referenceResolver)
+        val cursor = builder.build(config, plan, referenceResolver)
 
         val expectedFirst = SortCursorAnchor(field = "id", direction = SortDirection.ASC, value = "1")
         val expectedSecond = SortCursorAnchor(field = "name", direction = SortDirection.DESC, value = "foo")
@@ -119,18 +121,23 @@ class SortCursorBuilderTest {
     // region version
 
     @Test
-    fun `given any sorts, when built, then cursor has default version`() {
-        val sort = SortSpec("id", SortDirection.ASC, "50")
-        val bound = BoundSortField(
-            sort = sort,
-            field = sortFieldStub(name = "id", valueMapper = toStringValueMapper { it.toInt() })
-        )
-        val plan = boundPlan(listOf(sort), listOf(bound))
-        val referenceResolver = sortFieldReferenceResolverStub { onResolve = { 1 } }
+    fun `given default config, when built, then cursor has version 1`() {
+        val plan = boundPlan(emptyList(), emptyList())
+        val referenceResolver = sortFieldReferenceResolverStub()
 
-        val cursor = builder.build(plan, referenceResolver)
+        val cursor = builder.build(config, plan, referenceResolver)
 
         assertEquals(1, cursor.version)
+    }
+
+    @Test
+    fun `given config with custom cursor version, when built, then cursor is stamped with it`() {
+        val plan = boundPlan(emptyList(), emptyList())
+        val referenceResolver = sortFieldReferenceResolverStub()
+
+        val cursor = builder.build(paginationConfig { cursorVersion = 7 }, plan, referenceResolver)
+
+        assertEquals(7, cursor.version)
     }
 
     // endregion
@@ -151,7 +158,7 @@ class SortCursorBuilderTest {
             onResolve = { ref -> capturedReference = ref; null }
         }
 
-        builder.build(plan, referenceResolver)
+        builder.build(config, plan, referenceResolver)
 
         assertEquals(idRef, capturedReference)
     }

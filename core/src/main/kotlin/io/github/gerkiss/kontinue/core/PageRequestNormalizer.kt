@@ -28,9 +28,23 @@ internal class DefaultPageRequestNormalizer(
         return pageSize.coerceAtMost(config.maxPageSize)
     }
 
+    /**
+     * A cursor is only readable by the configuration that issued it, so a token whose version does
+     * not match [PaginationConfig.cursorVersion] is rejected outright rather than decoded: its
+     * anchors were written under rules this configuration no longer follows.
+     */
     private fun parseCursor(raw: String?): SortCursor? {
         val token = raw?.takeIf { it.isNotBlank() } ?: return null
-        return cursorSerializer.deserialize(token) ?: throw InvalidCursorException("Cursor is invalid or malformed")
+        val cursor = cursorSerializer.deserialize(token)
+            ?: throw InvalidCursorException("Cursor is invalid or malformed")
+
+        if (cursor.version != config.cursorVersion) {
+            throw InvalidCursorException(
+                "Cursor version ${cursor.version} is no longer supported, expected ${config.cursorVersion}"
+            )
+        }
+
+        return cursor
     }
 
     /**

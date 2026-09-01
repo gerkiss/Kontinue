@@ -12,6 +12,7 @@ class PaginationConfigBuilder {
     var nullSortOrder: NullSortOrder = defaults.nullSortOrder
     var duplicateSortPolicy: DuplicateSortPolicy = defaults.duplicateSortPolicy
     var unsupportedSortFieldPolicy: UnsupportedSortFieldPolicy = defaults.unsupportedSortFieldPolicy
+    var cursorVersion: Int = defaults.cursorVersion
 
     fun build() = PaginationConfig(
         defaultPageSize = defaultPageSize,
@@ -20,7 +21,8 @@ class PaginationConfigBuilder {
         nullSortEnabled = nullSortEnabled,
         nullSortOrder = nullSortOrder,
         duplicateSortPolicy = duplicateSortPolicy,
-        unsupportedSortFieldPolicy = unsupportedSortFieldPolicy
+        unsupportedSortFieldPolicy = unsupportedSortFieldPolicy,
+        cursorVersion = cursorVersion
     )
 }
 

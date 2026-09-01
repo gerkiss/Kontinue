@@ -169,6 +169,28 @@ class QueryExtTest {
         assertNull(thirdPage.nextCursor)
     }
 
+    /**
+     * The version travels in the token itself, so a deployment that has moved on rejects the pages
+     * it handed out earlier instead of continuing them under rules that changed underneath.
+     */
+    @Test
+    fun `given cursor issued under an earlier cursor version, when read back by a newer config, then throws`() {
+        val issuing = Pagination(paginationConfig { defaultSortDirection = SortDirection.ASC; cursorVersion = 1 })
+        val rawRequest = RawPageRequest(pageSize = "2", cursor = null, sorts = listOf("id,asc"))
+        val firstPage = withDatabaseContext {
+            Books.selectAll().paginated(issuing, issuing.normalizeRequest(rawRequest))
+        }
+        assertNotNull(firstPage.nextCursor)
+
+        val reading = Pagination(paginationConfig { defaultSortDirection = SortDirection.ASC; cursorVersion = 2 })
+
+        val exception = assertFailsWith<InvalidCursorException> {
+            reading.normalizeRequest(rawRequest.copy(cursor = firstPage.nextCursor))
+        }
+
+        assertEquals("Cursor version 1 is no longer supported, expected 2", exception.message)
+    }
+
     // endregion
 
     // region nullable column sorting

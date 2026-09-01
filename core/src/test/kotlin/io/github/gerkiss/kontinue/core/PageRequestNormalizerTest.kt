@@ -293,5 +293,43 @@ class PageRequestNormalizerTest {
         }
     }
 
+    @Test
+    fun `given cursor with configured version, when normalized, then decoded cursor is carried through`() {
+        val cursor = SortCursor(version = 3, anchors = listOf(anchor("name", SortDirection.ASC, value = "Alice")))
+        val normalizer = testNormalizer(
+            config = paginationConfig { cursorVersion = 3 },
+            decodedCursor = cursor
+        )
+
+        val result = normalizer.normalize(rawRequest(sorts = listOf("name,asc"), cursor = "token"))
+
+        assertEquals(cursor, result.cursor)
+    }
+
+    @Test
+    fun `given cursor from an older version, when normalized, then throws`() {
+        val cursor = SortCursor(version = 1, anchors = listOf(anchor("name", SortDirection.ASC, value = "Alice")))
+        val normalizer = testNormalizer(
+            config = paginationConfig { cursorVersion = 2 },
+            decodedCursor = cursor
+        )
+
+        val exception = assertFailsWith<InvalidCursorException> {
+            normalizer.normalize(rawRequest(sorts = listOf("name,asc"), cursor = "token"))
+        }
+
+        assertEquals("Cursor version 1 is no longer supported, expected 2", exception.message)
+    }
+
+    @Test
+    fun `given cursor from an unknown newer version, when normalized, then throws`() {
+        val cursor = SortCursor(version = 9, anchors = listOf(anchor("name", SortDirection.ASC, value = "Alice")))
+        val normalizer = testNormalizer(decodedCursor = cursor)
+
+        assertFailsWith<InvalidCursorException> {
+            normalizer.normalize(rawRequest(sorts = listOf("name,asc"), cursor = "token"))
+        }
+    }
+
     // endregion
 }
