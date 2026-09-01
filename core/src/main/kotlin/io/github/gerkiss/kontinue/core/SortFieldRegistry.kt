@@ -38,6 +38,16 @@ public data class SortFieldRegistry(
         require(duplicateTieBreakers.isEmpty()) {
             "Duplicate tie-breaker fields: ${duplicateTieBreakers.joinToString()}"
         }
+
+        val nullableTieBreakers = tieBreaker.mapNotNull { lookupField(it.name) }
+            .filter { it.reference.isNullable }
+            .map { it.qualifiedName }
+
+        require(nullableTieBreakers.isEmpty()) {
+            "Tie-breaker fields must not be nullable, because rows sharing a null value are " +
+                "ordered by nothing and a page boundary can fall between them: " +
+                "${nullableTieBreakers.joinToString()}. Use a non-nullable field."
+        }
     }
 
     /**

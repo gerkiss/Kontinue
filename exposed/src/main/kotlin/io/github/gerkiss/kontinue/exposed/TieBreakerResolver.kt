@@ -42,6 +42,7 @@ internal fun Query.resolveTieBreaker(
                 "Tie-breaker field '${component.name}' is not registered by any of this query's tables"
             )
 
+        requireNotNullable(field)
         requireProjected(field)
     }
 
@@ -126,6 +127,16 @@ private fun List<SortFieldRegistry>.tieBreakerFor(column: Column<*>): TieBreaker
         )
 
     return TieBreakerField(field.qualifiedName)
+}
+
+private fun requireNotNullable(field: SortField<*>) {
+    if (!field.reference.isNullable) return
+
+    throw InvalidSortException(
+        "Tie-breaker field '${field.qualifiedName}' is nullable, so rows sharing a null value in " +
+            "it are ordered by nothing and paging could skip or repeat them. Pass a non-nullable " +
+            "column to paginated(tieBreaker = ...)."
+    )
 }
 
 private fun Query.requireProjected(field: SortField<*>) {

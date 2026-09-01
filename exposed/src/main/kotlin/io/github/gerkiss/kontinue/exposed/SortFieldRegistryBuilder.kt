@@ -78,19 +78,15 @@ public class SortFieldRegistryBuilder internal constructor(private val table: Ta
      *
      * Declaring any tie-breaker replaces the primary key derivation entirely.
      *
+     * There is no overload for a nullable column: rows sharing a null value would be ordered by
+     * nothing, and a page boundary falling between them would skip or repeat rows. Such a column
+     * can still be registered with [field].
+     *
      * @param direction Direction for this component, or null to inherit the pagination default
      */
     @JvmName("tieBreakerNonNullableColumn")
     public fun <T : Comparable<T>> tieBreaker(
         column: Column<T>,
-        direction: SortDirection? = null,
-        name: String? = null,
-        codec: CursorValueCodec<T>? = null
-    ): Unit = add(column, sortField(column, name, codec = codec), tieBreakerDirection = Given(direction))
-
-    @JvmName("tieBreakerNullableColumn")
-    public fun <T : Comparable<T>> tieBreaker(
-        column: Column<T?>,
         direction: SortDirection? = null,
         name: String? = null,
         codec: CursorValueCodec<T>? = null

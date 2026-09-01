@@ -2,6 +2,7 @@ package io.github.gerkiss.kontinue.core
 
 import io.github.gerkiss.kontinue.core.helpers.assertName
 import io.github.gerkiss.kontinue.core.helpers.assertTable
+import io.github.gerkiss.kontinue.core.stubs.SortFieldReferenceStub
 import io.github.gerkiss.kontinue.core.stubs.sortFieldStub
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
@@ -107,6 +108,27 @@ class SortFieldRegistryTest {
             SortFieldRegistry(
                 fields = listOf(sortFieldStub<Int>(name = "id", table = "test_table")),
                 tieBreaker = listOf(TieBreakerField("nonexistent"))
+            )
+        }
+    }
+
+    /**
+     * A tie-breaker makes the row order unique, which a nullable field cannot do: the rows holding
+     * null in it are ordered by nothing that follows, so a page boundary can fall between two of
+     * them and the next page starts from a position that does not identify a row.
+     */
+    @Test
+    fun `given tie-breaker naming a nullable field, when registry is created, then throws`() {
+        assertFailsWith<IllegalArgumentException> {
+            SortFieldRegistry(
+                fields = listOf(
+                    sortFieldStub<Int>(
+                        reference = SortFieldReferenceStub(isNullable = true),
+                        name = "archived_at",
+                        table = "test_table"
+                    )
+                ),
+                tieBreaker = listOf(TieBreakerField("archived_at"))
             )
         }
     }

@@ -106,8 +106,7 @@ internal fun Query.paginated(
 
     orderBy(*orderByBuilder.build(pagination.config, boundPlan).toExposedOrderBy())
 
-    val hasCursor = plan.normalizedSorts.any { it.pivotValue != null }
-    if (hasCursor) {
+    if (request.cursor != null) {
         whereClauseBuilder.build(pagination.config, boundPlan)?.let { predicate -> andWhere { predicate } }
     }
 

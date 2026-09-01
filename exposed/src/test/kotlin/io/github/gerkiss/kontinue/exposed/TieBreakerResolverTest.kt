@@ -29,11 +29,13 @@ import kotlin.test.assertFailsWith
 private object TieBooks : Table("tie_books"), SortableTable {
     val id = integer("id")
     val title = varchar("title", 255)
+    val archivedAt = long("archived_at").nullable()
 
     override val primaryKey = PrimaryKey(id)
 
     override val registry = sortFieldRegistry {
         field(title)
+        field(archivedAt)
     }
 }
 
@@ -526,6 +528,21 @@ class TieBreakerResolverTest {
         }
 
         assertEquals(true, exception.message?.contains("groups by 'tie_reviews.book_id'"))
+    }
+
+    /**
+     * A nullable column is sortable, but it cannot be what makes a row unique: rows sharing a null
+     * value in it are ordered by nothing that follows.
+     */
+    @Test
+    fun `given an explicit tie-breaker on a nullable column, when paginated, then throws naming the column`() {
+        val exception = assertFailsWith<InvalidSortException> {
+            withDatabaseContext {
+                TieBooks.selectAll().paginated(pagination, request("2"), tieBreaker = listOf(TieBooks.archivedAt))
+            }
+        }
+
+        assertEquals(true, exception.message?.contains("tie_books.archived_at"))
     }
 
     @Test
