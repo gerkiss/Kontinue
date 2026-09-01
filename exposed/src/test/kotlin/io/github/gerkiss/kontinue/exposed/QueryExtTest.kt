@@ -345,29 +345,6 @@ class QueryExtTest {
         assertEquals(listOf(3, 5, 1, 4, 2), pageThroughIds(NullSortOrder.NULLS_FIRST, "score,desc"))
     }
 
-    /** Walks every page two rows at a time, so the null boundary is crossed by a cursor. */
-    private fun pageThroughIds(nullOrder: NullSortOrder, sort: String, pageSize: Int = 2): List<Int> {
-        val pagination = Pagination(
-            paginationConfig {
-                defaultSortDirection = SortDirection.ASC
-                nullSortOrder = nullOrder
-            }
-        )
-        val ids = mutableListOf<Int>()
-        var cursor: String? = null
-
-        do {
-            val request = pagination.normalizeRequest(
-                RawPageRequest(pageSize = pageSize.toString(), cursor = cursor, sorts = listOf(sort))
-            )
-            val page = withDatabaseContext { Books.selectAll().paginated(pagination, request) }
-            ids += page.items.map { it[Books.id] }
-            cursor = page.nextCursor
-        } while (cursor != null)
-
-        return ids
-    }
-
     // endregion
 
     // region page metadata
@@ -475,4 +452,27 @@ class QueryExtTest {
     }
 
     // endregion
+
+    /** Walks every page two rows at a time, so the null boundary is crossed by a cursor. */
+    private fun pageThroughIds(nullOrder: NullSortOrder, sort: String, pageSize: Int = 2): List<Int> {
+        val pagination = Pagination(
+            paginationConfig {
+                defaultSortDirection = SortDirection.ASC
+                nullSortOrder = nullOrder
+            }
+        )
+        val ids = mutableListOf<Int>()
+        var cursor: String? = null
+
+        do {
+            val request = pagination.normalizeRequest(
+                RawPageRequest(pageSize = pageSize.toString(), cursor = cursor, sorts = listOf(sort))
+            )
+            val page = withDatabaseContext { Books.selectAll().paginated(pagination, request) }
+            ids += page.items.map { it[Books.id] }
+            cursor = page.nextCursor
+        } while (cursor != null)
+
+        return ids
+    }
 }

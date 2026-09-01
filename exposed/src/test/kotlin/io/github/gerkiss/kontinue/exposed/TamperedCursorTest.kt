@@ -1,0 +1,198 @@
+package io.github.gerkiss.kontinue.exposed
+
+import io.github.gerkiss.kontinue.core.InvalidCursorException
+import io.github.gerkiss.kontinue.core.Pagination
+import io.github.gerkiss.kontinue.core.RawPageRequest
+import io.github.gerkiss.kontinue.core.SortCursor
+import io.github.gerkiss.kontinue.core.SortCursorAnchor
+import io.github.gerkiss.kontinue.core.SortDirection
+import io.github.gerkiss.kontinue.core.cursor.DefaultSortCursorSerializer
+import io.github.gerkiss.kontinue.core.helpers.paginationConfig
+import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
+import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.jdbc.SchemaUtils
+import org.jetbrains.exposed.v1.jdbc.insert
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+
+private object TamperBooks : Table("tamper_books"), SortableTable {
+    val id = integer("id")
+    val title = varchar("title", 255)
+    val score = double("score").nullable()
+
+    override val primaryKey = PrimaryKey(id)
+
+    override val registry = sortFieldRegistry {
+        field(title)
+        field(score)
+    }
+}
+
+/**
+ * A cursor is a token handed to a client, so whatever comes back is data the client chose. Anyone
+ * can decode one, edit it and re-encode it, which is exactly what the tests below do.
+ *
+ * Two outcomes are acceptable for such a token: it is rejected as invalid, or it is read as an
+ * ordinary value and narrows the query the way any other value would. What must never happen is a
+ * crafted value changing the shape of the statement, or a page coming back that the ordering does
+ * not justify.
+ */
+class TamperedCursorTest {
+
+    private val pagination = Pagination(paginationConfig { defaultSortDirection = SortDirection.ASC })
+
+    @BeforeTest
+    fun setup() {
+        withDatabaseContext {
+            SchemaUtils.create(TamperBooks)
+
+            // "O'Brien" carries an apostrophe of its own, so escaping has to work for honest data too.
+            listOf(1 to "Alpha", 2 to "Bravo", 3 to "Charlie", 4 to "Delta", 5 to "O'Brien")
+                .forEach { (key, name) -> TamperBooks.insert { it[id] = key; it[title] = name } }
+        }
+    }
+
+    @AfterTest
+    fun teardown() {
+        withDatabaseContext { SchemaUtils.drop(TamperBooks) }
+    }
+
+    private fun request(pageSize: String, cursor: String? = null, sorts: List<String> = emptyList()) =
+        pagination.normalizeRequest(RawPageRequest(pageSize = pageSize, cursor = cursor, sorts = sorts))
+
+    private fun anchor(field: String, value: String?, direction: SortDirection = SortDirection.ASC) =
+        SortCursorAnchor(field = field, direction = direction, value = value)
+
+    private fun tamperedToken(vararg anchors: SortCursorAnchor) =
+        DefaultSortCursorSerializer.serialize(SortCursor(anchors = anchors.toList()))
+
+    // region crafted values stay values
+
+    /**
+     * The value reaches the statement as an escaped literal, so the quotes it contains close
+     * nothing. Were they to escape the literal, the appended `OR '1'='1'` would match every row and
+     * "Alpha" would come back alongside the rows that genuinely follow it.
+     */
+    @Test
+    fun `given a cursor value crafted to break out of its string literal, when paginated, then it narrows the query as an ordinary value`() {
+        val token = tamperedToken(
+            anchor("tamper_books.title", "Alpha' OR '1'='1"),
+            anchor("tamper_books.id", "1")
+        )
+
+        val craftedRequest = request("10", cursor = token, sorts = listOf("title,asc"))
+
+        val page = withDatabaseContext { TamperBooks.selectAll().paginated(pagination, craftedRequest) }
+
+        assertEquals(listOf("Bravo", "Charlie", "Delta", "O'Brien"), page.items.map { it[TamperBooks.title] })
+    }
+
+    /**
+     * Nothing sorts after this value, so the page is empty — and the table it names is still there
+     * afterwards, which is the assertion that matters.
+     */
+    @Test
+    fun `given a cursor value carrying a statement terminator, when paginated, then nothing is executed beyond the query`() {
+        val token = tamperedToken(
+            anchor("tamper_books.title", "zzz'; DROP TABLE tamper_books; --"),
+            anchor("tamper_books.id", "5")
+        )
+
+        val craftedRequest = request("10", cursor = token, sorts = listOf("title,asc"))
+
+        val page = withDatabaseContext { TamperBooks.selectAll().paginated(pagination, craftedRequest) }
+
+        assertEquals(emptyList(), page.items.map { it[TamperBooks.title] })
+        assertEquals(5, withDatabaseContext { TamperBooks.selectAll().count() })
+    }
+
+    /** The same escaping is what lets a legitimate apostrophe survive a round trip. */
+    @Test
+    fun `given a title containing an apostrophe, when paged past it, then the cursor round-trips`() {
+        val firstRequest = request("4", sorts = listOf("title,asc"))
+        val firstPage = withDatabaseContext { TamperBooks.selectAll().paginated(pagination, firstRequest) }
+
+        val secondRequest = request("4", cursor = firstPage.nextCursor, sorts = listOf("title,asc"))
+        val secondPage = withDatabaseContext { TamperBooks.selectAll().paginated(pagination, secondRequest) }
+
+        assertEquals(
+            listOf("Alpha", "Bravo", "Charlie", "Delta"),
+            firstPage.items.map { it[TamperBooks.title] }
+        )
+        assertEquals(listOf("O'Brien"), secondPage.items.map { it[TamperBooks.title] })
+    }
+
+    // endregion
+
+    // region rejected tokens
+
+    @Test
+    fun `given a token that is not a cursor at all, when normalized, then InvalidCursorException is thrown`() {
+        assertFailsWith<InvalidCursorException> {
+            request("10", cursor = "not-a-cursor", sorts = listOf("title,asc"))
+        }
+    }
+
+    @Test
+    fun `given a cursor value the column's type cannot read, when paginated, then InvalidCursorException names the column`() {
+        val token = tamperedToken(anchor("tamper_books.id", "not-a-number"))
+
+        val craftedRequest = request("10", cursor = token, sorts = listOf("id,asc"))
+
+        val failure = assertFailsWith<InvalidCursorException> {
+            withDatabaseContext { TamperBooks.selectAll().paginated(pagination, craftedRequest) }
+        }
+
+        assertContains(failure.message.orEmpty(), "tamper_books.id")
+        assertContains(failure.message.orEmpty(), "not-a-number")
+    }
+
+    @Test
+    fun `given a cursor anchored on a field the request does not sort by, when paginated, then InvalidCursorException is thrown`() {
+        val token = tamperedToken(anchor("tamper_books.score", "1.0"))
+
+        val craftedRequest = request("10", cursor = token, sorts = listOf("title,asc"))
+
+        assertFailsWith<InvalidCursorException> {
+            withDatabaseContext { TamperBooks.selectAll().paginated(pagination, craftedRequest) }
+        }
+    }
+
+    @Test
+    fun `given a cursor anchored with a direction the request does not sort by, when paginated, then InvalidCursorException is thrown`() {
+        val token = tamperedToken(
+            anchor("tamper_books.title", "Alpha", direction = SortDirection.DESC),
+            anchor("tamper_books.id", "1")
+        )
+
+        val craftedRequest = request("10", cursor = token, sorts = listOf("title,asc"))
+
+        assertFailsWith<InvalidCursorException> {
+            withDatabaseContext { TamperBooks.selectAll().paginated(pagination, craftedRequest) }
+        }
+    }
+
+    @Test
+    fun `given a cursor carrying null for a non-nullable field, when paginated, then InvalidCursorException names the field`() {
+        val token = tamperedToken(
+            anchor("tamper_books.title", null),
+            anchor("tamper_books.id", "1")
+        )
+
+        val craftedRequest = request("10", cursor = token, sorts = listOf("title,asc"))
+
+        val failure = assertFailsWith<InvalidCursorException> {
+            withDatabaseContext { TamperBooks.selectAll().paginated(pagination, craftedRequest) }
+        }
+
+        assertContains(failure.message.orEmpty(), "tamper_books.title")
+        assertContains(failure.message.orEmpty(), "non-nullable")
+    }
+
+    // endregion
+}
