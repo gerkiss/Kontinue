@@ -129,7 +129,7 @@ class ApplicationCallExtTest {
     // endregion
 
     // region pagination overload
-    
+
     @Test
     fun `given query params, when pageRequest is called with a pagination, then the result is what that pagination makes of them`() {
         val pagination = Pagination(PaginationConfig(defaultPageSize = 20, maxPageSize = 50))

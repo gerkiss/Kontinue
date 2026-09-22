@@ -1,7 +1,10 @@
 package io.github.gerkiss.kontinue.core
 
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class PaginationConfigTest {
 
@@ -10,6 +13,21 @@ class PaginationConfigTest {
     @Test
     fun `given all default values, when config created, then no exception is thrown`() {
         PaginationConfig()
+    }
+
+    @Test
+    fun `given no arguments, when config created, then every setting has its default value`() {
+        val config = PaginationConfig()
+
+        assertNull(config.defaultPageSize)
+        assertEquals(100, config.maxPageSize)
+        assertEquals(SortDirection.ASC, config.defaultSortDirection)
+        assertTrue(config.nullSortEnabled)
+        assertEquals(NullSortOrder.NULLS_LAST, config.nullSortOrder)
+        assertEquals(DuplicateSortPolicy.ERROR, config.duplicateSortPolicy)
+        assertEquals(UnsupportedSortFieldPolicy.IGNORE, config.unsupportedSortFieldPolicy)
+        assertEquals(UnlimitedPageSizePolicy.ERROR, config.unlimitedPageSizePolicy)
+        assertEquals(1, config.cursorVersion)
     }
 
     // endregion
@@ -28,6 +46,18 @@ class PaginationConfigTest {
         assertFailsWith<IllegalArgumentException> {
             PaginationConfig(maxPageSize = -1)
         }
+    }
+
+    @Test
+    fun `given maxPageSize of Int MAX_VALUE, when config created, then throws`() {
+        assertFailsWith<IllegalArgumentException> {
+            PaginationConfig(maxPageSize = Int.MAX_VALUE)
+        }
+    }
+
+    @Test
+    fun `given maxPageSize one below Int MAX_VALUE, when config created, then no exception is thrown`() {
+        PaginationConfig(maxPageSize = Int.MAX_VALUE - 1)
     }
 
     // endregion

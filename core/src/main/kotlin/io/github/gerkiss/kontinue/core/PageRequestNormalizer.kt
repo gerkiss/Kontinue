@@ -19,11 +19,15 @@ internal class DefaultPageRequestNormalizer(
 
     private fun parsePageSize(raw: String?): Int {
         val pageSize = when {
-            raw == null -> config.defaultPageSize ?: 0
+            raw == null -> config.defaultPageSize ?: config.maxPageSize
             else -> raw.toIntOrNull() ?: throw InvalidPageSizeException("pageSize must be a valid integer, got: '$raw'")
         }
 
-        if (pageSize < 0) throw InvalidPageSizeException("pageSize must be >= 0, got: $pageSize")
+        val minimum = if (config.unlimitedPageSizePolicy == UnlimitedPageSizePolicy.ALLOW) 0 else 1
+
+        if (pageSize < minimum) {
+            throw InvalidPageSizeException("pageSize must be >= $minimum, got: $pageSize")
+        }
 
         return pageSize.coerceAtMost(config.maxPageSize)
     }

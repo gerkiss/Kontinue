@@ -38,11 +38,14 @@ class QueryExtTest {
         }
     }
 
-    // region page size = 0
+    // region page size bounds
 
     @Test
     fun `given page size 0, when paginated, then all rows returned and nextCursor is null`() {
-        val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
+        val config = paginationConfig {
+            defaultSortDirection = SortDirection.ASC
+            unlimitedPageSizePolicy = UnlimitedPageSizePolicy.ALLOW
+        }
         val pagination = Pagination(config)
         val rawRequest = RawPageRequest(pageSize = "0", cursor = null, sorts = listOf("id,asc"))
         val request = pagination.normalizeRequest(rawRequest)
@@ -55,7 +58,10 @@ class QueryExtTest {
 
     @Test
     fun `given page size 0 with cursor, when paginated, then remaining rows are returned and nextCursor is null`() {
-        val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
+        val config = paginationConfig {
+            defaultSortDirection = SortDirection.ASC
+            unlimitedPageSizePolicy = UnlimitedPageSizePolicy.ALLOW
+        }
         val pagination = Pagination(config)
         val rawRequest = RawPageRequest(pageSize = "2", cursor = null, sorts = listOf("id,asc"))
         val firstRequest = pagination.normalizeRequest(rawRequest)
@@ -71,6 +77,22 @@ class QueryExtTest {
         assertEquals(4, ids[1])
         assertEquals(5, ids[2])
         assertNull(secondPage.nextCursor)
+    }
+
+    @Test
+    fun `given the largest page size the configuration allows, when paginated, then all rows are returned`() {
+        val config = paginationConfig {
+            defaultSortDirection = SortDirection.ASC
+            maxPageSize = Int.MAX_VALUE - 1
+        }
+        val pagination = Pagination(config)
+        val rawRequest = RawPageRequest(pageSize = "${Int.MAX_VALUE - 1}", cursor = null, sorts = listOf("id,asc"))
+        val request = pagination.normalizeRequest(rawRequest)
+
+        val page = withDatabaseContext { Books.selectAll().paginated(pagination, request) }
+
+        assertEquals(5, page.items.size)
+        assertNull(page.nextCursor)
     }
 
     // endregion

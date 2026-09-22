@@ -1,12 +1,11 @@
 package io.github.gerkiss.kontinue.core
 
-import io.github.gerkiss.kontinue.core.helpers.*
+import io.github.gerkiss.kontinue.core.helpers.assertHasExactlySort
+import io.github.gerkiss.kontinue.core.helpers.assertHasSort
+import io.github.gerkiss.kontinue.core.helpers.assertSortAt
+import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.core.stubs.sortCursorSerializerStub
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
+import kotlin.test.*
 
 class PageRequestNormalizerTest {
 
@@ -33,13 +32,16 @@ class PageRequestNormalizerTest {
     // region Page size
 
     @Test
-    fun `given null page size and no default configured, when normalized, then page size is zero`() {
-        val config = paginationConfig { defaultPageSize = null }
+    fun `given null page size and no default configured, when normalized, then the maximum page size is used`() {
+        val config = paginationConfig {
+            defaultPageSize = null
+            maxPageSize = 40
+        }
         val normalizer = testNormalizer(config = config)
 
         val result = normalizer.normalize(rawRequest(pageSize = null))
 
-        assertEquals(0, result.pageSize)
+        assertEquals(40, result.pageSize)
     }
 
     @Test
@@ -85,6 +87,26 @@ class PageRequestNormalizerTest {
         assertFailsWith<InvalidPageSizeException> {
             normalizer.normalize(rawRequest(pageSize = "abc"))
         }
+    }
+
+    @Test
+    fun `given page size of zero and the error policy, when normalized, then throws`() {
+        val config = paginationConfig { unlimitedPageSizePolicy = UnlimitedPageSizePolicy.ERROR }
+        val normalizer = testNormalizer(config = config)
+
+        assertFailsWith<InvalidPageSizeException> {
+            normalizer.normalize(rawRequest(pageSize = "0"))
+        }
+    }
+
+    @Test
+    fun `given page size of zero and allow policy, when normalized, then page size is zero`() {
+        val config = paginationConfig { unlimitedPageSizePolicy = UnlimitedPageSizePolicy.ALLOW }
+        val normalizer = testNormalizer(config = config)
+
+        val result = normalizer.normalize(rawRequest(pageSize = "0"))
+
+        assertEquals(0, result.pageSize)
     }
 
     @Test
