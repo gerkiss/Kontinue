@@ -46,8 +46,8 @@ public object DefaultSortFieldScreener : SortFieldScreener {
 
                     UnsupportedSortFieldPolicy.IGNORE -> ignored += sort
                 }
-            } else if (field.reference.isNullable && !config.nullSortEnabled) {
-                throw InvalidSortException("Sorting by nullable field '${sort.field}' is disabled by configuration")
+            } else if (field.reference.isNullable && config.nullableSortFieldPolicy == NullableSortFieldPolicy.ERROR) {
+                throw InvalidSortException("Sorting by nullable field '${sort.field}' is not allowed by this configuration")
             } else {
                 supported += sort
             }

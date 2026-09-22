@@ -90,7 +90,7 @@ class PageRequestNormalizerTest {
     }
 
     @Test
-    fun `given page size of zero and the error policy, when normalized, then throws`() {
+    fun `given page size of zero and the ERROR policy, when normalized, then throws`() {
         val config = paginationConfig { unlimitedPageSizePolicy = UnlimitedPageSizePolicy.ERROR }
         val normalizer = testNormalizer(config = config)
 
@@ -100,7 +100,7 @@ class PageRequestNormalizerTest {
     }
 
     @Test
-    fun `given page size of zero and allow policy, when normalized, then page size is zero`() {
+    fun `given page size of zero and the ALLOW policy, when normalized, then page size is zero`() {
         val config = paginationConfig { unlimitedPageSizePolicy = UnlimitedPageSizePolicy.ALLOW }
         val normalizer = testNormalizer(config = config)
 
@@ -217,7 +217,7 @@ class PageRequestNormalizerTest {
     // region Duplicate sort policy
 
     @Test
-    fun `given duplicate sort fields and error policy, when normalized, then throws`() {
+    fun `given duplicate sort fields and the ERROR policy, when normalized, then throws`() {
         val config = paginationConfig { duplicateSortPolicy = DuplicateSortPolicy.ERROR }
         val normalizer = testNormalizer(config = config)
 
@@ -227,7 +227,7 @@ class PageRequestNormalizerTest {
     }
 
     @Test
-    fun `given duplicate sort fields and first wins policy, when normalized, then first occurrence is kept`() {
+    fun `given duplicate sort fields and the FIRST_WINS policy, when normalized, then first occurrence is kept`() {
         val config = paginationConfig { duplicateSortPolicy = DuplicateSortPolicy.FIRST_WINS }
         val normalizer = testNormalizer(config = config)
 
@@ -238,7 +238,7 @@ class PageRequestNormalizerTest {
     }
 
     @Test
-    fun `given duplicate sort fields and last wins policy, when normalized, then last occurrence is kept`() {
+    fun `given duplicate sort fields and the LAST_WINS policy, when normalized, then last occurrence is kept`() {
         val config = paginationConfig { duplicateSortPolicy = DuplicateSortPolicy.LAST_WINS }
         val normalizer = testNormalizer(config = config)
 

@@ -218,6 +218,24 @@ class QueryExtTest {
     // region nullable column sorting
 
     @Test
+    fun `given a nullable sort field and the ERROR policy, when paginated, then InvalidSortException names the field`() {
+        val config = paginationConfig {
+            defaultSortDirection = SortDirection.ASC
+            nullableSortFieldPolicy = NullableSortFieldPolicy.ERROR
+        }
+        val pagination = Pagination(config)
+        val request = pagination.normalizeRequest(
+            RawPageRequest(pageSize = "5", cursor = null, sorts = listOf("score,asc"))
+        )
+
+        val failure = assertFailsWith<InvalidSortException> {
+            withDatabaseContext { Books.selectAll().paginated(pagination, request) }
+        }
+
+        assertContains(failure.message.orEmpty(), "score")
+    }
+
+    @Test
     fun `given nullable score column with NULLS_LAST, when sorted by score asc, then non-null rows come first`() {
         val config = paginationConfig {
             defaultSortDirection = SortDirection.ASC
@@ -407,7 +425,7 @@ class QueryExtTest {
     }
 
     @Test
-    fun `given unknown sort field with IGNORE policy, when paginated, then field is in ignoredSorts`() {
+    fun `given unknown sort field and the IGNORE policy, when paginated, then field is in ignoredSorts`() {
         val config = paginationConfig {
             defaultSortDirection = SortDirection.ASC
             unsupportedSortFieldPolicy = UnsupportedSortFieldPolicy.IGNORE
@@ -423,7 +441,7 @@ class QueryExtTest {
     }
 
     @Test
-    fun `given unknown sort field with IGNORE policy, when paging with the returned cursor, then the next page continues`() {
+    fun `given unknown sort field and the IGNORE policy, when paging with the returned cursor, then the next page continues`() {
         val config = paginationConfig {
             defaultSortDirection = SortDirection.ASC
             unsupportedSortFieldPolicy = UnsupportedSortFieldPolicy.IGNORE
@@ -444,7 +462,7 @@ class QueryExtTest {
     }
 
     @Test
-    fun `given unknown sort field with ERROR policy, when paginated, then InvalidSortException names the field`() {
+    fun `given unknown sort field and the ERROR policy, when paginated, then InvalidSortException names the field`() {
         val config = paginationConfig {
             defaultSortDirection = SortDirection.ASC
             unsupportedSortFieldPolicy = UnsupportedSortFieldPolicy.ERROR
@@ -466,7 +484,7 @@ class QueryExtTest {
      * escape the policy if the two ran in the other order.
      */
     @Test
-    fun `given unknown sort field after the tie-breaker with ERROR policy, when paginated, then it is still rejected`() {
+    fun `given unknown sort field after the tie-breaker and the ERROR policy, when paginated, then it is still rejected`() {
         val config = paginationConfig {
             defaultSortDirection = SortDirection.ASC
             unsupportedSortFieldPolicy = UnsupportedSortFieldPolicy.ERROR

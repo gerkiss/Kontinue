@@ -24,7 +24,7 @@ internal class DefaultOrderByBuilder(
         for (sortField in plan.fields) {
             val reference = sortField.field.reference.exposedColumnReference()
 
-            if (config.nullSortEnabled && reference.isNullable) {
+            if (reference.isNullable) {
                 val nullFlagSpec = nullFlagSpecBuilder.build(
                     column = reference.column,
                     sortOrder = config.nullSortOrder,

@@ -8,6 +8,10 @@ package io.github.gerkiss.kontinue.core
  * @param maxPageSize The largest page a client may ask for. It stays below [Int.MAX_VALUE]
  * because a page is fetched with room for one row beyond it, which is what reveals whether a
  * next page exists.
+ * @param nullableSortFieldPolicy Whether a client may sort by a field that is nullable. Rejecting
+ * one is a request failure, not a declaration failure: registering a nullable field stays legal,
+ * and only a request that asks to order by it is turned away. When they are allowed,
+ * [nullSortOrder] decides where their null rows land.
  * @param unlimitedPageSizePolicy What a requested page size of 0 means, which is a request for
  * every row at once. Rejected by default, so the page cap cannot be lifted from outside; an
  * application that wants the whole result builds its own [PageRequest] instead.
@@ -19,7 +23,7 @@ public data class PaginationConfig(
     val defaultPageSize: Int? = null,
     val maxPageSize: Int = 100,
     val defaultSortDirection: SortDirection = SortDirection.ASC,
-    val nullSortEnabled: Boolean = true,
+    val nullableSortFieldPolicy: NullableSortFieldPolicy = NullableSortFieldPolicy.ALLOW,
     val nullSortOrder: NullSortOrder = NullSortOrder.NULLS_LAST,
     val duplicateSortPolicy: DuplicateSortPolicy = DuplicateSortPolicy.ERROR,
     val unsupportedSortFieldPolicy: UnsupportedSortFieldPolicy = UnsupportedSortFieldPolicy.IGNORE,
@@ -60,4 +64,9 @@ public enum class UnlimitedPageSizePolicy {
 public enum class UnsupportedSortFieldPolicy {
     ERROR,
     IGNORE
+}
+
+public enum class NullableSortFieldPolicy {
+    ERROR,
+    ALLOW
 }

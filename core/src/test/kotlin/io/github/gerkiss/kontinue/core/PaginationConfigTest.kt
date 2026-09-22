@@ -4,7 +4,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class PaginationConfigTest {
 
@@ -22,7 +21,7 @@ class PaginationConfigTest {
         assertNull(config.defaultPageSize)
         assertEquals(100, config.maxPageSize)
         assertEquals(SortDirection.ASC, config.defaultSortDirection)
-        assertTrue(config.nullSortEnabled)
+        assertEquals(NullableSortFieldPolicy.ALLOW, config.nullableSortFieldPolicy)
         assertEquals(NullSortOrder.NULLS_LAST, config.nullSortOrder)
         assertEquals(DuplicateSortPolicy.ERROR, config.duplicateSortPolicy)
         assertEquals(UnsupportedSortFieldPolicy.IGNORE, config.unsupportedSortFieldPolicy)

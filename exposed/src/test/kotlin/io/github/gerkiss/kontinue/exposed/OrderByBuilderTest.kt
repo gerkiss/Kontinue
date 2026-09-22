@@ -56,23 +56,7 @@ class OrderByBuilderTest {
     }
 
     @Test
-    fun `given nullable bound field and nullSortEnabled false, when built, then no null flag entry is added`() {
-        val sort = SortSpec("score", SortDirection.ASC)
-        val bound = BoundSortField(sort = sort, field = sortField(TestTable.score))
-        val config = paginationConfig { nullSortEnabled = false }
-        val builder = DefaultOrderByBuilder(
-            nullFlagSpecBuilderStub {
-                onBuild = { _, _, _ -> error("NullFlagSpecBuilder.build should not be called when null sorting is off") }
-            }
-        )
-
-        val result = builder.build(config, boundPlan(bound))
-
-        result.assertHasExactlyOrderBy(OrderByEntry(TestTable.score, SortOrder.ASC))
-    }
-
-    @Test
-    fun `given non-nullable and nullable bound fields with nullSortEnabled true, when built, then nullable field gets a null flag entry before its column entry`() {
+    fun `given non-nullable and nullable bound fields, when built, then nullable field gets a null flag entry before its column entry`() {
         val nullFlagExpression = intLiteral(99)
         val builder = DefaultOrderByBuilder(
             nullFlagSpecBuilderStub {
@@ -87,7 +71,7 @@ class OrderByBuilderTest {
         )
         val boundName = BoundSortField(SortSpec("name", SortDirection.DESC), sortField(TestTable.name))
         val boundScore = BoundSortField(SortSpec("score", SortDirection.ASC), sortField(TestTable.score))
-        val config = paginationConfig { nullSortEnabled = true }
+        val config = paginationConfig()
 
         val result = builder.build(config, boundPlan(boundName, boundScore))
 
@@ -115,10 +99,7 @@ class OrderByBuilderTest {
             }
         )
         val bound = BoundSortField(SortSpec("score", SortDirection.ASC, "3.14"), sortField(TestTable.score))
-        val config = paginationConfig {
-            nullSortEnabled = true
-            nullSortOrder = NullSortOrder.NULLS_FIRST
-        }
+        val config = paginationConfig { nullSortOrder = NullSortOrder.NULLS_FIRST }
 
         builder.build(config, boundPlan(bound))
 

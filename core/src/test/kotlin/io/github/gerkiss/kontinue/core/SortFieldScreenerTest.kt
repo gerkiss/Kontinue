@@ -49,7 +49,7 @@ class SortFieldScreenerTest {
     // region unregistered fields
 
     @Test
-    fun `given an unregistered field and the ignore policy, when screened, then it is ignored and the rest is supported`() {
+    fun `given an unregistered field and the IGNORE policy, when screened, then it is ignored and the rest is supported`() {
         val config = paginationConfig { unsupportedSortFieldPolicy = UnsupportedSortFieldPolicy.IGNORE }
 
         val result = screen(config, sort("unknown"), sort("name"))
@@ -59,7 +59,7 @@ class SortFieldScreenerTest {
     }
 
     @Test
-    fun `given an unregistered field and the error policy, when screened, then InvalidSortException names it`() {
+    fun `given an unregistered field and the ERROR policy, when screened, then InvalidSortException names it`() {
         val config = paginationConfig { unsupportedSortFieldPolicy = UnsupportedSortFieldPolicy.ERROR }
 
         val failure = assertFailsWith<InvalidSortException> {
@@ -74,7 +74,7 @@ class SortFieldScreenerTest {
      * requested sorts cannot change whether the policy sees it.
      */
     @Test
-    fun `given an unregistered field after a registered one and the error policy, when screened, then it still throws`() {
+    fun `given an unregistered field after a registered one and the ERROR policy, when screened, then it still throws`() {
         val config = paginationConfig { unsupportedSortFieldPolicy = UnsupportedSortFieldPolicy.ERROR }
 
         assertFailsWith<InvalidSortException> {
@@ -87,8 +87,8 @@ class SortFieldScreenerTest {
     // region nullable fields
 
     @Test
-    fun `given a nullable field and null sorting disabled, when screened, then InvalidSortException is thrown`() {
-        val config = paginationConfig { nullSortEnabled = false }
+    fun `given a nullable field and the ERROR policy, when screened, then InvalidSortException is thrown`() {
+        val config = paginationConfig { nullableSortFieldPolicy = NullableSortFieldPolicy.ERROR }
 
         assertFailsWith<InvalidSortException> {
             screen(config, sort("score"))
@@ -96,8 +96,8 @@ class SortFieldScreenerTest {
     }
 
     @Test
-    fun `given a nullable field and null sorting enabled, when screened, then it is supported`() {
-        val config = paginationConfig { nullSortEnabled = true }
+    fun `given a nullable field and the ALLOW policy, when screened, then it is supported`() {
+        val config = paginationConfig { nullableSortFieldPolicy = NullableSortFieldPolicy.ALLOW }
 
         val result = screen(config, sort("score"))
 

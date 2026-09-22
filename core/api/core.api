@@ -86,6 +86,14 @@ public final class io/github/gerkiss/kontinue/core/NullSortOrder : java/lang/Enu
 	public static fun values ()[Lio/github/gerkiss/kontinue/core/NullSortOrder;
 }
 
+public final class io/github/gerkiss/kontinue/core/NullableSortFieldPolicy : java/lang/Enum {
+	public static final field ALLOW Lio/github/gerkiss/kontinue/core/NullableSortFieldPolicy;
+	public static final field ERROR Lio/github/gerkiss/kontinue/core/NullableSortFieldPolicy;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lio/github/gerkiss/kontinue/core/NullableSortFieldPolicy;
+	public static fun values ()[Lio/github/gerkiss/kontinue/core/NullableSortFieldPolicy;
+}
+
 public final class io/github/gerkiss/kontinue/core/Page {
 	public fun <init> (Ljava/util/List;Ljava/lang/String;Lio/github/gerkiss/kontinue/core/PageMetadata;)V
 	public final fun component1 ()Ljava/util/List;
@@ -152,27 +160,27 @@ public final class io/github/gerkiss/kontinue/core/Pagination {
 
 public final class io/github/gerkiss/kontinue/core/PaginationConfig {
 	public fun <init> ()V
-	public fun <init> (Ljava/lang/Integer;ILio/github/gerkiss/kontinue/core/SortDirection;ZLio/github/gerkiss/kontinue/core/NullSortOrder;Lio/github/gerkiss/kontinue/core/DuplicateSortPolicy;Lio/github/gerkiss/kontinue/core/UnsupportedSortFieldPolicy;Lio/github/gerkiss/kontinue/core/UnlimitedPageSizePolicy;I)V
-	public synthetic fun <init> (Ljava/lang/Integer;ILio/github/gerkiss/kontinue/core/SortDirection;ZLio/github/gerkiss/kontinue/core/NullSortOrder;Lio/github/gerkiss/kontinue/core/DuplicateSortPolicy;Lio/github/gerkiss/kontinue/core/UnsupportedSortFieldPolicy;Lio/github/gerkiss/kontinue/core/UnlimitedPageSizePolicy;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/Integer;ILio/github/gerkiss/kontinue/core/SortDirection;Lio/github/gerkiss/kontinue/core/NullableSortFieldPolicy;Lio/github/gerkiss/kontinue/core/NullSortOrder;Lio/github/gerkiss/kontinue/core/DuplicateSortPolicy;Lio/github/gerkiss/kontinue/core/UnsupportedSortFieldPolicy;Lio/github/gerkiss/kontinue/core/UnlimitedPageSizePolicy;I)V
+	public synthetic fun <init> (Ljava/lang/Integer;ILio/github/gerkiss/kontinue/core/SortDirection;Lio/github/gerkiss/kontinue/core/NullableSortFieldPolicy;Lio/github/gerkiss/kontinue/core/NullSortOrder;Lio/github/gerkiss/kontinue/core/DuplicateSortPolicy;Lio/github/gerkiss/kontinue/core/UnsupportedSortFieldPolicy;Lio/github/gerkiss/kontinue/core/UnlimitedPageSizePolicy;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/Integer;
 	public final fun component2 ()I
 	public final fun component3 ()Lio/github/gerkiss/kontinue/core/SortDirection;
-	public final fun component4 ()Z
+	public final fun component4 ()Lio/github/gerkiss/kontinue/core/NullableSortFieldPolicy;
 	public final fun component5 ()Lio/github/gerkiss/kontinue/core/NullSortOrder;
 	public final fun component6 ()Lio/github/gerkiss/kontinue/core/DuplicateSortPolicy;
 	public final fun component7 ()Lio/github/gerkiss/kontinue/core/UnsupportedSortFieldPolicy;
 	public final fun component8 ()Lio/github/gerkiss/kontinue/core/UnlimitedPageSizePolicy;
 	public final fun component9 ()I
-	public final fun copy (Ljava/lang/Integer;ILio/github/gerkiss/kontinue/core/SortDirection;ZLio/github/gerkiss/kontinue/core/NullSortOrder;Lio/github/gerkiss/kontinue/core/DuplicateSortPolicy;Lio/github/gerkiss/kontinue/core/UnsupportedSortFieldPolicy;Lio/github/gerkiss/kontinue/core/UnlimitedPageSizePolicy;I)Lio/github/gerkiss/kontinue/core/PaginationConfig;
-	public static synthetic fun copy$default (Lio/github/gerkiss/kontinue/core/PaginationConfig;Ljava/lang/Integer;ILio/github/gerkiss/kontinue/core/SortDirection;ZLio/github/gerkiss/kontinue/core/NullSortOrder;Lio/github/gerkiss/kontinue/core/DuplicateSortPolicy;Lio/github/gerkiss/kontinue/core/UnsupportedSortFieldPolicy;Lio/github/gerkiss/kontinue/core/UnlimitedPageSizePolicy;IILjava/lang/Object;)Lio/github/gerkiss/kontinue/core/PaginationConfig;
+	public final fun copy (Ljava/lang/Integer;ILio/github/gerkiss/kontinue/core/SortDirection;Lio/github/gerkiss/kontinue/core/NullableSortFieldPolicy;Lio/github/gerkiss/kontinue/core/NullSortOrder;Lio/github/gerkiss/kontinue/core/DuplicateSortPolicy;Lio/github/gerkiss/kontinue/core/UnsupportedSortFieldPolicy;Lio/github/gerkiss/kontinue/core/UnlimitedPageSizePolicy;I)Lio/github/gerkiss/kontinue/core/PaginationConfig;
+	public static synthetic fun copy$default (Lio/github/gerkiss/kontinue/core/PaginationConfig;Ljava/lang/Integer;ILio/github/gerkiss/kontinue/core/SortDirection;Lio/github/gerkiss/kontinue/core/NullableSortFieldPolicy;Lio/github/gerkiss/kontinue/core/NullSortOrder;Lio/github/gerkiss/kontinue/core/DuplicateSortPolicy;Lio/github/gerkiss/kontinue/core/UnsupportedSortFieldPolicy;Lio/github/gerkiss/kontinue/core/UnlimitedPageSizePolicy;IILjava/lang/Object;)Lio/github/gerkiss/kontinue/core/PaginationConfig;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCursorVersion ()I
 	public final fun getDefaultPageSize ()Ljava/lang/Integer;
 	public final fun getDefaultSortDirection ()Lio/github/gerkiss/kontinue/core/SortDirection;
 	public final fun getDuplicateSortPolicy ()Lio/github/gerkiss/kontinue/core/DuplicateSortPolicy;
 	public final fun getMaxPageSize ()I
-	public final fun getNullSortEnabled ()Z
 	public final fun getNullSortOrder ()Lio/github/gerkiss/kontinue/core/NullSortOrder;
+	public final fun getNullableSortFieldPolicy ()Lio/github/gerkiss/kontinue/core/NullableSortFieldPolicy;
 	public final fun getUnlimitedPageSizePolicy ()Lio/github/gerkiss/kontinue/core/UnlimitedPageSizePolicy;
 	public final fun getUnsupportedSortFieldPolicy ()Lio/github/gerkiss/kontinue/core/UnsupportedSortFieldPolicy;
 	public fun hashCode ()I

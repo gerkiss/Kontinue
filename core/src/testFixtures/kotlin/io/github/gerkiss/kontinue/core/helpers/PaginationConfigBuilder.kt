@@ -8,7 +8,7 @@ class PaginationConfigBuilder {
     var defaultPageSize: Int? = defaults.defaultPageSize
     var maxPageSize: Int = defaults.maxPageSize
     var defaultSortDirection: SortDirection = defaults.defaultSortDirection
-    var nullSortEnabled: Boolean = defaults.nullSortEnabled
+    var nullableSortFieldPolicy: NullableSortFieldPolicy = defaults.nullableSortFieldPolicy
     var nullSortOrder: NullSortOrder = defaults.nullSortOrder
     var duplicateSortPolicy: DuplicateSortPolicy = defaults.duplicateSortPolicy
     var unsupportedSortFieldPolicy: UnsupportedSortFieldPolicy = defaults.unsupportedSortFieldPolicy
@@ -19,7 +19,7 @@ class PaginationConfigBuilder {
         defaultPageSize = defaultPageSize,
         maxPageSize = maxPageSize,
         defaultSortDirection = defaultSortDirection,
-        nullSortEnabled = nullSortEnabled,
+        nullableSortFieldPolicy = nullableSortFieldPolicy,
         nullSortOrder = nullSortOrder,
         duplicateSortPolicy = duplicateSortPolicy,
         unsupportedSortFieldPolicy = unsupportedSortFieldPolicy,

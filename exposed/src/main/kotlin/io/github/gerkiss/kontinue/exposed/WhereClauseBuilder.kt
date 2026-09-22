@@ -29,7 +29,7 @@ internal class DefaultWhereClauseBuilder(
         for (sortField in plan.fields) {
             val pivotValue = sortField.pivotValue
 
-            if (config.nullSortEnabled && sortField.field.reference.isNullable) {
+            if (sortField.field.reference.isNullable) {
                 val reference = sortField.field.reference.exposedColumnReference()
                 val nullFlagSpec = nullFlagSpecBuilder.build(
                     column = reference.column,
