@@ -17,9 +17,9 @@ class SortPlanBuilderTest {
     private fun build(
         config: PaginationConfig = paginationConfig(),
         tieBreaker: List<TieBreakerField> = listOf(TieBreakerField("id")),
-        requestedSorts: List<SortSpec> = emptyList(),
+        sorts: List<SortSpec> = emptyList(),
         cursor: SortCursor? = null
-    ) = builder.build(config, tieBreaker, requestedSorts, cursor)
+    ) = builder.build(config, tieBreaker, sorts, cursor)
 
     // region Tie-breaker application
 
@@ -27,55 +27,55 @@ class SortPlanBuilderTest {
     fun `given no sorts, when plan is built, then only tie-breaker is present`() {
         val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
 
-        val result = build(config = config, requestedSorts = emptyList())
+        val result = build(config = config, sorts = emptyList())
 
-        result.assertHasExactlyNormalized(sort("id", SortDirection.ASC))
+        result.assertHasExactlyApplied(sort("id", SortDirection.ASC))
     }
 
     @Test
     fun `given sorts without tie-breaker, when plan is built, then tie-breaker is appended at the end`() {
         val config = paginationConfig { defaultSortDirection = SortDirection.DESC }
 
-        val result = build(config = config, requestedSorts = listOf(sort("name", SortDirection.ASC)))
+        val result = build(config = config, sorts = listOf(sort("name", SortDirection.ASC)))
 
-        result.assertNormalizedCount(2)
-        result.assertNormalizedAt(0, sort("name", SortDirection.ASC))
-        result.assertNormalizedAt(1, sort("id", SortDirection.DESC))
+        result.assertAppliedCount(2)
+        result.assertAppliedAt(0, sort("name", SortDirection.ASC))
+        result.assertAppliedAt(1, sort("id", SortDirection.DESC))
     }
 
     @Test
     fun `given tie-breaker as last sort, when plan is built, then sorts are unchanged`() {
         val result = build(
-            requestedSorts = listOf(sort("name", SortDirection.ASC), sort("id", SortDirection.ASC))
+            sorts = listOf(sort("name", SortDirection.ASC), sort("id", SortDirection.ASC))
         )
 
-        result.assertNormalizedCount(2)
-        result.assertNormalizedAt(0, sort("name", SortDirection.ASC))
-        result.assertNormalizedAt(1, sort("id", SortDirection.ASC))
+        result.assertAppliedCount(2)
+        result.assertAppliedAt(0, sort("name", SortDirection.ASC))
+        result.assertAppliedAt(1, sort("id", SortDirection.ASC))
     }
 
     @Test
     fun `given tie-breaker in the middle of sorts, when plan is built, then sorts are truncated after tie-breaker`() {
         val result = build(
-            requestedSorts = listOf(
+            sorts = listOf(
                 sort("name", SortDirection.ASC),
                 sort("id", SortDirection.ASC),
                 sort("title", SortDirection.ASC)
             )
         )
 
-        result.assertNormalizedCount(2)
-        result.assertNormalizedAt(0, sort("name", SortDirection.ASC))
-        result.assertNormalizedAt(1, sort("id", SortDirection.ASC))
+        result.assertAppliedCount(2)
+        result.assertAppliedAt(0, sort("name", SortDirection.ASC))
+        result.assertAppliedAt(1, sort("id", SortDirection.ASC))
     }
 
     @Test
     fun `given tie-breaker as only sort, when plan is built, then only tie-breaker is present`() {
         val config = paginationConfig { defaultSortDirection = SortDirection.DESC }
 
-        val result = build(config = config, requestedSorts = listOf(sort("id", SortDirection.ASC)))
+        val result = build(config = config, sorts = listOf(sort("id", SortDirection.ASC)))
 
-        result.assertHasExactlyNormalized(sort("id", SortDirection.ASC))
+        result.assertHasExactlyApplied(sort("id", SortDirection.ASC))
     }
 
     @Test
@@ -85,10 +85,10 @@ class SortPlanBuilderTest {
         val result = build(
             config = config,
             tieBreaker = listOf(TieBreakerField("id", SortDirection.DESC)),
-            requestedSorts = listOf(sort("name", SortDirection.ASC))
+            sorts = listOf(sort("name", SortDirection.ASC))
         )
 
-        result.assertNormalizedAt(1, sort("id", SortDirection.DESC))
+        result.assertAppliedAt(1, sort("id", SortDirection.DESC))
     }
 
     // endregion
@@ -99,42 +99,42 @@ class SortPlanBuilderTest {
     fun `given composite tie-breaker and no sorts, when plan is built, then all components are present in order`() {
         val result = build(
             tieBreaker = listOf(TieBreakerField("org_id"), TieBreakerField("user_id")),
-            requestedSorts = emptyList()
+            sorts = emptyList()
         )
 
-        result.assertNormalizedCount(2)
-        result.assertNormalizedAt(0, sort("org_id"))
-        result.assertNormalizedAt(1, sort("user_id"))
+        result.assertAppliedCount(2)
+        result.assertAppliedAt(0, sort("org_id"))
+        result.assertAppliedAt(1, sort("user_id"))
     }
 
     @Test
     fun `given composite tie-breaker partially requested, when plan is built, then only missing components are appended`() {
         val result = build(
             tieBreaker = listOf(TieBreakerField("org_id"), TieBreakerField("user_id")),
-            requestedSorts = listOf(sort("org_id", SortDirection.DESC), sort("name", SortDirection.ASC))
+            sorts = listOf(sort("org_id", SortDirection.DESC), sort("name", SortDirection.ASC))
         )
 
-        result.assertNormalizedCount(3)
-        result.assertNormalizedAt(0, sort("org_id", SortDirection.DESC))
-        result.assertNormalizedAt(1, sort("name", SortDirection.ASC))
-        result.assertNormalizedAt(2, sort("user_id", SortDirection.ASC))
+        result.assertAppliedCount(3)
+        result.assertAppliedAt(0, sort("org_id", SortDirection.DESC))
+        result.assertAppliedAt(1, sort("name", SortDirection.ASC))
+        result.assertAppliedAt(2, sort("user_id", SortDirection.ASC))
     }
 
     @Test
     fun `given composite tie-breaker fully requested with trailing sorts, when plan is built, then trailing sorts are truncated`() {
         val result = build(
             tieBreaker = listOf(TieBreakerField("org_id"), TieBreakerField("user_id")),
-            requestedSorts = listOf(sort("org_id"), sort("user_id"), sort("name"))
+            sorts = listOf(sort("org_id"), sort("user_id"), sort("name"))
         )
 
-        result.assertHasExactlyNormalized(sort("org_id"), sort("user_id"))
+        result.assertHasExactlyApplied(sort("org_id"), sort("user_id"))
     }
 
     @Test
     fun `given empty tie-breaker, when plan is built, then sorts are left untouched`() {
-        val result = build(tieBreaker = emptyList(), requestedSorts = listOf(sort("name")))
+        val result = build(tieBreaker = emptyList(), sorts = listOf(sort("name")))
 
-        result.assertHasExactlyNormalized(sort("name"))
+        result.assertHasExactlyApplied(sort("name"))
     }
 
     // endregion
@@ -145,7 +145,7 @@ class SortPlanBuilderTest {
     fun `given tie-breaker not in requested sorts, when plan is built, then tie-breaker appears in added sorts`() {
         val config = paginationConfig { defaultSortDirection = SortDirection.DESC }
 
-        val result = build(config = config, requestedSorts = listOf(sort("name", SortDirection.ASC)))
+        val result = build(config = config, sorts = listOf(sort("name", SortDirection.ASC)))
 
         result.assertHasExactlyAdded(sort("id", SortDirection.DESC))
         result.assertRemovedIsEmpty()
@@ -154,7 +154,7 @@ class SortPlanBuilderTest {
     @Test
     fun `given tie-breaker in middle and trailing sorts exist, when plan is built, then trailing sorts appear in removed sorts`() {
         val result = build(
-            requestedSorts = listOf(
+            sorts = listOf(
                 sort("name", SortDirection.ASC),
                 sort("id", SortDirection.ASC),
                 sort("title", SortDirection.ASC)
@@ -168,7 +168,7 @@ class SortPlanBuilderTest {
     @Test
     fun `given sorts unchanged by the tie-breaker, when plan is built, then no sorts are added or removed`() {
         val result = build(
-            requestedSorts = listOf(sort("name", SortDirection.ASC), sort("id", SortDirection.ASC))
+            sorts = listOf(sort("name", SortDirection.ASC), sort("id", SortDirection.ASC))
         )
 
         result.assertAddedIsEmpty()
@@ -181,9 +181,9 @@ class SortPlanBuilderTest {
 
     @Test
     fun `given null cursor, when plan is built, then no pivot values are applied`() {
-        val result = build(requestedSorts = listOf(sort("name", SortDirection.ASC)), cursor = null)
+        val result = build(sorts = listOf(sort("name", SortDirection.ASC)), cursor = null)
 
-        result.assertHasNormalized(
+        result.assertHasApplied(
             sort("name", SortDirection.ASC, pivotValue = null),
             sort("id", SortDirection.ASC, pivotValue = null)
         )
@@ -198,9 +198,9 @@ class SortPlanBuilderTest {
             )
         )
 
-        val result = build(requestedSorts = listOf(sort("name", SortDirection.ASC)), cursor = cursor)
+        val result = build(sorts = listOf(sort("name", SortDirection.ASC)), cursor = cursor)
 
-        result.assertHasNormalized(
+        result.assertHasApplied(
             sort("name", SortDirection.ASC, pivotValue = "Alice"),
             sort("id", SortDirection.ASC, pivotValue = "42")
         )
@@ -215,9 +215,9 @@ class SortPlanBuilderTest {
             )
         )
 
-        val result = build(requestedSorts = listOf(sort("name", SortDirection.ASC)), cursor = cursor)
+        val result = build(sorts = listOf(sort("name", SortDirection.ASC)), cursor = cursor)
 
-        result.assertHasNormalized(
+        result.assertHasApplied(
             sort("name", SortDirection.ASC, pivotValue = null),
             sort("id", SortDirection.ASC, pivotValue = null)
         )
@@ -228,7 +228,7 @@ class SortPlanBuilderTest {
         val cursor = SortCursor(anchors = listOf(anchor("id", SortDirection.ASC, value = "42")))
 
         assertFailsWith<InvalidCursorException> {
-            build(requestedSorts = listOf(sort("name", SortDirection.ASC)), cursor = cursor)
+            build(sorts = listOf(sort("name", SortDirection.ASC)), cursor = cursor)
         }
     }
 
@@ -242,7 +242,7 @@ class SortPlanBuilderTest {
         )
 
         assertFailsWith<InvalidCursorException> {
-            build(requestedSorts = emptyList(), cursor = cursor)
+            build(sorts = emptyList(), cursor = cursor)
         }
     }
 
@@ -256,7 +256,7 @@ class SortPlanBuilderTest {
         )
 
         assertFailsWith<InvalidCursorException> {
-            build(requestedSorts = listOf(sort("name", SortDirection.ASC)), cursor = cursor)
+            build(sorts = listOf(sort("name", SortDirection.ASC)), cursor = cursor)
         }
     }
 
@@ -270,7 +270,7 @@ class SortPlanBuilderTest {
         )
 
         assertFailsWith<InvalidCursorException> {
-            build(requestedSorts = listOf(sort("name", SortDirection.ASC)), cursor = cursor)
+            build(sorts = listOf(sort("name", SortDirection.ASC)), cursor = cursor)
         }
     }
 

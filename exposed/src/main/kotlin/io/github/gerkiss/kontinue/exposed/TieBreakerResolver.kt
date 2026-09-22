@@ -39,7 +39,7 @@ internal fun Query.resolveTieBreaker(
     tieBreaker.forEach { component ->
         val field = registries.firstNotNullOfOrNull { it.lookupField(component.name) }
             ?: throw InvalidSortException(
-                "Tie-breaker field '${component.name}' is not registered by any of this query's tables"
+                "Tie-breaker field '${component.name}' is not registered by any of this query's tables."
             )
 
         requireNotNullable(field)

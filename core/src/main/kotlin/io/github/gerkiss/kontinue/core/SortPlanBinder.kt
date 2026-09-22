@@ -3,49 +3,33 @@ package io.github.gerkiss.kontinue.core
 /**
  * Binds a [SortPlan]'s sorts to the fields the query's registries expose.
  *
- * A framework integration calls this after building the plan and before translating the result
- * into its own ORDER BY and WHERE clauses.
+ * Every name is expected to resolve: the client's sorts have already been screened by
+ * [SortFieldScreener], and a tie-breaker component is registered by construction. A name that does
+ * not resolve is therefore a mistake in the caller's pipeline rather than in the request, and is
+ * reported as such rather than dropped.
  */
 public interface SortPlanBinder {
     public fun bind(
-        config: PaginationConfig,
         registries: List<SortFieldRegistry>,
-        normalizedSorts: List<SortSpec>
+        sorts: List<SortSpec>
     ): BoundSortPlan
 }
 
 public object DefaultSortPlanBinder : SortPlanBinder {
 
     override fun bind(
-        config: PaginationConfig,
         registries: List<SortFieldRegistry>,
-        normalizedSorts: List<SortSpec>
+        sorts: List<SortSpec>
     ): BoundSortPlan {
-        val fields = mutableListOf<BoundSortField<*>>()
-        val ignoredSorts = mutableListOf<SortSpec>()
+        val fields = sorts.map { sort ->
+            val field = registries.firstNotNullOfOrNull { it.lookupField(sort.field) }
+                ?: throw InvalidSortException(
+                    "Sort field '${sort.field}' is not registered by any of this query's tables."
+                )
 
-        for (sortSpec in normalizedSorts) {
-            val sortField = registries.firstNotNullOfOrNull { it.lookupField(sortSpec.field) }
-
-            if (sortField == null) {
-                when (config.unsupportedSortFieldPolicy) {
-                    UnsupportedSortFieldPolicy.ERROR ->
-                        throw InvalidSortException("Unsupported sort field: '${sortSpec.field}'")
-
-                    UnsupportedSortFieldPolicy.IGNORE ->
-                        ignoredSorts += sortSpec
-                }
-            } else if (sortField.reference.isNullable && !config.nullSortEnabled) {
-                throw InvalidSortException("Sorting by nullable field '${sortSpec.field}' is disabled by configuration")
-            } else {
-                fields += BoundSortField(sort = sortSpec, field = sortField)
-            }
+            BoundSortField(sort = sort, field = field)
         }
 
-        return BoundSortPlan(
-            normalizedSorts = normalizedSorts,
-            fields = fields,
-            ignoredSorts = ignoredSorts
-        )
+        return BoundSortPlan(fields = fields)
     }
 }

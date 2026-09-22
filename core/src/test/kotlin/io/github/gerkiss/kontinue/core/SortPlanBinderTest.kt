@@ -1,7 +1,6 @@
 package io.github.gerkiss.kontinue.core
 
 import io.github.gerkiss.kontinue.core.helpers.*
-import io.github.gerkiss.kontinue.core.stubs.SortFieldReferenceStub
 import io.github.gerkiss.kontinue.core.stubs.sortFieldStub
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
@@ -13,73 +12,11 @@ class SortPlanBinderTest {
     // region empty
 
     @Test
-    fun `given empty normalizedSorts, when bound, then all lists are empty`() {
+    fun `given no sorts, when bound, then the plan holds no fields`() {
         val registry = SortFieldRegistry(sortFieldStub<Int>(name = "id", table = "test_table"))
 
-        val result = binder.bind(paginationConfig(), listOf(registry), emptyList())
+        val result = binder.bind(listOf(registry), emptyList())
 
-        result.assertNormalizedIsEmpty()
-        result.assertAppliedIsEmpty()
-        result.assertIgnoredIsEmpty()
-        result.assertBoundIsEmpty()
-    }
-
-    // endregion
-
-    // region unsupported field policy
-
-    @Test
-    fun `given unknown sort field and IGNORE policy, when bound, then fields and appliedSorts are empty, ignoredSorts contains field`() {
-        val config = paginationConfig { unsupportedSortFieldPolicy = UnsupportedSortFieldPolicy.IGNORE }
-        val registry = SortFieldRegistry(sortFieldStub<Int>(name = "id", table = "test_table"))
-        val sort = SortSpec("unknown", SortDirection.ASC)
-
-        val result = binder.bind(config, listOf(registry), listOf(sort))
-
-        result.assertHasExactlyNormalized(sort)
-        result.assertAppliedIsEmpty()
-        result.assertHasExactlyIgnored(sort)
-        result.assertBoundIsEmpty()
-    }
-
-    @Test
-    fun `given unknown sort field and ERROR policy, when bound, then InvalidSortException is thrown`() {
-        val config = paginationConfig { unsupportedSortFieldPolicy = UnsupportedSortFieldPolicy.ERROR }
-        val registry = SortFieldRegistry(sortFieldStub<Int>(name = "id", table = "test_table"))
-        val sort = SortSpec("unknown", SortDirection.ASC)
-
-        assertFailsWith<InvalidSortException> {
-            binder.bind(config, listOf(registry), listOf(sort))
-        }
-    }
-
-    @Test
-    fun `given mixed known and unknown sort fields with IGNORE policy, when bound, then appliedSorts and ignoredSorts are correct`() {
-        val config = paginationConfig { unsupportedSortFieldPolicy = UnsupportedSortFieldPolicy.IGNORE }
-        val registry = SortFieldRegistry(
-            sortFieldStub<Int>(name = "id", table = "test_table"),
-            sortFieldStub<String>(name = "name", table = "test_table")
-        )
-        val knownSort = SortSpec("id", SortDirection.ASC)
-        val unknownSort = SortSpec("unknown", SortDirection.DESC)
-
-        val result = binder.bind(config, listOf(registry), listOf(knownSort, unknownSort))
-
-        result.assertHasExactlyNormalized(knownSort, unknownSort)
-        result.assertHasExactlyApplied(knownSort)
-        result.assertHasExactlyIgnored(unknownSort)
-        result.assertHasExactlyBound(knownSort to registry.fields[0])
-    }
-
-    @Test
-    fun `given the same unknown field twice with IGNORE policy, when bound, then both occurrences are reported as ignored`() {
-        val config = paginationConfig { unsupportedSortFieldPolicy = UnsupportedSortFieldPolicy.IGNORE }
-        val registry = SortFieldRegistry(sortFieldStub<Int>(name = "id", table = "test_table"))
-        val sort = SortSpec("unknown", SortDirection.ASC)
-
-        val result = binder.bind(config, listOf(registry), listOf(sort, sort))
-
-        result.assertIgnoredCount(2)
         result.assertBoundIsEmpty()
     }
 
@@ -88,46 +25,40 @@ class SortPlanBinderTest {
     // region registry lookup
 
     @Test
-    fun `given known sort field in second registry, when bound, then field is bound`() {
+    fun `given a sort naming a field of the second registry, when bound, then that field is used`() {
         val registry1 = SortFieldRegistry(sortFieldStub<Int>(name = "id", table = "test_table"))
         val registry2 = SortFieldRegistry(sortFieldStub<String>(name = "name", table = "test_table"))
         val sort = SortSpec("name", SortDirection.ASC)
 
-        val result = binder.bind(paginationConfig(), listOf(registry1, registry2), listOf(sort))
+        val result = binder.bind(listOf(registry1, registry2), listOf(sort))
 
-        result.assertHasExactlyApplied(sort)
-        result.assertIgnoredIsEmpty()
         result.assertHasExactlyBound(sort to registry2.fields[0])
     }
 
     @Test
-    fun `given two registries with same field name and simple name sort, when bound, then first registry field is used`() {
+    fun `given two registries with the same field name and a simple name sort, when bound, then the first registry wins`() {
         val registry1 = SortFieldRegistry(sortFieldStub<Int>(name = "id", table = "test_table"))
         val registry2 = SortFieldRegistry(sortFieldStub<Int>(name = "id", table = "another_test_table"))
         val sort = SortSpec("id", SortDirection.ASC)
 
-        val result = binder.bind(paginationConfig(), listOf(registry1, registry2), listOf(sort))
+        val result = binder.bind(listOf(registry1, registry2), listOf(sort))
 
-        result.assertHasExactlyApplied(sort)
-        result.assertIgnoredIsEmpty()
         result.assertHasExactlyBound(sort to registry1.fields[0])
     }
 
     @Test
-    fun `given two registries with same field name and qualified name sort, when bound, then correct registry field is used`() {
+    fun `given two registries with the same field name and a qualified name sort, when bound, then the named table wins`() {
         val registry1 = SortFieldRegistry(sortFieldStub<Int>(name = "id", table = "test_table"))
         val registry2 = SortFieldRegistry(sortFieldStub<Int>(name = "id", table = "another_test_table"))
         val sort = SortSpec("another_test_table.id", SortDirection.ASC)
 
-        val result = binder.bind(paginationConfig(), listOf(registry1, registry2), listOf(sort))
+        val result = binder.bind(listOf(registry1, registry2), listOf(sort))
 
-        result.assertHasExactlyApplied(sort)
-        result.assertIgnoredIsEmpty()
         result.assertHasExactlyBound(sort to registry2.fields[0])
     }
 
     @Test
-    fun `given multiple known sort fields, when bound, then all are bound with correct field and mapper`() {
+    fun `given several sorts, when bound, then each keeps its own field and its place`() {
         val registry = SortFieldRegistry(
             sortFieldStub<Int>(name = "id", table = "test_table"),
             sortFieldStub<String>(name = "name", table = "test_table")
@@ -137,10 +68,8 @@ class SortPlanBinderTest {
             SortSpec("name", SortDirection.DESC)
         )
 
-        val result = binder.bind(paginationConfig(), listOf(registry), sorts)
+        val result = binder.bind(listOf(registry), sorts)
 
-        result.assertHasExactlyApplied(*sorts.toTypedArray())
-        result.assertIgnoredIsEmpty()
         result.assertHasExactlyBound(
             sorts[0] to registry.fields[0],
             sorts[1] to registry.fields[1]
@@ -149,42 +78,19 @@ class SortPlanBinderTest {
 
     // endregion
 
-    // region nullable field policy
+    // region unscreened sorts
 
+    /**
+     * Every name reaching the binder has already been screened or comes from a tie-breaker, so an
+     * unresolvable one is a mistake in the caller's pipeline and is reported rather than dropped.
+     */
     @Test
-    fun `given nullable sort field and nullSortEnabled false, when bound, then InvalidSortException is thrown`() {
-        val config = paginationConfig { nullSortEnabled = false }
-        val registry = SortFieldRegistry(
-            sortFieldStub<Double>(
-                reference = SortFieldReferenceStub(isNullable = true),
-                name = "score",
-                table = "test_table"
-            )
-        )
-        val sorts = listOf(SortSpec("score", SortDirection.ASC))
+    fun `given a sort naming an unregistered field, when bound, then InvalidSortException is thrown`() {
+        val registry = SortFieldRegistry(sortFieldStub<Int>(name = "id", table = "test_table"))
 
         assertFailsWith<InvalidSortException> {
-            binder.bind(config, listOf(registry), sorts)
+            binder.bind(listOf(registry), listOf(SortSpec("unknown", SortDirection.ASC)))
         }
-    }
-
-    @Test
-    fun `given nullable sort field and nullSortEnabled true, when bound, then field is bound`() {
-        val config = paginationConfig { nullSortEnabled = true }
-        val registry = SortFieldRegistry(
-            sortFieldStub<Double>(
-                reference = SortFieldReferenceStub(isNullable = true),
-                name = "score",
-                table = "test_table"
-            )
-        )
-        val sort = SortSpec("score", SortDirection.ASC)
-
-        val result = binder.bind(config, listOf(registry), listOf(sort))
-
-        result.assertHasExactlyApplied(sort)
-        result.assertIgnoredIsEmpty()
-        result.assertHasExactlyBound(sort to registry.fields[0])
     }
 
     // endregion

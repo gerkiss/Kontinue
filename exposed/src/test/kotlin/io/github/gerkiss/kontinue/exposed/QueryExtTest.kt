@@ -444,6 +444,44 @@ class QueryExtTest {
     }
 
     @Test
+    fun `given unknown sort field with ERROR policy, when paginated, then InvalidSortException names the field`() {
+        val config = paginationConfig {
+            defaultSortDirection = SortDirection.ASC
+            unsupportedSortFieldPolicy = UnsupportedSortFieldPolicy.ERROR
+        }
+        val pagination = Pagination(config)
+        val request = pagination.normalizeRequest(
+            RawPageRequest(pageSize = "5", cursor = null, sorts = listOf("unknown,asc"))
+        )
+
+        val failure = assertFailsWith<InvalidSortException> {
+            withDatabaseContext { Books.selectAll().paginated(pagination, request) }
+        }
+
+        assertContains(failure.message.orEmpty(), "unknown")
+    }
+
+    /**
+     * The tie-breaker truncates whatever follows it, so an unknown field placed after it would
+     * escape the policy if the two ran in the other order.
+     */
+    @Test
+    fun `given unknown sort field after the tie-breaker with ERROR policy, when paginated, then it is still rejected`() {
+        val config = paginationConfig {
+            defaultSortDirection = SortDirection.ASC
+            unsupportedSortFieldPolicy = UnsupportedSortFieldPolicy.ERROR
+        }
+        val pagination = Pagination(config)
+        val request = pagination.normalizeRequest(
+            RawPageRequest(pageSize = "5", cursor = null, sorts = listOf("id,asc", "unknown,asc"))
+        )
+
+        assertFailsWith<InvalidSortException> {
+            withDatabaseContext { Books.selectAll().paginated(pagination, request) }
+        }
+    }
+
+    @Test
     fun `given no sorts requested, when paginated, then tie-breaker is in addedSorts`() {
         val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
         val pagination = Pagination(config)

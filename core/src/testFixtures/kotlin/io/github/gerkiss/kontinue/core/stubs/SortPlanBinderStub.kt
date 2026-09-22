@@ -7,14 +7,13 @@ fun sortPlanBinderStub(
 ): SortPlanBinderStub = SortPlanBinderStub().apply(block)
 
 class SortPlanBinderStub(
-    var onBind: (PaginationConfig, List<SortFieldRegistry>, List<SortSpec>) -> BoundSortPlan = { _, _, _ ->
+    var onBind: (List<SortFieldRegistry>, List<SortSpec>) -> BoundSortPlan = { _, _ ->
         error("SortPlanBinderStub.onBind was not configured")
     }
 ) : SortPlanBinder {
 
     override fun bind(
-        config: PaginationConfig,
         registries: List<SortFieldRegistry>,
-        normalizedSorts: List<SortSpec>
-    ): BoundSortPlan = onBind(config, registries, normalizedSorts)
+        sorts: List<SortSpec>
+    ): BoundSortPlan = onBind(registries, sorts)
 }

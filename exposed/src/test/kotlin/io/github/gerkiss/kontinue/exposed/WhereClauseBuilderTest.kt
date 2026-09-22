@@ -28,11 +28,7 @@ class WhereClauseBuilderTest {
     private fun nullFlagSpecBuilder(spec: NullFlagSpec) =
         nullFlagSpecBuilderStub { onBuild = { _, _, _ -> spec } }
 
-    private fun boundPlan(vararg fields: BoundSortField<*>) = BoundSortPlan(
-        normalizedSorts = fields.map { it.sort },
-        fields = fields.toList(),
-        ignoredSorts = emptyList()
-    )
+    private fun boundPlan(vararg fields: BoundSortField<*>) = BoundSortPlan(fields.toList())
 
     // region empty plan
 

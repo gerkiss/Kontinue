@@ -13,17 +13,13 @@ class SortCursorBuilderTest {
     private val builder = DefaultSortCursorBuilder
     private val config = paginationConfig()
 
-    private fun boundPlan(
-        normalizedSorts: List<SortSpec>,
-        fields: List<BoundSortField<*>>,
-        ignoredSorts: List<SortSpec> = emptyList()
-    ) = BoundSortPlan(normalizedSorts = normalizedSorts, fields = fields, ignoredSorts = ignoredSorts)
+    private fun boundPlan(vararg fields: BoundSortField<*>) = BoundSortPlan(fields.toList())
 
     // region anchors
 
     @Test
-    fun `given no normalized sorts, when built, then cursor has empty anchors`() {
-        val plan = boundPlan(emptyList(), emptyList())
+    fun `given no applied sorts, when built, then cursor has empty anchors`() {
+        val plan = boundPlan()
         val referenceResolver = sortFieldReferenceResolverStub()
 
         val cursor = builder.build(config, plan, referenceResolver)
@@ -38,7 +34,7 @@ class SortCursorBuilderTest {
             sort = sort,
             field = sortFieldStub(name = "id", valueMapper = toStringValueMapper { it.toInt() })
         )
-        val plan = boundPlan(listOf(sort), listOf(bound))
+        val plan = boundPlan(bound)
         val referenceResolver = sortFieldReferenceResolverStub { onResolve = { 1 } }
 
         val cursor = builder.build(config, plan, referenceResolver)
@@ -59,25 +55,12 @@ class SortCursorBuilderTest {
                 valueMapper = toStringValueMapper { it.toDouble() }
             )
         )
-        val plan = boundPlan(listOf(sort), listOf(bound))
+        val plan = boundPlan(bound)
         val referenceResolver = sortFieldReferenceResolverStub { onResolve = { null } }
 
         val cursor = builder.build(config, plan, referenceResolver)
 
         val expected = SortCursorAnchor(field = "score", direction = SortDirection.DESC, value = null)
-        assertEquals(1, cursor.anchors.size)
-        assertEquals(expected, cursor.anchors[0])
-    }
-
-    @Test
-    fun `given ignored sort (not bound to a field), when built, then anchor value is null`() {
-        val ignoredSort = SortSpec("unknown", SortDirection.ASC, "99")
-        val plan = boundPlan(listOf(ignoredSort), emptyList(), ignoredSorts = listOf(ignoredSort))
-        val referenceResolver = sortFieldReferenceResolverStub()
-
-        val cursor = builder.build(config, plan, referenceResolver)
-
-        val expected = SortCursorAnchor(field = "unknown", direction = SortDirection.ASC, value = null)
         assertEquals(1, cursor.anchors.size)
         assertEquals(expected, cursor.anchors[0])
     }
@@ -96,7 +79,7 @@ class SortCursorBuilderTest {
             sort = sort2,
             field = sortFieldStub(reference = nameRef, name = "name", valueMapper = toStringValueMapper { it })
         )
-        val plan = boundPlan(listOf(sort1, sort2), listOf(bound1, bound2))
+        val plan = boundPlan(bound1, bound2)
         val referenceResolver = sortFieldReferenceResolverStub {
             onResolve = { ref ->
                 when {
@@ -122,7 +105,7 @@ class SortCursorBuilderTest {
 
     @Test
     fun `given default config, when built, then cursor has version 1`() {
-        val plan = boundPlan(emptyList(), emptyList())
+        val plan = boundPlan()
         val referenceResolver = sortFieldReferenceResolverStub()
 
         val cursor = builder.build(config, plan, referenceResolver)
@@ -132,7 +115,7 @@ class SortCursorBuilderTest {
 
     @Test
     fun `given config with custom cursor version, when built, then cursor is stamped with it`() {
-        val plan = boundPlan(emptyList(), emptyList())
+        val plan = boundPlan()
         val referenceResolver = sortFieldReferenceResolverStub()
 
         val cursor = builder.build(paginationConfig { cursorVersion = 7 }, plan, referenceResolver)
@@ -152,7 +135,7 @@ class SortCursorBuilderTest {
             sort = sort,
             field = sortFieldStub(reference = idRef, name = "id", valueMapper = toStringValueMapper { it.toInt() })
         )
-        val plan = boundPlan(listOf(sort), listOf(bound))
+        val plan = boundPlan(bound)
         var capturedReference: SortFieldReference<*>? = null
         val referenceResolver = sortFieldReferenceResolverStub {
             onResolve = { ref -> capturedReference = ref; null }

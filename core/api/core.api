@@ -13,17 +13,12 @@ public final class io/github/gerkiss/kontinue/core/BoundSortField {
 }
 
 public final class io/github/gerkiss/kontinue/core/BoundSortPlan {
-	public fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
+	public fun <init> (Ljava/util/List;)V
 	public final fun component1 ()Ljava/util/List;
-	public final fun component2 ()Ljava/util/List;
-	public final fun component3 ()Ljava/util/List;
-	public final fun copy (Ljava/util/List;Ljava/util/List;Ljava/util/List;)Lio/github/gerkiss/kontinue/core/BoundSortPlan;
-	public static synthetic fun copy$default (Lio/github/gerkiss/kontinue/core/BoundSortPlan;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lio/github/gerkiss/kontinue/core/BoundSortPlan;
+	public final fun copy (Ljava/util/List;)Lio/github/gerkiss/kontinue/core/BoundSortPlan;
+	public static synthetic fun copy$default (Lio/github/gerkiss/kontinue/core/BoundSortPlan;Ljava/util/List;ILjava/lang/Object;)Lio/github/gerkiss/kontinue/core/BoundSortPlan;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getAppliedSorts ()Ljava/util/List;
 	public final fun getFields ()Ljava/util/List;
-	public final fun getIgnoredSorts ()Ljava/util/List;
-	public final fun getNormalizedSorts ()Ljava/util/List;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -43,9 +38,14 @@ public final class io/github/gerkiss/kontinue/core/DefaultSortCursorBuilder : io
 	public fun build (Lio/github/gerkiss/kontinue/core/PaginationConfig;Lio/github/gerkiss/kontinue/core/BoundSortPlan;Lio/github/gerkiss/kontinue/core/SortFieldReferenceResolver;)Lio/github/gerkiss/kontinue/core/SortCursor;
 }
 
+public final class io/github/gerkiss/kontinue/core/DefaultSortFieldScreener : io/github/gerkiss/kontinue/core/SortFieldScreener {
+	public static final field INSTANCE Lio/github/gerkiss/kontinue/core/DefaultSortFieldScreener;
+	public fun screen (Lio/github/gerkiss/kontinue/core/PaginationConfig;Ljava/util/List;Ljava/util/List;)Lio/github/gerkiss/kontinue/core/ScreenedSorts;
+}
+
 public final class io/github/gerkiss/kontinue/core/DefaultSortPlanBinder : io/github/gerkiss/kontinue/core/SortPlanBinder {
 	public static final field INSTANCE Lio/github/gerkiss/kontinue/core/DefaultSortPlanBinder;
-	public fun bind (Lio/github/gerkiss/kontinue/core/PaginationConfig;Ljava/util/List;Ljava/util/List;)Lio/github/gerkiss/kontinue/core/BoundSortPlan;
+	public fun bind (Ljava/util/List;Ljava/util/List;)Lio/github/gerkiss/kontinue/core/BoundSortPlan;
 }
 
 public final class io/github/gerkiss/kontinue/core/DefaultSortPlanBuilder : io/github/gerkiss/kontinue/core/SortPlanBuilder {
@@ -203,6 +203,19 @@ public final class io/github/gerkiss/kontinue/core/RawPageRequest {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class io/github/gerkiss/kontinue/core/ScreenedSorts {
+	public fun <init> (Ljava/util/List;Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ljava/util/List;)Lio/github/gerkiss/kontinue/core/ScreenedSorts;
+	public static synthetic fun copy$default (Lio/github/gerkiss/kontinue/core/ScreenedSorts;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lio/github/gerkiss/kontinue/core/ScreenedSorts;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getIgnored ()Ljava/util/List;
+	public final fun getSupported ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class io/github/gerkiss/kontinue/core/SortCursor {
 	public fun <init> (ILjava/util/List;)V
 	public synthetic fun <init> (ILjava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -295,6 +308,10 @@ public final class io/github/gerkiss/kontinue/core/SortFieldRegistry {
 	public fun toString ()Ljava/lang/String;
 }
 
+public abstract interface class io/github/gerkiss/kontinue/core/SortFieldScreener {
+	public abstract fun screen (Lio/github/gerkiss/kontinue/core/PaginationConfig;Ljava/util/List;Ljava/util/List;)Lio/github/gerkiss/kontinue/core/ScreenedSorts;
+}
+
 public abstract interface class io/github/gerkiss/kontinue/core/SortFieldValueMapper {
 	public abstract fun fromString (Ljava/lang/String;)Ljava/lang/Object;
 	public abstract fun toString (Ljava/lang/Object;)Ljava/lang/String;
@@ -308,15 +325,15 @@ public final class io/github/gerkiss/kontinue/core/SortPlan {
 	public final fun copy (Ljava/util/List;Ljava/util/List;Ljava/util/List;)Lio/github/gerkiss/kontinue/core/SortPlan;
 	public static synthetic fun copy$default (Lio/github/gerkiss/kontinue/core/SortPlan;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lio/github/gerkiss/kontinue/core/SortPlan;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getAddedSorts ()Ljava/util/List;
-	public final fun getNormalizedSorts ()Ljava/util/List;
-	public final fun getRemovedSorts ()Ljava/util/List;
+	public final fun getAdded ()Ljava/util/List;
+	public final fun getApplied ()Ljava/util/List;
+	public final fun getRemoved ()Ljava/util/List;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
 public abstract interface class io/github/gerkiss/kontinue/core/SortPlanBinder {
-	public abstract fun bind (Lio/github/gerkiss/kontinue/core/PaginationConfig;Ljava/util/List;Ljava/util/List;)Lio/github/gerkiss/kontinue/core/BoundSortPlan;
+	public abstract fun bind (Ljava/util/List;Ljava/util/List;)Lio/github/gerkiss/kontinue/core/BoundSortPlan;
 }
 
 public abstract interface class io/github/gerkiss/kontinue/core/SortPlanBuilder {

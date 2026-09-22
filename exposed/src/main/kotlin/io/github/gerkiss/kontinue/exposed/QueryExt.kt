@@ -68,6 +68,7 @@ public fun Query.paginated(
     registries = registries,
     request = request,
     tieBreaker = tieBreaker,
+    sortFieldScreener = DefaultSortFieldScreener,
     sortPlanBuilder = DefaultSortPlanBuilder,
     sortPlanBinder = DefaultSortPlanBinder,
     orderByBuilder = DefaultOrderByBuilder(),
@@ -76,10 +77,11 @@ public fun Query.paginated(
 )
 
 /**
- * The whole pipeline, in order: decide what makes a row unique, plan the sort order and bind the
- * cursor to it, bind the plan's names to the fields the registries expose, translate that into an
- * ORDER BY and a WHERE clause, fetch one row more than asked for to find out whether another page
- * exists, and read the last row of this page back into the next cursor.
+ * The whole pipeline, in order: decide what makes a row unique, screen out the sorts this query
+ * cannot serve, plan the sort order and bind the cursor to it, bind the plan's names to the fields
+ * the registries expose, translate that into an ORDER BY and a WHERE clause, fetch one row more
+ * than asked for to find out whether another page exists, and read the last row of this page back
+ * into the next cursor.
  *
  * Every stage is taken as a parameter rather than reached for directly, so that this stays the one
  * place the pipeline is composed.
@@ -89,20 +91,27 @@ internal fun Query.paginated(
     registries: List<SortFieldRegistry>,
     request: PageRequest,
     tieBreaker: List<Column<*>>?,
+    sortFieldScreener: SortFieldScreener,
     sortPlanBuilder: SortPlanBuilder,
     sortPlanBinder: SortPlanBinder,
     orderByBuilder: OrderByBuilder,
     whereClauseBuilder: WhereClauseBuilder,
     sortCursorBuilder: SortCursorBuilder
 ): Page<ResultRow> {
+    val screened = sortFieldScreener.screen(
+        config = pagination.config,
+        registries = registries,
+        sorts = registries.qualifySorts(request.sorts)
+    )
+
     val plan = sortPlanBuilder.build(
         config = pagination.config,
         tieBreaker = resolveTieBreaker(registries, tieBreaker),
-        requestedSorts = registries.qualifySorts(request.sorts),
+        sorts = screened.supported,
         cursor = request.cursor
     )
 
-    val boundPlan = sortPlanBinder.bind(pagination.config, registries, plan.normalizedSorts)
+    val boundPlan = sortPlanBinder.bind(registries, plan.applied)
 
     orderBy(*orderByBuilder.build(pagination.config, boundPlan).toExposedOrderBy())
 
@@ -123,10 +132,10 @@ internal fun Query.paginated(
         items = pageRows,
         nextCursor = nextCursor?.let { pagination.cursorSerializer.serialize(it) },
         metadata = PageMetadata(
-            removedSorts = plan.removedSorts,
-            addedSorts = plan.addedSorts,
-            appliedSorts = boundPlan.appliedSorts,
-            ignoredSorts = boundPlan.ignoredSorts
+            removedSorts = plan.removed,
+            addedSorts = plan.added,
+            appliedSorts = plan.applied,
+            ignoredSorts = screened.ignored
         )
     )
 }

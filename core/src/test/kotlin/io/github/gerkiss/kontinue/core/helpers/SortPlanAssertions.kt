@@ -3,42 +3,42 @@ package io.github.gerkiss.kontinue.core.helpers
 import io.github.gerkiss.kontinue.core.SortPlan
 import io.github.gerkiss.kontinue.core.SortSpec
 
-// region normalizedSorts
+// region applied
 
-internal fun SortPlan.assertHasNormalized(vararg sorts: SortSpec) = normalizedSorts.assertHasSorts(*sorts)
+internal fun SortPlan.assertHasApplied(vararg sorts: SortSpec) = applied.assertHasSorts(*sorts)
 
-internal fun SortPlan.assertHasExactlyNormalized(vararg sorts: SortSpec) =
-    normalizedSorts.assertHasExactlySorts(*sorts, label = "normalized sort")
+internal fun SortPlan.assertHasExactlyApplied(vararg sorts: SortSpec) =
+    applied.assertHasExactlySorts(*sorts, label = "applied sort")
 
-internal fun SortPlan.assertNormalizedAt(index: Int, sort: SortSpec) = normalizedSorts.assertSortAt(index, sort)
+internal fun SortPlan.assertAppliedAt(index: Int, sort: SortSpec) = applied.assertSortAt(index, sort)
 
-internal fun SortPlan.assertNormalizedCount(count: Int) = normalizedSorts.assertSortCount(count, "normalized sort")
+internal fun SortPlan.assertAppliedCount(count: Int) = applied.assertSortCount(count, "applied sort")
 
-internal fun SortPlan.assertNormalizedIsEmpty() = assertNormalizedCount(0)
+internal fun SortPlan.assertAppliedIsEmpty() = assertAppliedCount(0)
 
 // endregion
 
-// region addedSorts
+// region added
 
-internal fun SortPlan.assertHasAdded(vararg sorts: SortSpec) = addedSorts.assertHasSorts(*sorts)
+internal fun SortPlan.assertHasAdded(vararg sorts: SortSpec) = added.assertHasSorts(*sorts)
 
 internal fun SortPlan.assertHasExactlyAdded(vararg sorts: SortSpec) =
-    addedSorts.assertHasExactlySorts(*sorts, label = "added sort")
+    added.assertHasExactlySorts(*sorts, label = "added sort")
 
-internal fun SortPlan.assertAddedCount(count: Int) = addedSorts.assertSortCount(count, "added sort")
+internal fun SortPlan.assertAddedCount(count: Int) = added.assertSortCount(count, "added sort")
 
 internal fun SortPlan.assertAddedIsEmpty() = assertAddedCount(0)
 
 // endregion
 
-// region removedSorts
+// region removed
 
-internal fun SortPlan.assertHasRemoved(vararg sorts: SortSpec) = removedSorts.assertHasSorts(*sorts)
+internal fun SortPlan.assertHasRemoved(vararg sorts: SortSpec) = removed.assertHasSorts(*sorts)
 
 internal fun SortPlan.assertHasExactlyRemoved(vararg sorts: SortSpec) =
-    removedSorts.assertHasExactlySorts(*sorts, label = "removed sort")
+    removed.assertHasExactlySorts(*sorts, label = "removed sort")
 
-internal fun SortPlan.assertRemovedCount(count: Int) = removedSorts.assertSortCount(count, "removed sort")
+internal fun SortPlan.assertRemovedCount(count: Int) = removed.assertSortCount(count, "removed sort")
 
 internal fun SortPlan.assertRemovedIsEmpty() = assertRemovedCount(0)
 

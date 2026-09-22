@@ -4,22 +4,22 @@ package io.github.gerkiss.kontinue.core
  * The final sort order for one query, after the tie-breaker has been applied and the cursor
  * has been bound to it.
  *
- * @param normalizedSorts The sorts to order by, carrying pivot values when paging from a cursor
- * @param removedSorts Client sorts dropped because they follow the tie-breaker and cannot
+ * @param applied The sorts to order by, carrying pivot values when paging from a cursor
+ * @param removed Client sorts dropped because they follow the tie-breaker and cannot
  * affect the order
- * @param addedSorts Tie-breaker components appended because the client did not request them
+ * @param added Tie-breaker components appended because the client did not request them
  */
 public data class SortPlan(
-    val normalizedSorts: List<SortSpec>,
-    val removedSorts: List<SortSpec>,
-    val addedSorts: List<SortSpec>
+    val applied: List<SortSpec>,
+    val removed: List<SortSpec>,
+    val added: List<SortSpec>
 )
 
 public interface SortPlanBuilder {
     public fun build(
         config: PaginationConfig,
         tieBreaker: List<TieBreakerField>,
-        requestedSorts: List<SortSpec>,
+        sorts: List<SortSpec>,
         cursor: SortCursor?
     ): SortPlan
 }
@@ -29,15 +29,15 @@ public object DefaultSortPlanBuilder : SortPlanBuilder {
     override fun build(
         config: PaginationConfig,
         tieBreaker: List<TieBreakerField>,
-        requestedSorts: List<SortSpec>,
+        sorts: List<SortSpec>,
         cursor: SortCursor?
     ): SortPlan {
-        val normalizedSorts = applyTieBreaker(config, tieBreaker, requestedSorts)
+        val applied = applyTieBreaker(config, tieBreaker, sorts)
 
         return SortPlan(
-            normalizedSorts = if (cursor == null) normalizedSorts else bindCursor(normalizedSorts, cursor),
-            removedSorts = requestedSorts - normalizedSorts.toSet(),
-            addedSorts = normalizedSorts - requestedSorts.toSet()
+            applied = if (cursor == null) applied else bindCursor(applied, cursor),
+            removed = sorts - applied.toSet(),
+            added = applied - sorts.toSet()
         )
     }
 
@@ -48,15 +48,15 @@ public object DefaultSortPlanBuilder : SortPlanBuilder {
     private fun applyTieBreaker(
         config: PaginationConfig,
         tieBreaker: List<TieBreakerField>,
-        requestedSorts: List<SortSpec>
+        sorts: List<SortSpec>
     ): List<SortSpec> {
-        if (tieBreaker.isEmpty()) return requestedSorts
+        if (tieBreaker.isEmpty()) return sorts
 
-        val sorts = requestedSorts.toMutableList()
+        val applied = sorts.toMutableList()
 
         for (component in tieBreaker) {
-            if (sorts.none { it.field == component.name }) {
-                sorts += SortSpec(
+            if (applied.none { it.field == component.name }) {
+                applied += SortSpec(
                     field = component.name,
                     direction = component.direction ?: config.defaultSortDirection
                 )
@@ -64,10 +64,10 @@ public object DefaultSortPlanBuilder : SortPlanBuilder {
         }
 
         val lastTieBreakerIndex = tieBreaker.maxOf { component ->
-            sorts.indexOfFirst { it.field == component.name }
+            applied.indexOfFirst { it.field == component.name }
         }
 
-        return sorts.take(lastTieBreakerIndex + 1)
+        return applied.take(lastTieBreakerIndex + 1)
     }
 
     /**
