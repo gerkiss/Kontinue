@@ -73,7 +73,6 @@ internal class DefaultPageRequestNormalizer(
         if (field.isEmpty()) throw InvalidSortException("Sort field name must not be empty, got: '$raw'")
 
         val direction = parts.getOrNull(1)
-            ?.lowercase()
             ?.toSortDirection()
             ?: config.defaultSortDirection
 

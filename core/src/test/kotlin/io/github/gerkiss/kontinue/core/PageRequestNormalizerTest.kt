@@ -141,6 +141,17 @@ class PageRequestNormalizerTest {
     }
 
     @Test
+    fun `given sort directions that differ only in case, when normalized, then each is parsed as the same direction`() {
+        val normalizer = testNormalizer()
+
+        val upper = normalizer.normalize(rawRequest(sorts = listOf("name,DESC")))
+        val mixed = normalizer.normalize(rawRequest(sorts = listOf("name,DeSc")))
+
+        upper.assertHasSort(sort("name", SortDirection.DESC))
+        mixed.assertHasSort(sort("name", SortDirection.DESC))
+    }
+
+    @Test
     fun `given sort with no direction, when normalized, then configured default direction is applied`() {
         val config = paginationConfig { defaultSortDirection = SortDirection.DESC }
         val normalizer = testNormalizer(config = config)
