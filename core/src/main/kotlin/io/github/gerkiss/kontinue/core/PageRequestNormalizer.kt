@@ -1,19 +1,15 @@
 package io.github.gerkiss.kontinue.core
 
-import io.github.gerkiss.kontinue.core.utils.toSortDirection
-
-public interface PageRequestNormalizer {
-    public fun normalize(request: RawPageRequest): PageRequest
-}
-
-internal class DefaultPageRequestNormalizer(
+internal class PageRequestNormalizer(
     val config: PaginationConfig,
+    val sortParser: SortParser,
     val cursorSerializer: SortCursorSerializer
-) : PageRequestNormalizer {
+) {
 
-    override fun normalize(request: RawPageRequest): PageRequest {
+    fun normalize(request: RawPageRequest): PageRequest {
         val pageSize = parsePageSize(request.pageSize)
-        val deduplicated = applyDuplicateSortPolicy(parseSorts(request.sorts))
+        val parsed = sortParser.parse(config, request.sorts)
+        val deduplicated = applyDuplicateSortPolicy(parsed)
         val cursor = parseCursor(request.cursor)
 
         return PageRequest(
@@ -56,30 +52,6 @@ internal class DefaultPageRequestNormalizer(
         }
 
         return cursor
-    }
-
-    /**
-     * A sort token is positional ("field" or "field,direction"), so blank parts cannot be filtered
-     * out before splitting: ",asc" would collapse to a single part and read "asc" as the field name.
-     * An entirely blank token is dropped, because an empty query parameter carries no intent, but a
-     * token that is present with an empty field name is rejected rather than guessed at. A token
-     * carrying more than those two parts is rejected for the same reason: it asks for something the
-     * syntax has no room for, and picking one reading of it would be a guess.
-     */
-    private fun parseSorts(rawSorts: List<String>): List<SortSpec> = rawSorts.mapNotNull { raw ->
-        if (raw.isBlank()) return@mapNotNull null
-
-        val parts = raw.split(",").map { it.trim() }
-        val field = parts[0]
-
-        if (parts.size > 2) throw InvalidSortException("Sort must be 'field' or 'field,direction', got: '$raw'")
-        if (field.isEmpty()) throw InvalidSortException("Sort field name must not be empty, got: '$raw'")
-
-        val direction = parts.getOrNull(1)
-            ?.toSortDirection()
-            ?: config.defaultSortDirection
-
-        SortSpec(field = field, direction = direction)
     }
 
     /** The sorts that name each field once, and the ones a policy discarded to get there. */

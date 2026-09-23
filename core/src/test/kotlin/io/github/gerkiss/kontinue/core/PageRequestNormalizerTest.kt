@@ -5,16 +5,19 @@ import io.github.gerkiss.kontinue.core.helpers.assertHasSort
 import io.github.gerkiss.kontinue.core.helpers.assertSortAt
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.core.stubs.sortCursorSerializerStub
+import io.github.gerkiss.kontinue.core.stubs.sortParserStub
 import kotlin.test.*
 
 class PageRequestNormalizerTest {
 
     private fun testNormalizer(
         config: PaginationConfig = paginationConfig(),
-        decodedCursor: SortCursor? = null
-    ) = DefaultPageRequestNormalizer(
-        config,
-        sortCursorSerializerStub { onDeserialize = { decodedCursor } }
+        decodedCursor: SortCursor? = null,
+        sortParser: SortParser = DefaultSortParser
+    ) = PageRequestNormalizer(
+        config = config,
+        sortParser = sortParser,
+        cursorSerializer = sortCursorSerializerStub { onDeserialize = { decodedCursor } }
     )
 
     private fun rawRequest(
@@ -120,116 +123,38 @@ class PageRequestNormalizerTest {
 
     // endregion
 
-    // region Sort parsing
+    // region Sort parser
 
     @Test
-    fun `given sort with explicit ascending direction, when normalized, then sort is parsed with ascending direction`() {
-        val normalizer = testNormalizer()
-
-        val result = normalizer.normalize(rawRequest(sorts = listOf("name,asc")))
-
-        result.assertHasSort(sort("name", SortDirection.ASC))
-    }
-
-    @Test
-    fun `given sort with explicit descending direction, when normalized, then sort is parsed with descending direction`() {
-        val normalizer = testNormalizer()
-
-        val result = normalizer.normalize(rawRequest(sorts = listOf("name,desc")))
-
-        result.assertHasSort(sort("name", SortDirection.DESC))
-    }
-
-    @Test
-    fun `given sort directions that differ only in case, when normalized, then each is parsed as the same direction`() {
-        val normalizer = testNormalizer()
-
-        val upper = normalizer.normalize(rawRequest(sorts = listOf("name,DESC")))
-        val mixed = normalizer.normalize(rawRequest(sorts = listOf("name,DeSc")))
-
-        upper.assertHasSort(sort("name", SortDirection.DESC))
-        mixed.assertHasSort(sort("name", SortDirection.DESC))
-    }
-
-    @Test
-    fun `given sort with no direction, when normalized, then configured default direction is applied`() {
-        val config = paginationConfig { defaultSortDirection = SortDirection.DESC }
-        val normalizer = testNormalizer(config = config)
-
-        val result = normalizer.normalize(rawRequest(sorts = listOf("name")))
-
-        result.assertHasSort(sort("name", SortDirection.DESC))
-    }
-
-    @Test
-    fun `given sort with invalid direction, when normalized, then throws`() {
-        val normalizer = testNormalizer()
-
-        assertFailsWith<InvalidSortException> {
-            normalizer.normalize(rawRequest(sorts = listOf("name,up")))
-        }
-    }
-
-    @Test
-    fun `given blank sort entry, when normalized, then entry is ignored`() {
-        val normalizer = testNormalizer()
-
-        val result = normalizer.normalize(rawRequest(sorts = listOf("  ", "name,asc")))
-
-        result.assertHasSort(sort("name", SortDirection.ASC))
-        assertTrue(result.sorts.none { it.field.isBlank() })
-    }
-
-    @Test
-    fun `given sort with empty field name, when normalized, then throws instead of reading the direction as a field`() {
-        val normalizer = testNormalizer()
-
-        val exception = assertFailsWith<InvalidSortException> {
-            normalizer.normalize(rawRequest(sorts = listOf(",asc")))
-        }
-
-        assertTrue(
-            exception.message.orEmpty().contains(",asc"),
-            "Expected the message to quote the offending token, got: '${exception.message}'"
+    fun `given a sort parser, when a request is normalized, then it is asked to read the raw sorts`() {
+        var capturedConfig: PaginationConfig? = null
+        var capturedRawSorts: List<String>? = null
+        val config = paginationConfig()
+        val normalizer = testNormalizer(
+            config = config,
+            sortParser = sortParserStub {
+                onParse = { parserConfig, rawSorts ->
+                    capturedConfig = parserConfig
+                    capturedRawSorts = rawSorts
+                    emptyList()
+                }
+            }
         )
+
+        normalizer.normalize(rawRequest(sorts = listOf("name,asc", "title,desc")))
+
+        assertSame(config, capturedConfig)
+        assertEquals(listOf("name,asc", "title,desc"), capturedRawSorts)
     }
 
     @Test
-    fun `given sort with blank field name and a direction, when normalized, then throws`() {
-        val normalizer = testNormalizer()
+    fun `given a sort parser, when a request is normalized, then what it returns becomes the request's sorts`() {
+        val parsed = listOf(sort("read-by-the-parser", SortDirection.DESC))
+        val normalizer = testNormalizer(sortParser = sortParserStub { onParse = { _, _ -> parsed } })
 
-        assertFailsWith<InvalidSortException> {
-            normalizer.normalize(rawRequest(sorts = listOf("  ,desc")))
-        }
-    }
+        val result = normalizer.normalize(rawRequest(sorts = listOf("anything")))
 
-    @Test
-    fun `given sort with more parts than field and direction, when normalized, then throws`() {
-        val normalizer = testNormalizer()
-
-        assertFailsWith<InvalidSortException> {
-            normalizer.normalize(rawRequest(sorts = listOf("name,asc,desc")))
-        }
-    }
-
-    @Test
-    fun `given sort with a separator but no direction, when normalized, then throws`() {
-        val normalizer = testNormalizer()
-
-        assertFailsWith<InvalidSortException> {
-            normalizer.normalize(rawRequest(sorts = listOf("name,")))
-        }
-    }
-
-    @Test
-    fun `given multiple sorts with different directions, when normalized, then each sort is parsed with correct field and direction in original order`() {
-        val normalizer = testNormalizer()
-
-        val result = normalizer.normalize(rawRequest(sorts = listOf("name,asc", "title,desc", "score,asc")))
-
-        result.assertSortAt(0, sort("name", SortDirection.ASC))
-        result.assertSortAt(1, sort("title", SortDirection.DESC))
-        result.assertSortAt(2, sort("score", SortDirection.ASC))
+        assertEquals(parsed, result.sorts)
     }
 
     // endregion

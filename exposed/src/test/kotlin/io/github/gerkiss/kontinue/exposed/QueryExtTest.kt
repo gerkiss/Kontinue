@@ -132,7 +132,7 @@ class QueryExtTest {
         val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
         var capturedCursor: SortCursor? = null
         val serializer = sortCursorSerializerStub { onSerialize = { capturedCursor = it; "token" } }
-        val pagination = Pagination(config, serializer)
+        val pagination = Pagination(config, cursorSerializer = serializer)
         val rawRequest = RawPageRequest(pageSize = "2", cursor = null, sorts = listOf("id,asc"))
         val request = pagination.normalizeRequest(rawRequest)
 

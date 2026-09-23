@@ -43,6 +43,11 @@ public final class io/github/gerkiss/kontinue/core/DefaultSortFieldScreener : io
 	public fun screen (Lio/github/gerkiss/kontinue/core/PaginationConfig;Ljava/util/List;Ljava/util/List;)Lio/github/gerkiss/kontinue/core/ScreenedSorts;
 }
 
+public final class io/github/gerkiss/kontinue/core/DefaultSortParser : io/github/gerkiss/kontinue/core/SortParser {
+	public static final field INSTANCE Lio/github/gerkiss/kontinue/core/DefaultSortParser;
+	public fun parse (Lio/github/gerkiss/kontinue/core/PaginationConfig;Ljava/util/List;)Ljava/util/List;
+}
+
 public final class io/github/gerkiss/kontinue/core/DefaultSortPlanBinder : io/github/gerkiss/kontinue/core/SortPlanBinder {
 	public static final field INSTANCE Lio/github/gerkiss/kontinue/core/DefaultSortPlanBinder;
 	public fun bind (Ljava/util/List;Ljava/util/List;)Lio/github/gerkiss/kontinue/core/BoundSortPlan;
@@ -150,16 +155,13 @@ public final class io/github/gerkiss/kontinue/core/PageRequest {
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface class io/github/gerkiss/kontinue/core/PageRequestNormalizer {
-	public abstract fun normalize (Lio/github/gerkiss/kontinue/core/RawPageRequest;)Lio/github/gerkiss/kontinue/core/PageRequest;
-}
-
 public final class io/github/gerkiss/kontinue/core/Pagination {
 	public fun <init> ()V
-	public fun <init> (Lio/github/gerkiss/kontinue/core/PaginationConfig;Lio/github/gerkiss/kontinue/core/SortCursorSerializer;)V
-	public synthetic fun <init> (Lio/github/gerkiss/kontinue/core/PaginationConfig;Lio/github/gerkiss/kontinue/core/SortCursorSerializer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lio/github/gerkiss/kontinue/core/PaginationConfig;Lio/github/gerkiss/kontinue/core/SortParser;Lio/github/gerkiss/kontinue/core/SortCursorSerializer;)V
+	public synthetic fun <init> (Lio/github/gerkiss/kontinue/core/PaginationConfig;Lio/github/gerkiss/kontinue/core/SortParser;Lio/github/gerkiss/kontinue/core/SortCursorSerializer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getConfig ()Lio/github/gerkiss/kontinue/core/PaginationConfig;
 	public final fun getCursorSerializer ()Lio/github/gerkiss/kontinue/core/SortCursorSerializer;
+	public final fun getSortParser ()Lio/github/gerkiss/kontinue/core/SortParser;
 	public final fun normalizeRequest (Lio/github/gerkiss/kontinue/core/RawPageRequest;)Lio/github/gerkiss/kontinue/core/PageRequest;
 }
 
@@ -328,6 +330,10 @@ public abstract interface class io/github/gerkiss/kontinue/core/SortFieldScreene
 public abstract interface class io/github/gerkiss/kontinue/core/SortFieldValueMapper {
 	public abstract fun fromString (Ljava/lang/String;)Ljava/lang/Object;
 	public abstract fun toString (Ljava/lang/Object;)Ljava/lang/String;
+}
+
+public abstract interface class io/github/gerkiss/kontinue/core/SortParser {
+	public abstract fun parse (Lio/github/gerkiss/kontinue/core/PaginationConfig;Ljava/util/List;)Ljava/util/List;
 }
 
 public final class io/github/gerkiss/kontinue/core/SortPlan {

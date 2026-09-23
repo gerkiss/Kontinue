@@ -11,7 +11,7 @@ import io.github.gerkiss.kontinue.core.cursor.DefaultSortCursorSerializer
  * token depends on something only the request knows, such as a per-tenant signing key:
  *
  * ```kotlin
- * val pagination = Pagination(config, SignedCursorSerializer(tenantKey(call)))
+ * val pagination = Pagination(config, cursorSerializer = SignedCursorSerializer(tenantKey(call)))
  * ```
  *
  * That is deliberately the only way to vary the serializer, and it is why neither
@@ -20,14 +20,17 @@ import io.github.gerkiss.kontinue.core.cursor.DefaultSortCursorSerializer
  * in a single object is what makes them impossible to mismatch.
  *
  * @param config Page-size, sort and null-ordering policy
+ * @param sortParser Reads the request's sort values, for a convention other than `field,direction`
  * @param cursorSerializer Turns a cursor into a token and back, for both directions of a page
  */
 public class Pagination(
     public val config: PaginationConfig = PaginationConfig(),
+    public val sortParser: SortParser = DefaultSortParser,
     public val cursorSerializer: SortCursorSerializer = DefaultSortCursorSerializer
 ) {
-    private val normalizer: PageRequestNormalizer = DefaultPageRequestNormalizer(
+    private val normalizer = PageRequestNormalizer(
         config = config,
+        sortParser = sortParser,
         cursorSerializer = cursorSerializer
     )
 
