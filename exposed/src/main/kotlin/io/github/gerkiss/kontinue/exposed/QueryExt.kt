@@ -135,7 +135,8 @@ internal fun Query.paginated(
             removedSorts = plan.removed,
             addedSorts = plan.added,
             appliedSorts = plan.applied,
-            ignoredSorts = screened.ignored
+            ignoredSorts = screened.ignored,
+            duplicateSorts = request.duplicateSorts
         )
     )
 }

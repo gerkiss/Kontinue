@@ -525,6 +525,22 @@ class QueryExtTest {
         assertTrue(removedFields.contains("books.title"))
     }
 
+    @Test
+    fun `given a duplicate sort and the FIRST_WINS policy, when paginated, then the dropped sort is in duplicateSorts`() {
+        val config = paginationConfig {
+            defaultSortDirection = SortDirection.ASC
+            duplicateSortPolicy = DuplicateSortPolicy.FIRST_WINS
+        }
+        val pagination = Pagination(config)
+        val rawRequest = RawPageRequest(pageSize = "5", cursor = null, sorts = listOf("title,asc", "title,desc"))
+        val request = pagination.normalizeRequest(rawRequest)
+
+        val page = withDatabaseContext { Books.selectAll().paginated(pagination, request) }
+
+        val duplicates = page.metadata.duplicateSorts.map { it.field to it.direction }
+        assertEquals(listOf("title" to SortDirection.DESC), duplicates)
+    }
+
     // endregion
 
     // region join

@@ -16,7 +16,8 @@ class PageExtTest {
                 removedSorts = emptyList(),
                 addedSorts = emptyList(),
                 appliedSorts = emptyList(),
-                ignoredSorts = emptyList()
+                ignoredSorts = emptyList(),
+                duplicateSorts = emptyList()
             )
         )
 

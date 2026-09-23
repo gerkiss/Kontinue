@@ -11,11 +11,18 @@ internal class DefaultPageRequestNormalizer(
     val cursorSerializer: SortCursorSerializer
 ) : PageRequestNormalizer {
 
-    override fun normalize(request: RawPageRequest): PageRequest = PageRequest(
-        pageSize = parsePageSize(request.pageSize),
-        sorts = applyDuplicateSortPolicy(parseSorts(request.sorts)),
-        cursor = parseCursor(request.cursor)
-    )
+    override fun normalize(request: RawPageRequest): PageRequest {
+        val pageSize = parsePageSize(request.pageSize)
+        val deduplicated = applyDuplicateSortPolicy(parseSorts(request.sorts))
+        val cursor = parseCursor(request.cursor)
+
+        return PageRequest(
+            pageSize = pageSize,
+            sorts = deduplicated.kept,
+            cursor = cursor,
+            duplicateSorts = deduplicated.duplicates
+        )
+    }
 
     private fun parsePageSize(raw: String?): Int {
         val pageSize = when {
@@ -73,33 +80,32 @@ internal class DefaultPageRequestNormalizer(
         SortSpec(field = field, direction = direction)
     }
 
-    /**
-     * What the non-ERROR policies drop is not reported back to the client, as [PageMetadata]
-     * spells out. Surfacing it would mean carrying the dropped sorts all the way to the query
-     * layer, which is not worth the coupling for an advisory field.
-     */
-    private fun applyDuplicateSortPolicy(sorts: List<SortSpec>): List<SortSpec> {
-        if (sorts.isEmpty()) return emptyList()
+    /** The sorts that name each field once, and the ones a policy discarded to get there. */
+    private data class DeduplicatedSorts(
+        val kept: List<SortSpec>,
+        val duplicates: List<SortSpec>
+    )
 
-        return when (config.duplicateSortPolicy) {
+    private fun applyDuplicateSortPolicy(sorts: List<SortSpec>): DeduplicatedSorts =
+        when (config.duplicateSortPolicy) {
             DuplicateSortPolicy.ERROR -> {
                 val seen = HashSet<String>(sorts.size)
                 val dup = sorts.firstOrNull { !seen.add(it.field) }?.field
                 if (dup != null) throw InvalidSortException("Duplicate sort field: '$dup'")
-                sorts
+                DeduplicatedSorts(kept = sorts, duplicates = emptyList())
             }
 
             DuplicateSortPolicy.FIRST_WINS -> {
                 val seen = HashSet<String>(sorts.size)
-                sorts.filter { seen.add(it.field) }
+                val (kept, duplicates) = sorts.partition { seen.add(it.field) }
+                DeduplicatedSorts(kept = kept, duplicates = duplicates)
             }
 
             DuplicateSortPolicy.LAST_WINS -> {
-                val lastIndexByField = HashMap<String, Int>(sorts.size)
-                for (i in sorts.indices) lastIndexByField[sorts[i].field] = i
-                sorts.filterIndexed { i, s -> lastIndexByField[s.field] == i }
+                val seen = HashSet<String>(sorts.size)
+                val (kept, duplicates) = sorts.reversed().partition { seen.add(it.field) }
+                DeduplicatedSorts(kept = kept.reversed(), duplicates = duplicates.reversed())
             }
         }
-    }
 
 }

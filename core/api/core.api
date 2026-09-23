@@ -114,16 +114,18 @@ public final class io/github/gerkiss/kontinue/core/PageExtKt {
 }
 
 public final class io/github/gerkiss/kontinue/core/PageMetadata {
-	public fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
+	public fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
 	public final fun component1 ()Ljava/util/List;
 	public final fun component2 ()Ljava/util/List;
 	public final fun component3 ()Ljava/util/List;
 	public final fun component4 ()Ljava/util/List;
-	public final fun copy (Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)Lio/github/gerkiss/kontinue/core/PageMetadata;
-	public static synthetic fun copy$default (Lio/github/gerkiss/kontinue/core/PageMetadata;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lio/github/gerkiss/kontinue/core/PageMetadata;
+	public final fun component5 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)Lio/github/gerkiss/kontinue/core/PageMetadata;
+	public static synthetic fun copy$default (Lio/github/gerkiss/kontinue/core/PageMetadata;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lio/github/gerkiss/kontinue/core/PageMetadata;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAddedSorts ()Ljava/util/List;
 	public final fun getAppliedSorts ()Ljava/util/List;
+	public final fun getDuplicateSorts ()Ljava/util/List;
 	public final fun getIgnoredSorts ()Ljava/util/List;
 	public final fun getRemovedSorts ()Ljava/util/List;
 	public fun hashCode ()I
@@ -131,14 +133,17 @@ public final class io/github/gerkiss/kontinue/core/PageMetadata {
 }
 
 public final class io/github/gerkiss/kontinue/core/PageRequest {
-	public fun <init> (ILjava/util/List;Lio/github/gerkiss/kontinue/core/SortCursor;)V
+	public fun <init> (ILjava/util/List;Lio/github/gerkiss/kontinue/core/SortCursor;Ljava/util/List;)V
+	public synthetic fun <init> (ILjava/util/List;Lio/github/gerkiss/kontinue/core/SortCursor;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()I
 	public final fun component2 ()Ljava/util/List;
 	public final fun component3 ()Lio/github/gerkiss/kontinue/core/SortCursor;
-	public final fun copy (ILjava/util/List;Lio/github/gerkiss/kontinue/core/SortCursor;)Lio/github/gerkiss/kontinue/core/PageRequest;
-	public static synthetic fun copy$default (Lio/github/gerkiss/kontinue/core/PageRequest;ILjava/util/List;Lio/github/gerkiss/kontinue/core/SortCursor;ILjava/lang/Object;)Lio/github/gerkiss/kontinue/core/PageRequest;
+	public final fun component4 ()Ljava/util/List;
+	public final fun copy (ILjava/util/List;Lio/github/gerkiss/kontinue/core/SortCursor;Ljava/util/List;)Lio/github/gerkiss/kontinue/core/PageRequest;
+	public static synthetic fun copy$default (Lio/github/gerkiss/kontinue/core/PageRequest;ILjava/util/List;Lio/github/gerkiss/kontinue/core/SortCursor;Ljava/util/List;ILjava/lang/Object;)Lio/github/gerkiss/kontinue/core/PageRequest;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCursor ()Lio/github/gerkiss/kontinue/core/SortCursor;
+	public final fun getDuplicateSorts ()Ljava/util/List;
 	public final fun getPageSize ()I
 	public final fun getSorts ()Ljava/util/List;
 	public fun hashCode ()I

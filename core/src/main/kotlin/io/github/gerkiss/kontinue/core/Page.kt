@@ -33,13 +33,14 @@ public data class Page<T>(
  * entries appear within it, and [removedSorts] and [ignoredSorts] in the order the client wrote
  * them.
  *
- * One thing is not accounted for. Duplicates are settled before any of this, and what
- * [PaginationConfig.duplicateSortPolicy] discards is reported nowhere: under `FIRST_WINS`, a client
- * sending `title,asc` and `title,desc` is told that `books.title,asc` was applied, and never that
- * its second sort was dropped. Only `ERROR` makes a duplicate visible, by rejecting the request.
+ * The five account for the request in full:
  *
- * A name comes back qualified with the table it resolved to. [ignoredSorts] is the exception and
- * keeps what the client wrote, because no registry could qualify it.
+ * ```
+ * requested = (appliedSorts - addedSorts) + removedSorts + ignoredSorts + duplicateSorts
+ * ```
+ *
+ * A name comes back qualified with the table it resolved to. [ignoredSorts] and [duplicateSorts]
+ * are the exceptions and keep what the client wrote, because neither reached a registry.
  *
  * @param removedSorts Requested sorts dropped because they follow the tie-breaker, where they can
  * no longer affect the order
@@ -47,10 +48,13 @@ public data class Page<T>(
  * @param appliedSorts The sorts that actually reached the ORDER BY clause
  * @param ignoredSorts Requested sorts whose field is not registered, dropped because
  * [PaginationConfig.unsupportedSortFieldPolicy] allows it
+ * @param duplicateSorts Requested sorts naming a field another sort already named, dropped because
+ * [PaginationConfig.duplicateSortPolicy] allows it
  */
 public data class PageMetadata(
     val removedSorts: List<SortSpec>,
     val addedSorts: List<SortSpec>,
     val appliedSorts: List<SortSpec>,
-    val ignoredSorts: List<SortSpec>
+    val ignoredSorts: List<SortSpec>,
+    val duplicateSorts: List<SortSpec>
 )

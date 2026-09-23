@@ -238,6 +238,16 @@ class PageRequestNormalizerTest {
     }
 
     @Test
+    fun `given duplicate sort fields and the FIRST_WINS policy, when normalized, then the later occurrence is reported as a duplicate`() {
+        val config = paginationConfig { duplicateSortPolicy = DuplicateSortPolicy.FIRST_WINS }
+        val normalizer = testNormalizer(config = config)
+
+        val result = normalizer.normalize(rawRequest(sorts = listOf("name,asc", "name,desc")))
+
+        assertEquals(listOf(sort("name", SortDirection.DESC)), result.duplicateSorts)
+    }
+
+    @Test
     fun `given duplicate sort fields and the LAST_WINS policy, when normalized, then last occurrence is kept`() {
         val config = paginationConfig { duplicateSortPolicy = DuplicateSortPolicy.LAST_WINS }
         val normalizer = testNormalizer(config = config)
@@ -246,6 +256,16 @@ class PageRequestNormalizerTest {
 
         result.assertHasSort(sort("name", SortDirection.DESC))
         assertEquals(1, result.sorts.count { it.field == "name" })
+    }
+
+    @Test
+    fun `given duplicate sort fields and the LAST_WINS policy, when normalized, then the earlier occurrence is reported as a duplicate`() {
+        val config = paginationConfig { duplicateSortPolicy = DuplicateSortPolicy.LAST_WINS }
+        val normalizer = testNormalizer(config = config)
+
+        val result = normalizer.normalize(rawRequest(sorts = listOf("name,asc", "name,desc")))
+
+        assertEquals(listOf(sort("name", SortDirection.ASC)), result.duplicateSorts)
     }
 
     @Test
@@ -261,6 +281,18 @@ class PageRequestNormalizerTest {
                 sort("title", SortDirection.DESC),
                 sort("score", SortDirection.ASC)
             )
+        }
+    }
+
+    @Test
+    fun `given no duplicate sort fields, when normalized, then no sorts are reported as duplicates`() {
+        DuplicateSortPolicy.entries.forEach { policy ->
+            val config = paginationConfig { duplicateSortPolicy = policy }
+            val normalizer = testNormalizer(config = config)
+
+            val result = normalizer.normalize(rawRequest(sorts = listOf("name,asc", "title,desc")))
+
+            assertEquals(emptyList(), result.duplicateSorts)
         }
     }
 
