@@ -204,6 +204,15 @@ class PageRequestNormalizerTest {
     }
 
     @Test
+    fun `given sort with more parts than field and direction, when normalized, then throws`() {
+        val normalizer = testNormalizer()
+
+        assertFailsWith<InvalidSortException> {
+            normalizer.normalize(rawRequest(sorts = listOf("name,asc,desc")))
+        }
+    }
+
+    @Test
     fun `given sort with a separator but no direction, when normalized, then throws`() {
         val normalizer = testNormalizer()
 

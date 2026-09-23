@@ -62,7 +62,9 @@ internal class DefaultPageRequestNormalizer(
      * A sort token is positional ("field" or "field,direction"), so blank parts cannot be filtered
      * out before splitting: ",asc" would collapse to a single part and read "asc" as the field name.
      * An entirely blank token is dropped, because an empty query parameter carries no intent, but a
-     * token that is present with an empty field name is rejected rather than guessed at.
+     * token that is present with an empty field name is rejected rather than guessed at. A token
+     * carrying more than those two parts is rejected for the same reason: it asks for something the
+     * syntax has no room for, and picking one reading of it would be a guess.
      */
     private fun parseSorts(rawSorts: List<String>): List<SortSpec> = rawSorts.mapNotNull { raw ->
         if (raw.isBlank()) return@mapNotNull null
@@ -70,6 +72,7 @@ internal class DefaultPageRequestNormalizer(
         val parts = raw.split(",").map { it.trim() }
         val field = parts[0]
 
+        if (parts.size > 2) throw InvalidSortException("Sort must be 'field' or 'field,direction', got: '$raw'")
         if (field.isEmpty()) throw InvalidSortException("Sort field name must not be empty, got: '$raw'")
 
         val direction = parts.getOrNull(1)
