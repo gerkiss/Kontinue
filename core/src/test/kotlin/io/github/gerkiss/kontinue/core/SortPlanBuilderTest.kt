@@ -166,6 +166,33 @@ class SortPlanBuilderTest {
     }
 
     @Test
+    fun `given composite tie-breaker and no sorts, when plan is built, then added sorts keep tie-breaker order`() {
+        val result = build(
+            tieBreaker = listOf(TieBreakerField("org_id"), TieBreakerField("user_id")),
+            sorts = emptyList()
+        )
+
+        result.assertAddedCount(2)
+        result.assertAddedAt(0, sort("org_id"))
+        result.assertAddedAt(1, sort("user_id"))
+    }
+
+    @Test
+    fun `given several sorts after the tie-breaker, when plan is built, then removed sorts keep request order`() {
+        val result = build(
+            sorts = listOf(
+                sort("id", SortDirection.ASC),
+                sort("title", SortDirection.ASC),
+                sort("name", SortDirection.DESC)
+            )
+        )
+
+        result.assertRemovedCount(2)
+        result.assertRemovedAt(0, sort("title", SortDirection.ASC))
+        result.assertRemovedAt(1, sort("name", SortDirection.DESC))
+    }
+
+    @Test
     fun `given sorts unchanged by the tie-breaker, when plan is built, then no sorts are added or removed`() {
         val result = build(
             sorts = listOf(sort("name", SortDirection.ASC), sort("id", SortDirection.ASC))
@@ -204,6 +231,20 @@ class SortPlanBuilderTest {
             sort("name", SortDirection.ASC, pivotValue = "Alice"),
             sort("id", SortDirection.ASC, pivotValue = "42")
         )
+    }
+
+    @Test
+    fun `given cursor and a tie-breaker not in requested sorts, when plan is built, then the added sort carries its pivot value`() {
+        val cursor = SortCursor(
+            anchors = listOf(
+                anchor("name", SortDirection.ASC, value = "Alice"),
+                anchor("id", SortDirection.ASC, value = "42")
+            )
+        )
+
+        val result = build(sorts = listOf(sort("name", SortDirection.ASC)), cursor = cursor)
+
+        result.assertHasExactlyAdded(sort("id", SortDirection.ASC, pivotValue = "42"))
     }
 
     @Test

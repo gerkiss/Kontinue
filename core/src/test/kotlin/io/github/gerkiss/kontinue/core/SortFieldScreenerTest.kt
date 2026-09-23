@@ -59,6 +59,15 @@ class SortFieldScreenerTest {
     }
 
     @Test
+    fun `given several unregistered fields and the IGNORE policy, when screened, then ignored sorts keep request order`() {
+        val config = paginationConfig { unsupportedSortFieldPolicy = UnsupportedSortFieldPolicy.IGNORE }
+
+        val result = screen(config, sort("unknown"), sort("name"), sort("other"))
+
+        assertEquals(listOf(sort("unknown"), sort("other")), result.ignored)
+    }
+
+    @Test
     fun `given an unregistered field and the ERROR policy, when screened, then InvalidSortException names it`() {
         val config = paginationConfig { unsupportedSortFieldPolicy = UnsupportedSortFieldPolicy.ERROR }
 

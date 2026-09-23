@@ -74,11 +74,9 @@ internal class DefaultPageRequestNormalizer(
     }
 
     /**
-     * Note that what the non-ERROR policies drop here is not reported anywhere: it appears in
-     * neither [PageMetadata.removedSorts] nor [PageMetadata.ignoredSorts]. So a client sending
-     * "title,asc" and "title,desc" is told that "title,asc" was applied, but never that its second
-     * sort was discarded. Surfacing it would mean carrying the dropped sorts all the way to the
-     * query layer, which is not worth the coupling for an advisory field.
+     * What the non-ERROR policies drop is not reported back to the client, as [PageMetadata]
+     * spells out. Surfacing it would mean carrying the dropped sorts all the way to the query
+     * layer, which is not worth the coupling for an advisory field.
      */
     private fun applyDuplicateSortPolicy(sorts: List<SortSpec>): List<SortSpec> {
         if (sorts.isEmpty()) return emptyList()

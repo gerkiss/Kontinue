@@ -32,12 +32,13 @@ public object DefaultSortPlanBuilder : SortPlanBuilder {
         sorts: List<SortSpec>,
         cursor: SortCursor?
     ): SortPlan {
-        val applied = applyTieBreaker(config, tieBreaker, sorts)
+        val planned = applyTieBreaker(config, tieBreaker, sorts)
+        val applied = if (cursor == null) planned else bindCursor(planned, cursor)
 
         return SortPlan(
-            applied = if (cursor == null) applied else bindCursor(applied, cursor),
-            removed = sorts - applied.toSet(),
-            added = applied - sorts.toSet()
+            applied = applied,
+            removed = sorts.filter { sort -> applied.none { it.field == sort.field } },
+            added = applied.filter { sort -> sorts.none { it.field == sort.field } }
         )
     }
 
