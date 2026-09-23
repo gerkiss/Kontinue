@@ -1,6 +1,5 @@
 package io.github.gerkiss.kontinue.core.cursor
 
-import io.github.gerkiss.kontinue.core.SortDirection
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -12,6 +11,6 @@ internal data class SortCursorDto(
 @Serializable
 internal data class SortCursorAnchorDto(
     val field: String,
-    val direction: SortDirection,
+    val direction: String,
     val value: String?
 )

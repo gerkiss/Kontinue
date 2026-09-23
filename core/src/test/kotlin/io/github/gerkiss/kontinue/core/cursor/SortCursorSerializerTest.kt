@@ -26,7 +26,7 @@ class SortCursorSerializerTest {
             version = 1,
             anchors = listOf(anchor("id", SortDirection.ASC, value = "42"))
         )
-        val expectedJson = """{"version":1,"anchors":[{"field":"id","direction":"ASC","value":"42"}]}"""
+        val expectedJson = """{"version":1,"anchors":[{"field":"id","direction":"asc","value":"42"}]}"""
         val expectedBase64 = encodeBase64(expectedJson)
 
         val result = serializer.serialize(cursor)
@@ -41,7 +41,7 @@ class SortCursorSerializerTest {
 
     @Test
     fun `given a valid token, when deserialized, then correct cursor is returned`() {
-        val json = """{"version":1,"anchors":[{"field":"id","direction":"ASC","value":"42"}]}"""
+        val json = """{"version":1,"anchors":[{"field":"id","direction":"asc","value":"42"}]}"""
 
         val result = serializer.deserialize(encodeBase64(json))
 
@@ -55,7 +55,7 @@ class SortCursorSerializerTest {
     @Test
     fun `given a token with unknown json fields, when deserialized, then extra fields are ignored`() {
         val json =
-            """{"version":2,"anchors":[{"field":"id","direction":"ASC","value":"1","extra":"ignored"}],"unknownField":true}"""
+            """{"version":2,"anchors":[{"field":"id","direction":"asc","value":"1","extra":"ignored"}],"unknownField":true}"""
 
         val result = serializer.deserialize(encodeBase64(json))
 
@@ -117,6 +117,15 @@ class SortCursorSerializerTest {
     @Test
     fun `given a valid base64 but invalid json token, when deserialized, then null is returned`() {
         val result = serializer.deserialize(encodeBase64("not valid json"))
+
+        assertNull(result)
+    }
+
+    @Test
+    fun `given a token naming a direction that does not exist, when deserialized, then null is returned`() {
+        val json = """{"version":1,"anchors":[{"field":"id","direction":"sideways","value":"42"}]}"""
+
+        val result = serializer.deserialize(encodeBase64(json))
 
         assertNull(result)
     }
