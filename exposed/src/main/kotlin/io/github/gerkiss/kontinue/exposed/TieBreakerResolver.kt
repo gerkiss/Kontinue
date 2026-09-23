@@ -149,15 +149,6 @@ private fun Query.requireProjected(field: SortField<*>) {
     )
 }
 
-/**
- * Rewrites client sort names to qualified names so that a field is identified the same way no
- * matter whether the client spelled it "id" or "books.id". Unknown names are left alone for the
- * unsupported sort field policy to deal with.
- */
-internal fun List<SortFieldRegistry>.qualifySorts(sorts: List<SortSpec>): List<SortSpec> = sorts.map { sort ->
-    val field = firstNotNullOfOrNull { it.lookupField(sort.field) } ?: return@map sort
-    sort.copy(field = field.qualifiedName)
-}
 
 /** Null for references that are not backed by a column, which cannot come from this module. */
 private val SortField<*>.column: Column<*>?

@@ -1,8 +1,5 @@
 package io.github.gerkiss.kontinue.core
 
-import io.github.gerkiss.kontinue.core.helpers.assertHasExactlySort
-import io.github.gerkiss.kontinue.core.helpers.assertHasSort
-import io.github.gerkiss.kontinue.core.helpers.assertSortAt
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.core.stubs.sortCursorSerializerStub
 import io.github.gerkiss.kontinue.core.stubs.sortParserStub
@@ -155,100 +152,6 @@ class PageRequestNormalizerTest {
         val result = normalizer.normalize(rawRequest(sorts = listOf("anything")))
 
         assertEquals(parsed, result.sorts)
-    }
-
-    // endregion
-
-    // region Duplicate sort policy
-
-    @Test
-    fun `given duplicate sort fields and the ERROR policy, when normalized, then throws`() {
-        val config = paginationConfig { duplicateSortPolicy = DuplicateSortPolicy.ERROR }
-        val normalizer = testNormalizer(config = config)
-
-        assertFailsWith<InvalidSortException> {
-            normalizer.normalize(rawRequest(sorts = listOf("name,asc", "name,desc")))
-        }
-    }
-
-    @Test
-    fun `given duplicate sort fields and the FIRST_WINS policy, when normalized, then first occurrence is kept`() {
-        val config = paginationConfig { duplicateSortPolicy = DuplicateSortPolicy.FIRST_WINS }
-        val normalizer = testNormalizer(config = config)
-
-        val result = normalizer.normalize(rawRequest(sorts = listOf("name,asc", "name,desc")))
-
-        result.assertHasSort(sort("name", SortDirection.ASC))
-        assertEquals(1, result.sorts.count { it.field == "name" })
-    }
-
-    @Test
-    fun `given duplicate sort fields and the FIRST_WINS policy, when normalized, then the later occurrence is reported as a duplicate`() {
-        val config = paginationConfig { duplicateSortPolicy = DuplicateSortPolicy.FIRST_WINS }
-        val normalizer = testNormalizer(config = config)
-
-        val result = normalizer.normalize(rawRequest(sorts = listOf("name,asc", "name,desc")))
-
-        assertEquals(listOf(sort("name", SortDirection.DESC)), result.duplicateSorts)
-    }
-
-    @Test
-    fun `given duplicate sort fields and the LAST_WINS policy, when normalized, then last occurrence is kept`() {
-        val config = paginationConfig { duplicateSortPolicy = DuplicateSortPolicy.LAST_WINS }
-        val normalizer = testNormalizer(config = config)
-
-        val result = normalizer.normalize(rawRequest(sorts = listOf("name,asc", "name,desc")))
-
-        result.assertHasSort(sort("name", SortDirection.DESC))
-        assertEquals(1, result.sorts.count { it.field == "name" })
-    }
-
-    @Test
-    fun `given duplicate sort fields and the LAST_WINS policy, when normalized, then the earlier occurrence is reported as a duplicate`() {
-        val config = paginationConfig { duplicateSortPolicy = DuplicateSortPolicy.LAST_WINS }
-        val normalizer = testNormalizer(config = config)
-
-        val result = normalizer.normalize(rawRequest(sorts = listOf("name,asc", "name,desc")))
-
-        assertEquals(listOf(sort("name", SortDirection.ASC)), result.duplicateSorts)
-    }
-
-    @Test
-    fun `given no duplicate sort fields, when normalized, then all sorts are kept regardless of policy`() {
-        DuplicateSortPolicy.entries.forEach { policy ->
-            val config = paginationConfig { duplicateSortPolicy = policy }
-            val normalizer = testNormalizer(config = config)
-
-            val result = normalizer.normalize(rawRequest(sorts = listOf("name,asc", "title,desc", "score,asc")))
-
-            result.assertHasSort(
-                sort("name", SortDirection.ASC),
-                sort("title", SortDirection.DESC),
-                sort("score", SortDirection.ASC)
-            )
-        }
-    }
-
-    @Test
-    fun `given no duplicate sort fields, when normalized, then no sorts are reported as duplicates`() {
-        DuplicateSortPolicy.entries.forEach { policy ->
-            val config = paginationConfig { duplicateSortPolicy = policy }
-            val normalizer = testNormalizer(config = config)
-
-            val result = normalizer.normalize(rawRequest(sorts = listOf("name,asc", "title,desc")))
-
-            assertEquals(emptyList(), result.duplicateSorts)
-        }
-    }
-
-    @Test
-    fun `given the very same sort twice, when normalized, then a single occurrence is kept`() {
-        val config = paginationConfig { duplicateSortPolicy = DuplicateSortPolicy.FIRST_WINS }
-        val normalizer = testNormalizer(config = config)
-
-        val result = normalizer.normalize(rawRequest(sorts = listOf("name,asc", "name,asc")))
-
-        result.assertHasExactlySort(sort("name", SortDirection.ASC))
     }
 
     // endregion

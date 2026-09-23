@@ -30,8 +30,8 @@ public data class Page<T>(
  * entries the client never asked for, and each one carries the same pivot value it has there.
  *
  * Every list is ordered: [appliedSorts] in the order the query sorts by, [addedSorts] as those
- * entries appear within it, and [removedSorts] and [ignoredSorts] in the order the client wrote
- * them.
+ * entries appear within it, and [removedSorts], [ignoredSorts] and [duplicateSorts] in the order
+ * the client wrote them.
  *
  * The five account for the request in full:
  *
@@ -39,8 +39,8 @@ public data class Page<T>(
  * requested = (appliedSorts - addedSorts) + removedSorts + ignoredSorts + duplicateSorts
  * ```
  *
- * A name comes back qualified with the table it resolved to. [ignoredSorts] and [duplicateSorts]
- * are the exceptions and keep what the client wrote, because neither reached a registry.
+ * A name comes back qualified with the table it resolved to. [ignoredSorts] is the exception and
+ * keeps what the client wrote, because no registry could qualify it.
  *
  * @param removedSorts Requested sorts dropped because they follow the tie-breaker, where they can
  * no longer affect the order

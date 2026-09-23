@@ -6,19 +6,11 @@ internal class PageRequestNormalizer(
     val cursorSerializer: SortCursorSerializer
 ) {
 
-    fun normalize(request: RawPageRequest): PageRequest {
-        val pageSize = parsePageSize(request.pageSize)
-        val parsed = sortParser.parse(config, request.sorts)
-        val deduplicated = applyDuplicateSortPolicy(parsed)
-        val cursor = parseCursor(request.cursor)
-
-        return PageRequest(
-            pageSize = pageSize,
-            sorts = deduplicated.kept,
-            cursor = cursor,
-            duplicateSorts = deduplicated.duplicates
-        )
-    }
+    fun normalize(request: RawPageRequest): PageRequest = PageRequest(
+        pageSize = parsePageSize(request.pageSize),
+        sorts = sortParser.parse(config, request.sorts),
+        cursor = parseCursor(request.cursor)
+    )
 
     private fun parsePageSize(raw: String?): Int {
         val pageSize = when {
@@ -53,33 +45,4 @@ internal class PageRequestNormalizer(
 
         return cursor
     }
-
-    /** The sorts that name each field once, and the ones a policy discarded to get there. */
-    private data class DeduplicatedSorts(
-        val kept: List<SortSpec>,
-        val duplicates: List<SortSpec>
-    )
-
-    private fun applyDuplicateSortPolicy(sorts: List<SortSpec>): DeduplicatedSorts =
-        when (config.duplicateSortPolicy) {
-            DuplicateSortPolicy.ERROR -> {
-                val seen = HashSet<String>(sorts.size)
-                val dup = sorts.firstOrNull { !seen.add(it.field) }?.field
-                if (dup != null) throw InvalidSortException("Duplicate sort field: '$dup'")
-                DeduplicatedSorts(kept = sorts, duplicates = emptyList())
-            }
-
-            DuplicateSortPolicy.FIRST_WINS -> {
-                val seen = HashSet<String>(sorts.size)
-                val (kept, duplicates) = sorts.partition { seen.add(it.field) }
-                DeduplicatedSorts(kept = kept, duplicates = duplicates)
-            }
-
-            DuplicateSortPolicy.LAST_WINS -> {
-                val seen = HashSet<String>(sorts.size)
-                val (kept, duplicates) = sorts.reversed().partition { seen.add(it.field) }
-                DeduplicatedSorts(kept = kept.reversed(), duplicates = duplicates.reversed())
-            }
-        }
-
 }

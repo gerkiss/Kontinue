@@ -12,36 +12,76 @@ class SortFieldScreenerTest {
     private val screener = DefaultSortFieldScreener
 
     private val registry = SortFieldRegistry(
-        sortFieldStub<Int>(name = "id", table = "test_table"),
-        sortFieldStub<String>(name = "name", table = "test_table"),
+        sortFieldStub<Int>(name = "id", table = "books"),
+        sortFieldStub<String>(name = "name", table = "books"),
         sortFieldStub<Double>(
             reference = SortFieldReferenceStub(isNullable = true),
             name = "score",
-            table = "test_table"
+            table = "books"
         )
     )
 
-    private fun screen(config: PaginationConfig, vararg sorts: SortSpec) =
-        screener.screen(config, listOf(registry), sorts.toList())
+    private val otherRegistry = SortFieldRegistry(
+        sortFieldStub<Int>(name = "id", table = "authors"),
+        sortFieldStub<String>(name = "pen_name", table = "authors")
+    )
 
-    private fun sort(field: String) = SortSpec(field, SortDirection.ASC)
+    private fun screen(
+        config: PaginationConfig,
+        vararg sorts: SortSpec,
+        registries: List<SortFieldRegistry> = listOf(registry)
+    ) = screener.screen(config, registries, sorts.toList())
 
-    // region registered fields
+    private fun sort(field: String, direction: SortDirection = SortDirection.ASC) = SortSpec(field, direction)
+
+    // region name resolution
 
     @Test
-    fun `given no sorts, when screened, then nothing is supported and nothing is ignored`() {
+    fun `given no sorts, when screened, then every list is empty`() {
         val result = screen(paginationConfig())
 
         assertEquals(emptyList(), result.supported)
         assertEquals(emptyList(), result.ignored)
+        assertEquals(emptyList(), result.duplicates)
+    }
+
+    @Test
+    fun `given a simple name, when screened, then it is qualified with the table it resolved to`() {
+        val result = screen(paginationConfig(), sort("name"))
+
+        assertEquals(listOf(sort("books.name")), result.supported)
+    }
+
+    @Test
+    fun `given an already qualified name, when screened, then it is left as it is`() {
+        val result = screen(paginationConfig(), sort("books.name"))
+
+        assertEquals(listOf(sort("books.name")), result.supported)
     }
 
     @Test
     fun `given sorts naming registered fields, when screened, then all are supported in request order`() {
         val result = screen(paginationConfig(), sort("name"), sort("id"))
 
-        assertEquals(listOf(sort("name"), sort("id")), result.supported)
-        assertEquals(emptyList(), result.ignored)
+        assertEquals(listOf(sort("books.name"), sort("books.id")), result.supported)
+    }
+
+    @Test
+    fun `given two registries sharing a simple name, when screened, then the first registry wins`() {
+        val registries = listOf(registry, otherRegistry)
+
+        val result = screen(paginationConfig(), sort("id"), registries = registries)
+
+        assertEquals(listOf(sort("books.id")), result.supported)
+    }
+
+    @Test
+    fun `given two registries sharing a simple name and a qualified sort, when screened, then the named table wins`() {
+        val registries = listOf(registry, otherRegistry)
+
+        val result = screen(paginationConfig(), sort("authors.id"), registries = registries)
+
+        assertEquals(listOf(sort("authors.id")), result.supported)
     }
 
     // endregion
@@ -54,7 +94,7 @@ class SortFieldScreenerTest {
 
         val result = screen(config, sort("unknown"), sort("name"))
 
-        assertEquals(listOf(sort("name")), result.supported)
+        assertEquals(listOf(sort("books.name")), result.supported)
         assertEquals(listOf(sort("unknown")), result.ignored)
     }
 
@@ -110,7 +150,100 @@ class SortFieldScreenerTest {
 
         val result = screen(config, sort("score"))
 
-        assertEquals(listOf(sort("score")), result.supported)
+        assertEquals(listOf(sort("books.score")), result.supported)
+    }
+
+    // endregion
+
+    // region duplicate fields
+
+    @Test
+    fun `given duplicate sort fields and the ERROR policy, when screened, then throws`() {
+        val config = paginationConfig { duplicateSortPolicy = DuplicateSortPolicy.ERROR }
+
+        assertFailsWith<InvalidSortException> {
+            screen(config, sort("name"), sort("name", SortDirection.DESC))
+        }
+    }
+
+    /**
+     * The names reach the policy already resolved, so two spellings of one field are the same
+     * duplicate as two identical spellings.
+     */
+    @Test
+    fun `given the same field spelled simply and qualified with the ERROR policy, when screened, then throws`() {
+        val config = paginationConfig { duplicateSortPolicy = DuplicateSortPolicy.ERROR }
+
+        assertFailsWith<InvalidSortException> {
+            screen(config, sort("name"), sort("books.name", SortDirection.DESC))
+        }
+    }
+
+    @Test
+    fun `given duplicate sort fields and the FIRST_WINS policy, when screened, then first occurrence is kept`() {
+        val config = paginationConfig { duplicateSortPolicy = DuplicateSortPolicy.FIRST_WINS }
+
+        val result = screen(config, sort("name"), sort("name", SortDirection.DESC))
+
+        assertEquals(listOf(sort("books.name")), result.supported)
+    }
+
+    @Test
+    fun `given duplicate sort fields and the FIRST_WINS policy, when screened, then the later occurrence is reported as a duplicate`() {
+        val config = paginationConfig { duplicateSortPolicy = DuplicateSortPolicy.FIRST_WINS }
+
+        val result = screen(config, sort("name"), sort("name", SortDirection.DESC))
+
+        assertEquals(listOf(sort("books.name", SortDirection.DESC)), result.duplicates)
+    }
+
+    @Test
+    fun `given duplicate sort fields and the LAST_WINS policy, when screened, then last occurrence is kept`() {
+        val config = paginationConfig { duplicateSortPolicy = DuplicateSortPolicy.LAST_WINS }
+
+        val result = screen(config, sort("name"), sort("name", SortDirection.DESC))
+
+        assertEquals(listOf(sort("books.name", SortDirection.DESC)), result.supported)
+    }
+
+    @Test
+    fun `given duplicate sort fields and the LAST_WINS policy, when screened, then the earlier occurrence is reported as a duplicate`() {
+        val config = paginationConfig { duplicateSortPolicy = DuplicateSortPolicy.LAST_WINS }
+
+        val result = screen(config, sort("name"), sort("name", SortDirection.DESC))
+
+        assertEquals(listOf(sort("books.name")), result.duplicates)
+    }
+
+    @Test
+    fun `given no duplicate sort fields, when screened, then all sorts are kept regardless of policy`() {
+        DuplicateSortPolicy.entries.forEach { policy ->
+            val config = paginationConfig { duplicateSortPolicy = policy }
+
+            val result = screen(config, sort("name"), sort("id", SortDirection.DESC))
+
+            assertEquals(listOf(sort("books.name"), sort("books.id", SortDirection.DESC)), result.supported)
+        }
+    }
+
+    @Test
+    fun `given no duplicate sort fields, when screened, then no sorts are reported as duplicates`() {
+        DuplicateSortPolicy.entries.forEach { policy ->
+            val config = paginationConfig { duplicateSortPolicy = policy }
+
+            val result = screen(config, sort("name"), sort("id"))
+
+            assertEquals(emptyList(), result.duplicates)
+        }
+    }
+
+    @Test
+    fun `given the very same sort twice, when screened, then a single occurrence is kept`() {
+        val config = paginationConfig { duplicateSortPolicy = DuplicateSortPolicy.FIRST_WINS }
+
+        val result = screen(config, sort("name"), sort("name"))
+
+        assertEquals(listOf(sort("books.name")), result.supported)
     }
 
     // endregion

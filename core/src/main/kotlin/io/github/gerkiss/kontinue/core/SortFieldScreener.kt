@@ -3,16 +3,24 @@ package io.github.gerkiss.kontinue.core
 /**
  * The requested sorts this query is willing to serve, and the ones it drops.
  *
- * @param supported The sorts that name a field the query exposes, in the order they were requested
- * @param ignored The sorts dropped because their field is not registered
+ * @param supported The sorts that name a field the query exposes, qualified with the table the
+ * name resolved to, in the order they were requested
+ * @param ignored The sorts dropped because their field is not registered, keeping the name the
+ * client wrote since no registry could qualify it
+ * @param duplicates The sorts dropped because an earlier or later one resolved to the same field
  */
 public data class ScreenedSorts(
     val supported: List<SortSpec>,
-    val ignored: List<SortSpec>
+    val ignored: List<SortSpec>,
+    val duplicates: List<SortSpec>
 )
 
 /**
  * Decides which of the client's sorts a query may order by, before any plan is made of them.
+ *
+ * Resolving a name is what makes the rest possible, so it happens here: "title" and "books.title"
+ * are the same field once a registry has been asked, and only then can they be told apart from two
+ * genuinely different sorts.
  *
  * This runs ahead of [SortPlanBuilder] on purpose. The plan appends the tie-breaker and drops
  * whatever follows it, so a sort screened out later would be judged by where it happened to sit in
@@ -33,6 +41,27 @@ public object DefaultSortFieldScreener : SortFieldScreener {
         registries: List<SortFieldRegistry>,
         sorts: List<SortSpec>
     ): ScreenedSorts {
+        val resolved = applyUnsupportedSortFieldPolicy(config, registries, sorts)
+        val deduplicated = applyDuplicateSortPolicy(config, resolved.supported)
+
+        return ScreenedSorts(
+            supported = deduplicated.kept,
+            ignored = resolved.ignored,
+            duplicates = deduplicated.duplicates
+        )
+    }
+
+    /** The sorts a registry knows, qualified with the field they resolved to, and the rest. */
+    private data class ResolvedSorts(
+        val supported: List<SortSpec>,
+        val ignored: List<SortSpec>
+    )
+
+    private fun applyUnsupportedSortFieldPolicy(
+        config: PaginationConfig,
+        registries: List<SortFieldRegistry>,
+        sorts: List<SortSpec>
+    ): ResolvedSorts {
         val supported = mutableListOf<SortSpec>()
         val ignored = mutableListOf<SortSpec>()
 
@@ -46,13 +75,45 @@ public object DefaultSortFieldScreener : SortFieldScreener {
 
                     UnsupportedSortFieldPolicy.IGNORE -> ignored += sort
                 }
-            } else if (field.reference.isNullable && config.nullableSortFieldPolicy == NullableSortFieldPolicy.ERROR) {
-                throw InvalidSortException("Sorting by nullable field '${sort.field}' is not allowed by this configuration")
-            } else {
-                supported += sort
+
+                continue
             }
+
+            if (field.reference.isNullable && config.nullableSortFieldPolicy == NullableSortFieldPolicy.ERROR) {
+                throw InvalidSortException("Sorting by nullable field '${sort.field}' is not allowed by this configuration")
+            }
+
+            supported += sort.copy(field = field.qualifiedName)
         }
 
-        return ScreenedSorts(supported = supported, ignored = ignored)
+        return ResolvedSorts(supported = supported, ignored = ignored)
     }
+
+    /** The sorts that name each field once, and the ones a policy discarded to get there. */
+    private data class DeduplicatedSorts(
+        val kept: List<SortSpec>,
+        val duplicates: List<SortSpec>
+    )
+
+    private fun applyDuplicateSortPolicy(config: PaginationConfig, sorts: List<SortSpec>): DeduplicatedSorts =
+        when (config.duplicateSortPolicy) {
+            DuplicateSortPolicy.ERROR -> {
+                val seen = HashSet<String>(sorts.size)
+                val dup = sorts.firstOrNull { !seen.add(it.field) }?.field
+                if (dup != null) throw InvalidSortException("Sorted twice by '$dup'")
+                DeduplicatedSorts(kept = sorts, duplicates = emptyList())
+            }
+
+            DuplicateSortPolicy.FIRST_WINS -> {
+                val seen = HashSet<String>(sorts.size)
+                val (kept, duplicates) = sorts.partition { seen.add(it.field) }
+                DeduplicatedSorts(kept = kept, duplicates = duplicates)
+            }
+
+            DuplicateSortPolicy.LAST_WINS -> {
+                val seen = HashSet<String>(sorts.size)
+                val (kept, duplicates) = sorts.reversed().partition { seen.add(it.field) }
+                DeduplicatedSorts(kept = kept.reversed(), duplicates = duplicates.reversed())
+            }
+        }
 }

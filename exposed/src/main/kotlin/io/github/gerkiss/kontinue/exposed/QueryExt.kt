@@ -101,7 +101,7 @@ internal fun Query.paginated(
     val screened = sortFieldScreener.screen(
         config = pagination.config,
         registries = registries,
-        sorts = registries.qualifySorts(request.sorts)
+        sorts = request.sorts
     )
 
     val plan = sortPlanBuilder.build(
@@ -136,7 +136,7 @@ internal fun Query.paginated(
             addedSorts = plan.added,
             appliedSorts = plan.applied,
             ignoredSorts = screened.ignored,
-            duplicateSorts = request.duplicateSorts
+            duplicateSorts = screened.duplicates
         )
     )
 }

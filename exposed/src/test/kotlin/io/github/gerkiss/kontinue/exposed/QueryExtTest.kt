@@ -525,6 +525,25 @@ class QueryExtTest {
         assertTrue(removedFields.contains("books.title"))
     }
 
+    /**
+     * The duplicate policy reads names that a registry has already resolved, so it cannot be
+     * escaped by spelling one of the two occurrences differently.
+     */
+    @Test
+    fun `given the same field sorted twice under different spellings and the ERROR policy, when paginated, then throws`() {
+        val config = paginationConfig {
+            defaultSortDirection = SortDirection.ASC
+            duplicateSortPolicy = DuplicateSortPolicy.ERROR
+        }
+        val pagination = Pagination(config)
+        val rawRequest = RawPageRequest(pageSize = "5", cursor = null, sorts = listOf("title,asc", "books.title,desc"))
+        val request = pagination.normalizeRequest(rawRequest)
+
+        assertFailsWith<InvalidSortException> {
+            withDatabaseContext { Books.selectAll().paginated(pagination, request) }
+        }
+    }
+
     @Test
     fun `given a duplicate sort and the FIRST_WINS policy, when paginated, then the dropped sort is in duplicateSorts`() {
         val config = paginationConfig {
@@ -538,7 +557,7 @@ class QueryExtTest {
         val page = withDatabaseContext { Books.selectAll().paginated(pagination, request) }
 
         val duplicates = page.metadata.duplicateSorts.map { it.field to it.direction }
-        assertEquals(listOf("title" to SortDirection.DESC), duplicates)
+        assertEquals(listOf("books.title" to SortDirection.DESC), duplicates)
     }
 
     // endregion
