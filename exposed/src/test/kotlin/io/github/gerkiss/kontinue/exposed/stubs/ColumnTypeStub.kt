@@ -4,11 +4,11 @@ import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.ColumnType
 import org.jetbrains.exposed.v1.core.Table
 
-fun <T : Any> columnTypeStub(
+internal fun <T : Any> columnTypeStub(
     block: ColumnTypeStub<T>.() -> Unit = {}
 ): ColumnTypeStub<T> = ColumnTypeStub<T>().apply(block)
 
-class ColumnTypeStub<T : Any>(
+internal class ColumnTypeStub<T : Any>(
     var onValueFromDB: (Any) -> T = { _ ->
         error("ColumnTypeStub.onValueFromDB was not configured")
     },
@@ -24,5 +24,5 @@ class ColumnTypeStub<T : Any>(
     override fun valueToDB(value: T?): Any? = if (value == null) null else onValueToDB(value)
 }
 
-fun <T : Any> Table.stub(name: String, stub: ColumnTypeStub<T>): Column<T> =
+internal fun <T : Any> Table.stub(name: String, stub: ColumnTypeStub<T>): Column<T> =
     registerColumn(name, stub)

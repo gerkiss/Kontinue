@@ -1,6 +1,8 @@
 package io.github.gerkiss.kontinue.core
 
+import io.github.gerkiss.kontinue.core.helpers.anchor
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
+import io.github.gerkiss.kontinue.core.helpers.sort
 import io.github.gerkiss.kontinue.core.stubs.sortCursorSerializerStub
 import io.github.gerkiss.kontinue.core.stubs.sortParserStub
 import kotlin.test.*
@@ -22,12 +24,6 @@ class PageRequestNormalizerTest {
         sorts: List<String> = emptyList(),
         cursor: String? = null
     ) = RawPageRequest(pageSize = pageSize, sorts = sorts, cursor = cursor)
-
-    private fun sort(field: String, direction: SortDirection = SortDirection.ASC, pivotValue: String? = null) =
-        SortSpec(field = field, direction = direction, pivotValue = pivotValue)
-
-    private fun anchor(field: String, direction: SortDirection = SortDirection.ASC, value: String? = null) =
-        SortCursorAnchor(field = field, direction = direction, value = value)
 
     // region Page size
 

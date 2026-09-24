@@ -1,5 +1,6 @@
 package io.github.gerkiss.kontinue.core
 
+import io.github.gerkiss.kontinue.core.helpers.anchor
 import kotlin.io.encoding.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -8,9 +9,6 @@ import kotlin.test.assertNull
 class SortCursorSerializerTest {
 
     private val serializer = DefaultSortCursorSerializer
-
-    private fun anchor(field: String, direction: SortDirection = SortDirection.ASC, value: String? = null) =
-        SortCursorAnchor(field = field, direction = direction, value = value)
 
     private fun encodeBase64(json: String) = Base64.UrlSafe.encode(json.toByteArray(Charsets.UTF_8))
     private fun decodeBase64(token: String) = Base64.UrlSafe.decode(token).toString(Charsets.UTF_8)

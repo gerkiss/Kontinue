@@ -1,7 +1,9 @@
 package io.github.gerkiss.kontinue.exposed
 
 import io.github.gerkiss.kontinue.core.*
+import io.github.gerkiss.kontinue.core.helpers.assertBoundSortField
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
+import io.github.gerkiss.kontinue.exposed.helpers.assertNullFlagSpec
 import io.github.gerkiss.kontinue.exposed.stubs.lexicographicPredicateBuilderStub
 import io.github.gerkiss.kontinue.exposed.stubs.nullFlagSpecBuilderStub
 import kotlin.test.Test
@@ -157,7 +159,7 @@ class WhereClauseBuilderTest {
         builder(nullFlagSpecBuilder).build(config, boundPlan(bound))
 
         val valueComponent = assertIs<ValueComponent<*>>(capturedComponents[1])
-        assertEquals(bound, valueComponent.field)
+        assertBoundSortField(bound, valueComponent.field)
     }
 
     @Test
@@ -169,7 +171,7 @@ class WhereClauseBuilderTest {
         builder(nullFlagSpecBuilder(nullFlagSpec)).build(config, boundPlan(bound))
 
         val nullComponent = assertIs<NullComponent>(capturedComponents[0])
-        assertEquals(nullFlagSpec, nullComponent.spec)
+        assertNullFlagSpec(nullFlagSpec, nullComponent.spec)
     }
 
     @Test

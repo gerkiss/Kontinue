@@ -1,18 +1,14 @@
 package io.github.gerkiss.kontinue.core
 
 import io.github.gerkiss.kontinue.core.helpers.*
+import io.github.gerkiss.kontinue.core.helpers.anchor
+import io.github.gerkiss.kontinue.core.helpers.sort
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
 class SortPlanBuilderTest {
 
     private val builder = DefaultSortPlanBuilder
-
-    private fun sort(field: String, direction: SortDirection = SortDirection.ASC, pivotValue: String? = null) =
-        SortSpec(field = field, direction = direction, pivotValue = pivotValue)
-
-    private fun anchor(field: String, direction: SortDirection = SortDirection.ASC, value: String? = null) =
-        SortCursorAnchor(field = field, direction = direction, value = value)
 
     private fun build(
         config: PaginationConfig = paginationConfig(),

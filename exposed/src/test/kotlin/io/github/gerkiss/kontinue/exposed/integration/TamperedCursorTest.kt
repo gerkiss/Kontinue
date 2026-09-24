@@ -7,6 +7,7 @@ import io.github.gerkiss.kontinue.core.RawPageRequest
 import io.github.gerkiss.kontinue.core.SortCursor
 import io.github.gerkiss.kontinue.core.SortCursorAnchor
 import io.github.gerkiss.kontinue.core.SortDirection
+import io.github.gerkiss.kontinue.core.helpers.anchor
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.exposed.SortableTable
 import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
@@ -68,9 +69,6 @@ class TamperedCursorTest {
     private fun request(pageSize: String, cursor: String? = null, sorts: List<String> = emptyList()) =
         pagination.normalizeRequest(RawPageRequest(pageSize = pageSize, cursor = cursor, sorts = sorts))
 
-    private fun anchor(field: String, value: String?, direction: SortDirection = SortDirection.ASC) =
-        SortCursorAnchor(field = field, direction = direction, value = value)
-
     private fun tamperedToken(vararg anchors: SortCursorAnchor) =
         DefaultSortCursorSerializer.serialize(SortCursor(anchors = anchors.toList()))
 
@@ -84,8 +82,8 @@ class TamperedCursorTest {
     @Test
     fun `given a cursor value crafted to break out of its string literal, when paginated, then it narrows the query as an ordinary value`() {
         val token = tamperedToken(
-            anchor("tamper_books.title", "Alpha' OR '1'='1"),
-            anchor("tamper_books.id", "1")
+            anchor("tamper_books.title", value = "Alpha' OR '1'='1"),
+            anchor("tamper_books.id", value = "1")
         )
 
         val craftedRequest = request("10", cursor = token, sorts = listOf("title,asc"))
@@ -102,8 +100,8 @@ class TamperedCursorTest {
     @Test
     fun `given a cursor value carrying a statement terminator, when paginated, then nothing is executed beyond the query`() {
         val token = tamperedToken(
-            anchor("tamper_books.title", "zzz'; DROP TABLE tamper_books; --"),
-            anchor("tamper_books.id", "5")
+            anchor("tamper_books.title", value = "zzz'; DROP TABLE tamper_books; --"),
+            anchor("tamper_books.id", value = "5")
         )
 
         val craftedRequest = request("10", cursor = token, sorts = listOf("title,asc"))
@@ -143,7 +141,7 @@ class TamperedCursorTest {
 
     @Test
     fun `given a cursor value the column's type cannot read, when paginated, then InvalidCursorException names the column`() {
-        val token = tamperedToken(anchor("tamper_books.id", "not-a-number"))
+        val token = tamperedToken(anchor("tamper_books.id", value = "not-a-number"))
 
         val craftedRequest = request("10", cursor = token, sorts = listOf("id,asc"))
 
@@ -157,7 +155,7 @@ class TamperedCursorTest {
 
     @Test
     fun `given a cursor anchored on a field the request does not sort by, when paginated, then InvalidCursorException is thrown`() {
-        val token = tamperedToken(anchor("tamper_books.score", "1.0"))
+        val token = tamperedToken(anchor("tamper_books.score", value = "1.0"))
 
         val craftedRequest = request("10", cursor = token, sorts = listOf("title,asc"))
 
@@ -169,8 +167,8 @@ class TamperedCursorTest {
     @Test
     fun `given a cursor anchored with a direction the request does not sort by, when paginated, then InvalidCursorException is thrown`() {
         val token = tamperedToken(
-            anchor("tamper_books.title", "Alpha", direction = SortDirection.DESC),
-            anchor("tamper_books.id", "1")
+            anchor("tamper_books.title", SortDirection.DESC, "Alpha"),
+            anchor("tamper_books.id", value = "1")
         )
 
         val craftedRequest = request("10", cursor = token, sorts = listOf("title,asc"))
@@ -183,8 +181,8 @@ class TamperedCursorTest {
     @Test
     fun `given a cursor carrying null for a non-nullable field, when paginated, then InvalidCursorException names the field`() {
         val token = tamperedToken(
-            anchor("tamper_books.title", null),
-            anchor("tamper_books.id", "1")
+            anchor("tamper_books.title", value = null),
+            anchor("tamper_books.id", value = "1")
         )
 
         val craftedRequest = request("10", cursor = token, sorts = listOf("title,asc"))

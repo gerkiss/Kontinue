@@ -4,6 +4,7 @@ import io.github.gerkiss.kontinue.core.helpers.assertHasExactlySorts
 import io.github.gerkiss.kontinue.core.helpers.assertHasSorts
 import io.github.gerkiss.kontinue.core.helpers.assertSortAt
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
+import io.github.gerkiss.kontinue.core.helpers.sort
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
@@ -13,9 +14,6 @@ class SortParserTest {
 
     private fun parse(vararg rawSorts: String, config: PaginationConfig = paginationConfig()) =
         parser.parse(config, rawSorts.toList())
-
-    private fun sort(field: String, direction: SortDirection = SortDirection.ASC) =
-        SortSpec(field = field, direction = direction)
 
     // region direction
 

@@ -1,6 +1,7 @@
 package io.github.gerkiss.kontinue.core
 
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
+import io.github.gerkiss.kontinue.core.helpers.sort
 import io.github.gerkiss.kontinue.core.stubs.SortFieldReferenceStub
 import io.github.gerkiss.kontinue.core.stubs.sortFieldStub
 import kotlin.test.Test
@@ -31,8 +32,6 @@ class SortFieldScreenerTest {
         vararg sorts: SortSpec,
         registries: List<SortFieldRegistry> = listOf(registry)
     ) = screener.screen(config, registries, sorts.toList())
-
-    private fun sort(field: String, direction: SortDirection = SortDirection.ASC) = SortSpec(field, direction)
 
     // region name resolution
 

@@ -1,5 +1,6 @@
 package io.github.gerkiss.kontinue.core.helpers
 
+import io.github.gerkiss.kontinue.core.BoundSortField
 import io.github.gerkiss.kontinue.core.BoundSortPlan
 import io.github.gerkiss.kontinue.core.SortField
 import io.github.gerkiss.kontinue.core.SortSpec
@@ -8,19 +9,24 @@ import kotlin.test.assertNotNull
 
 // region fields
 
-internal fun BoundSortPlan.assertBoundAt(index: Int, sort: SortSpec, field: SortField<*>) {
-    val entry = fields.getOrNull(index)
-    assertNotNull(entry, "Expected a bound field at index $index, but the plan holds only ${fields.size}")
-    assertSort(sort, entry.sort)
-    assertSortField(field, entry.field)
+fun assertBoundSortField(expected: BoundSortField<*>, actual: BoundSortField<*>?) {
+    assertNotNull(actual, "Expected a bound field for '${expected.sort.field}', but it was not found")
+    assertSort(expected.sort, actual.sort)
+    assertSortField(expected.field, actual.field)
 }
 
-internal fun BoundSortPlan.assertHasExactlyBound(vararg entries: Pair<SortSpec, SortField<*>>) {
+fun BoundSortPlan.assertBoundAt(index: Int, sort: SortSpec, field: SortField<*>) {
+    val entry = fields.getOrNull(index)
+    assertNotNull(entry, "Expected a bound field at index $index, but the plan holds only ${fields.size}")
+    assertBoundSortField(BoundSortField(sort = sort, field = field), entry)
+}
+
+fun BoundSortPlan.assertHasExactlyBound(vararg entries: Pair<SortSpec, SortField<*>>) {
     assertBoundCount(entries.size)
     entries.forEachIndexed { index, (sort, field) -> assertBoundAt(index, sort, field) }
 }
 
-internal fun BoundSortPlan.assertBoundCount(count: Int) =
+fun BoundSortPlan.assertBoundCount(count: Int) =
     assertEquals(count, fields.size, "Expected $count bound field(s), got ${fields.size}")
 
 // endregion

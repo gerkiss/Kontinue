@@ -2,11 +2,11 @@ package io.github.gerkiss.kontinue.exposed.stubs
 
 import io.github.gerkiss.kontinue.exposed.CursorValueCodec
 
-fun <T : Any> cursorValueCodecStub(
+internal fun <T : Any> cursorValueCodecStub(
     block: CursorValueCodecStub<T>.() -> Unit = {}
 ): CursorValueCodecStub<T> = CursorValueCodecStub<T>().apply(block)
 
-class CursorValueCodecStub<T : Any>(
+internal class CursorValueCodecStub<T : Any>(
     var onEncode: (T) -> String = { _ ->
         error("CursorValueCodecStub.onEncode was not configured")
     },
