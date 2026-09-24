@@ -1,7 +1,9 @@
 package io.github.gerkiss.kontinue.core
 
+import io.github.gerkiss.kontinue.core.helpers.anchor
 import io.github.gerkiss.kontinue.core.helpers.boundPlan
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
+import io.github.gerkiss.kontinue.core.helpers.sort
 import io.github.gerkiss.kontinue.core.stubs.SortFieldReferenceStub
 import io.github.gerkiss.kontinue.core.stubs.sortFieldReferenceResolverStub
 import io.github.gerkiss.kontinue.core.stubs.sortFieldStub
@@ -28,7 +30,7 @@ class SortCursorBuilderTest {
 
     @Test
     fun `given bound field with non-null encoded value, when built, then cursor has anchor with correct field, direction and encoded value`() {
-        val sort = SortSpec("id", SortDirection.ASC, "50")
+        val sort = sort("id", SortDirection.ASC, "50")
         val bound = BoundSortField(
             sort = sort,
             field = sortFieldStub(name = "id", valueMapper = toStringValueMapper { it.toInt() })
@@ -38,14 +40,14 @@ class SortCursorBuilderTest {
 
         val cursor = builder.build(config, plan, referenceResolver)
 
-        val expected = SortCursorAnchor(field = "id", direction = SortDirection.ASC, value = "1")
+        val expected = anchor(field = "id", direction = SortDirection.ASC, value = "1")
         assertEquals(1, cursor.anchors.size)
         assertEquals(expected, cursor.anchors[0])
     }
 
     @Test
     fun `given bound field with null encoded value, when built, then anchor value is null`() {
-        val sort = SortSpec("score", SortDirection.DESC, "99")
+        val sort = sort("score", SortDirection.DESC, "99")
         val bound = BoundSortField(
             sort = sort,
             field = sortFieldStub(
@@ -59,15 +61,15 @@ class SortCursorBuilderTest {
 
         val cursor = builder.build(config, plan, referenceResolver)
 
-        val expected = SortCursorAnchor(field = "score", direction = SortDirection.DESC, value = null)
+        val expected = anchor(field = "score", direction = SortDirection.DESC, value = null)
         assertEquals(1, cursor.anchors.size)
         assertEquals(expected, cursor.anchors[0])
     }
 
     @Test
     fun `given two bound fields, when built, then cursor has two anchors in order`() {
-        val sort1 = SortSpec("id", SortDirection.ASC, "50")
-        val sort2 = SortSpec("name", SortDirection.DESC, "test")
+        val sort1 = sort("id", SortDirection.ASC, "50")
+        val sort2 = sort("name", SortDirection.DESC, "test")
         val idRef = SortFieldReferenceStub<Int>()
         val nameRef = SortFieldReferenceStub<String>()
         val bound1 = BoundSortField(
@@ -91,8 +93,8 @@ class SortCursorBuilderTest {
 
         val cursor = builder.build(config, plan, referenceResolver)
 
-        val expectedFirst = SortCursorAnchor(field = "id", direction = SortDirection.ASC, value = "1")
-        val expectedSecond = SortCursorAnchor(field = "name", direction = SortDirection.DESC, value = "foo")
+        val expectedFirst = anchor(field = "id", direction = SortDirection.ASC, value = "1")
+        val expectedSecond = anchor(field = "name", direction = SortDirection.DESC, value = "foo")
         assertEquals(2, cursor.anchors.size)
         assertEquals(expectedFirst, cursor.anchors[0])
         assertEquals(expectedSecond, cursor.anchors[1])
@@ -128,7 +130,7 @@ class SortCursorBuilderTest {
 
     @Test
     fun `given bound field, when built, then reference resolver is called with the field reference`() {
-        val sort = SortSpec("id", SortDirection.ASC, "50")
+        val sort = sort("id", SortDirection.ASC, "50")
         val idRef = SortFieldReferenceStub<Int>()
         val bound = BoundSortField(
             sort = sort,

@@ -4,6 +4,7 @@ import io.github.gerkiss.kontinue.core.helpers.anchor
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.core.helpers.rawRequest
 import io.github.gerkiss.kontinue.core.helpers.sort
+import io.github.gerkiss.kontinue.core.helpers.sortCursor
 import io.github.gerkiss.kontinue.core.stubs.sortCursorSerializerStub
 import io.github.gerkiss.kontinue.core.stubs.sortParserStub
 import kotlin.test.*
@@ -169,7 +170,7 @@ class PageRequestNormalizerTest {
 
     @Test
     fun `given decodable cursor token, when normalized, then decoded cursor is carried through`() {
-        val cursor = SortCursor(anchors = listOf(anchor("name", SortDirection.ASC, value = "Alice")))
+        val cursor = sortCursor(anchor("name", SortDirection.ASC, value = "Alice"))
         val normalizer = testNormalizer(decodedCursor = cursor)
 
         val result = normalizer.normalize(rawRequest(sorts = listOf("name,asc"), cursor = "token"))
@@ -188,7 +189,7 @@ class PageRequestNormalizerTest {
 
     @Test
     fun `given cursor with configured version, when normalized, then decoded cursor is carried through`() {
-        val cursor = SortCursor(version = 3, anchors = listOf(anchor("name", SortDirection.ASC, value = "Alice")))
+        val cursor = sortCursor(anchor("name", SortDirection.ASC, value = "Alice"), version = 3)
         val normalizer = testNormalizer(
             config = paginationConfig { cursorVersion = 3 },
             decodedCursor = cursor
@@ -201,7 +202,7 @@ class PageRequestNormalizerTest {
 
     @Test
     fun `given cursor from an older version, when normalized, then throws`() {
-        val cursor = SortCursor(version = 1, anchors = listOf(anchor("name", SortDirection.ASC, value = "Alice")))
+        val cursor = sortCursor(anchor("name", SortDirection.ASC, value = "Alice"), version = 1)
         val normalizer = testNormalizer(
             config = paginationConfig { cursorVersion = 2 },
             decodedCursor = cursor
@@ -216,7 +217,7 @@ class PageRequestNormalizerTest {
 
     @Test
     fun `given cursor from an unknown newer version, when normalized, then throws`() {
-        val cursor = SortCursor(version = 9, anchors = listOf(anchor("name", SortDirection.ASC, value = "Alice")))
+        val cursor = sortCursor(anchor("name", SortDirection.ASC, value = "Alice"), version = 9)
         val normalizer = testNormalizer(decodedCursor = cursor)
 
         assertFailsWith<InvalidCursorException> {

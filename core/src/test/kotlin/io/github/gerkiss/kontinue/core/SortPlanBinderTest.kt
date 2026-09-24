@@ -1,6 +1,7 @@
 package io.github.gerkiss.kontinue.core
 
 import io.github.gerkiss.kontinue.core.helpers.*
+import io.github.gerkiss.kontinue.core.helpers.sort
 import io.github.gerkiss.kontinue.core.stubs.sortFieldStub
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
@@ -28,7 +29,7 @@ class SortPlanBinderTest {
     fun `given a sort naming a field of the second registry, when bound, then that field is used`() {
         val registry1 = SortFieldRegistry(sortFieldStub<Int>(name = "id", table = "test_table"))
         val registry2 = SortFieldRegistry(sortFieldStub<String>(name = "name", table = "test_table"))
-        val sort = SortSpec("name", SortDirection.ASC)
+        val sort = sort("name", SortDirection.ASC)
 
         val result = binder.bind(listOf(registry1, registry2), listOf(sort))
 
@@ -39,7 +40,7 @@ class SortPlanBinderTest {
     fun `given two registries with the same field name and a simple name sort, when bound, then the first registry wins`() {
         val registry1 = SortFieldRegistry(sortFieldStub<Int>(name = "id", table = "test_table"))
         val registry2 = SortFieldRegistry(sortFieldStub<Int>(name = "id", table = "another_test_table"))
-        val sort = SortSpec("id", SortDirection.ASC)
+        val sort = sort("id", SortDirection.ASC)
 
         val result = binder.bind(listOf(registry1, registry2), listOf(sort))
 
@@ -50,7 +51,7 @@ class SortPlanBinderTest {
     fun `given two registries with the same field name and a qualified name sort, when bound, then the named table wins`() {
         val registry1 = SortFieldRegistry(sortFieldStub<Int>(name = "id", table = "test_table"))
         val registry2 = SortFieldRegistry(sortFieldStub<Int>(name = "id", table = "another_test_table"))
-        val sort = SortSpec("another_test_table.id", SortDirection.ASC)
+        val sort = sort("another_test_table.id", SortDirection.ASC)
 
         val result = binder.bind(listOf(registry1, registry2), listOf(sort))
 
@@ -64,8 +65,8 @@ class SortPlanBinderTest {
             sortFieldStub<String>(name = "name", table = "test_table")
         )
         val sorts = listOf(
-            SortSpec("id", SortDirection.ASC),
-            SortSpec("name", SortDirection.DESC)
+            sort("id", SortDirection.ASC),
+            sort("name", SortDirection.DESC)
         )
 
         val result = binder.bind(listOf(registry), sorts)
@@ -89,7 +90,7 @@ class SortPlanBinderTest {
         val registry = SortFieldRegistry(sortFieldStub<Int>(name = "id", table = "test_table"))
 
         assertFailsWith<InvalidSortException> {
-            binder.bind(listOf(registry), listOf(SortSpec("unknown", SortDirection.ASC)))
+            binder.bind(listOf(registry), listOf(sort("unknown", SortDirection.ASC)))
         }
     }
 

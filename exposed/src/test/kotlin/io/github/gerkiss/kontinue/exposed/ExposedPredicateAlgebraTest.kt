@@ -4,7 +4,7 @@ import io.github.gerkiss.kontinue.core.BoundSortField
 import io.github.gerkiss.kontinue.core.DefaultLexicographicPredicateBuilder
 import io.github.gerkiss.kontinue.core.SortDirection
 import io.github.gerkiss.kontinue.core.SortField
-import io.github.gerkiss.kontinue.core.SortSpec
+import io.github.gerkiss.kontinue.core.helpers.sort
 import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -34,7 +34,7 @@ class ExposedPredicateAlgebraTest {
     private fun build(vararg components: ExposedComponent) = builder.build(components.toList())
 
     private fun <T : Comparable<T>> value(field: SortField<T>, direction: SortDirection, pivot: String?) =
-        ValueComponent(BoundSortField(SortSpec(field.name, direction, pivot), field))
+        ValueComponent(BoundSortField(sort(field.name, direction, pivot), field))
 
     private fun nullFlag(direction: SortDirection = SortDirection.ASC, pivotIsNull: Boolean = false) =
         NullComponent(NullFlagSpec(intLiteral(1), direction, intLiteral(if (pivotIsNull) 1 else 0)))

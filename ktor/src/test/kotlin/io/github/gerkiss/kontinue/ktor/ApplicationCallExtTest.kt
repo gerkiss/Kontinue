@@ -1,14 +1,10 @@
 package io.github.gerkiss.kontinue.ktor
 
-import io.github.gerkiss.kontinue.core.DefaultSortCursorSerializer
-import io.github.gerkiss.kontinue.core.PageRequest
-import io.github.gerkiss.kontinue.core.Pagination
-import io.github.gerkiss.kontinue.core.PaginationException
-import io.github.gerkiss.kontinue.core.RawPageRequest
-import io.github.gerkiss.kontinue.core.SortCursor
-import io.github.gerkiss.kontinue.core.SortCursorAnchor
-import io.github.gerkiss.kontinue.core.SortDirection
+import io.github.gerkiss.kontinue.core.*
+import io.github.gerkiss.kontinue.core.helpers.anchor
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
+import io.github.gerkiss.kontinue.core.helpers.request
+import io.github.gerkiss.kontinue.core.helpers.sortCursor
 import io.ktor.client.request.*
 import io.ktor.server.routing.*
 import io.ktor.server.testing.*
@@ -127,14 +123,13 @@ class ApplicationCallExtTest {
     fun `given query params, when pageRequest is called with a pagination, then the result is what that pagination makes of them`() {
         val config = paginationConfig { defaultPageSize = 20; maxPageSize = 50 }
         val pagination = Pagination(config)
-        val anchor = SortCursorAnchor(field = "name", direction = SortDirection.ASC, value = "Ada")
-        val token = DefaultSortCursorSerializer.serialize(SortCursor(anchors = listOf(anchor)))
+        val anchor = anchor(field = "name", direction = SortDirection.ASC, value = "Ada")
+        val token = DefaultSortCursorSerializer.serialize(sortCursor(anchor))
 
         val request = pageRequestFor("/test?limit=200&cursor=$token&sort=name,desc", pagination).getOrThrow()
 
-        val expected = pagination.normalizeRequest(
-            RawPageRequest(pageSize = "200", cursor = token, sorts = listOf("name,desc"))
-        )
+        val expected = pagination.request(pageSize = "200", cursor = token, sorts = listOf("name,desc"))
+
         assertEquals(expected, request)
     }
 

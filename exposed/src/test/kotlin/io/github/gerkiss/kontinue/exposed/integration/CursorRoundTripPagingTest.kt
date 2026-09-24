@@ -1,7 +1,6 @@
 package io.github.gerkiss.kontinue.exposed.integration
 
 import io.github.gerkiss.kontinue.core.Pagination
-import io.github.gerkiss.kontinue.core.RawPageRequest
 import io.github.gerkiss.kontinue.core.SortDirection
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.core.helpers.request

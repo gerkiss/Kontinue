@@ -2,7 +2,6 @@ package io.github.gerkiss.kontinue.exposed
 
 import io.github.gerkiss.kontinue.core.InvalidSortException
 import io.github.gerkiss.kontinue.core.Pagination
-import io.github.gerkiss.kontinue.core.RawPageRequest
 import io.github.gerkiss.kontinue.core.SortDirection
 import io.github.gerkiss.kontinue.core.SortFieldRegistry
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig

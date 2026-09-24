@@ -3,6 +3,7 @@ package io.github.gerkiss.kontinue.exposed
 import io.github.gerkiss.kontinue.core.*
 import io.github.gerkiss.kontinue.core.helpers.boundPlan
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
+import io.github.gerkiss.kontinue.core.helpers.sort
 import io.github.gerkiss.kontinue.exposed.helpers.assertHasExactlyOrderBy
 import io.github.gerkiss.kontinue.exposed.helpers.assertOrderByAt
 import io.github.gerkiss.kontinue.exposed.helpers.assertOrderByCount
@@ -35,7 +36,7 @@ class OrderByBuilderTest {
 
     @Test
     fun `given non-nullable bound field, when built, then orderBy has one column entry`() {
-        val sort = SortSpec("id", SortDirection.DESC)
+        val sort = sort("id", SortDirection.DESC)
         val bound = BoundSortField(sort = sort, field = sortField(OrderByTable.id))
         val builder = DefaultOrderByBuilder(nullFlagSpecBuilderStub())
 
@@ -46,7 +47,7 @@ class OrderByBuilderTest {
 
     @Test
     fun `given non-nullable bound field, when built, then nullFlagSpecBuilder is never called`() {
-        val sort = SortSpec("id", SortDirection.ASC)
+        val sort = sort("id", SortDirection.ASC)
         val bound = BoundSortField(sort = sort, field = sortField(OrderByTable.id))
         val builder = DefaultOrderByBuilder(
             nullFlagSpecBuilderStub {
@@ -73,8 +74,8 @@ class OrderByBuilderTest {
                 }
             }
         )
-        val boundName = BoundSortField(SortSpec("name", SortDirection.DESC), sortField(OrderByTable.name))
-        val boundScore = BoundSortField(SortSpec("score", SortDirection.ASC), sortField(OrderByTable.score))
+        val boundName = BoundSortField(sort("name", SortDirection.DESC), sortField(OrderByTable.name))
+        val boundScore = BoundSortField(sort("score", SortDirection.ASC), sortField(OrderByTable.score))
         val config = paginationConfig()
 
         val result = builder.build(config, boundPlan(boundName, boundScore))
@@ -102,7 +103,7 @@ class OrderByBuilderTest {
                 }
             }
         )
-        val bound = BoundSortField(SortSpec("score", SortDirection.ASC, "3.14"), sortField(OrderByTable.score))
+        val bound = BoundSortField(sort("score", SortDirection.ASC, "3.14"), sortField(OrderByTable.score))
         val config = paginationConfig { nullSortOrder = NullSortOrder.NULLS_FIRST }
 
         builder.build(config, boundPlan(bound))

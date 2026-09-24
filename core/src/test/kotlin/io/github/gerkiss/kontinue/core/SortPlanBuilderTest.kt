@@ -3,6 +3,7 @@ package io.github.gerkiss.kontinue.core
 import io.github.gerkiss.kontinue.core.helpers.*
 import io.github.gerkiss.kontinue.core.helpers.anchor
 import io.github.gerkiss.kontinue.core.helpers.sort
+import io.github.gerkiss.kontinue.core.helpers.sortCursor
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
@@ -214,11 +215,9 @@ class SortPlanBuilderTest {
 
     @Test
     fun `given cursor matching all sorts, when plan is built, then pivot values are set on each sort`() {
-        val cursor = SortCursor(
-            anchors = listOf(
-                anchor("name", SortDirection.ASC, value = "Alice"),
-                anchor("id", SortDirection.ASC, value = "42")
-            )
+        val cursor = sortCursor(
+            anchor("name", SortDirection.ASC, value = "Alice"),
+            anchor("id", SortDirection.ASC, value = "42")
         )
 
         val result = build(sorts = listOf(sort("name", SortDirection.ASC)), cursor = cursor)
@@ -231,11 +230,9 @@ class SortPlanBuilderTest {
 
     @Test
     fun `given cursor and a tie-breaker not in requested sorts, when plan is built, then the added sort carries its pivot value`() {
-        val cursor = SortCursor(
-            anchors = listOf(
-                anchor("name", SortDirection.ASC, value = "Alice"),
-                anchor("id", SortDirection.ASC, value = "42")
-            )
+        val cursor = sortCursor(
+            anchor("name", SortDirection.ASC, value = "Alice"),
+            anchor("id", SortDirection.ASC, value = "42")
         )
 
         val result = build(sorts = listOf(sort("name", SortDirection.ASC)), cursor = cursor)
@@ -245,11 +242,9 @@ class SortPlanBuilderTest {
 
     @Test
     fun `given cursor with null anchor value, when plan is built, then null pivot value is set`() {
-        val cursor = SortCursor(
-            anchors = listOf(
-                anchor("name", SortDirection.ASC, value = null),
-                anchor("id", SortDirection.ASC, value = null)
-            )
+        val cursor = sortCursor(
+            anchor("name", SortDirection.ASC, value = null),
+            anchor("id", SortDirection.ASC, value = null)
         )
 
         val result = build(sorts = listOf(sort("name", SortDirection.ASC)), cursor = cursor)
@@ -262,7 +257,7 @@ class SortPlanBuilderTest {
 
     @Test
     fun `given cursor missing an anchor for a sort field, when plan is built, then throws`() {
-        val cursor = SortCursor(anchors = listOf(anchor("id", SortDirection.ASC, value = "42")))
+        val cursor = sortCursor(anchor("id", SortDirection.ASC, value = "42"))
 
         assertFailsWith<InvalidCursorException> {
             build(sorts = listOf(sort("name", SortDirection.ASC)), cursor = cursor)
@@ -271,11 +266,9 @@ class SortPlanBuilderTest {
 
     @Test
     fun `given cursor with an anchor for a sort that is no longer requested, when plan is built, then throws`() {
-        val cursor = SortCursor(
-            anchors = listOf(
-                anchor("name", SortDirection.ASC, value = "Alice"),
-                anchor("id", SortDirection.ASC, value = "42")
-            )
+        val cursor = sortCursor(
+            anchor("name", SortDirection.ASC, value = "Alice"),
+            anchor("id", SortDirection.ASC, value = "42")
         )
 
         assertFailsWith<InvalidCursorException> {
@@ -285,11 +278,9 @@ class SortPlanBuilderTest {
 
     @Test
     fun `given cursor with the same sorts in a different order, when plan is built, then throws`() {
-        val cursor = SortCursor(
-            anchors = listOf(
-                anchor("id", SortDirection.ASC, value = "42"),
-                anchor("name", SortDirection.ASC, value = "Alice")
-            )
+        val cursor = sortCursor(
+            anchor("id", SortDirection.ASC, value = "42"),
+            anchor("name", SortDirection.ASC, value = "Alice")
         )
 
         assertFailsWith<InvalidCursorException> {
@@ -299,11 +290,9 @@ class SortPlanBuilderTest {
 
     @Test
     fun `given cursor with mismatched direction for a sort field, when plan is built, then throws`() {
-        val cursor = SortCursor(
-            anchors = listOf(
-                anchor("name", SortDirection.DESC, value = "Alice"),
-                anchor("id", SortDirection.ASC, value = "42")
-            )
+        val cursor = sortCursor(
+            anchor("name", SortDirection.DESC, value = "Alice"),
+            anchor("id", SortDirection.ASC, value = "42")
         )
 
         assertFailsWith<InvalidCursorException> {

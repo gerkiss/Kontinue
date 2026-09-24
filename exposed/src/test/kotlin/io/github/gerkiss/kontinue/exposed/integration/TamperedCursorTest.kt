@@ -3,13 +3,12 @@ package io.github.gerkiss.kontinue.exposed.integration
 import io.github.gerkiss.kontinue.core.DefaultSortCursorSerializer
 import io.github.gerkiss.kontinue.core.InvalidCursorException
 import io.github.gerkiss.kontinue.core.Pagination
-import io.github.gerkiss.kontinue.core.RawPageRequest
-import io.github.gerkiss.kontinue.core.SortCursor
 import io.github.gerkiss.kontinue.core.SortCursorAnchor
 import io.github.gerkiss.kontinue.core.SortDirection
 import io.github.gerkiss.kontinue.core.helpers.anchor
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.core.helpers.request
+import io.github.gerkiss.kontinue.core.helpers.sortCursor
 import io.github.gerkiss.kontinue.exposed.SortableTable
 import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
 import io.github.gerkiss.kontinue.exposed.paginated
@@ -69,7 +68,7 @@ class TamperedCursorTest {
     }
 
     private fun tamperedToken(vararg anchors: SortCursorAnchor) =
-        DefaultSortCursorSerializer.serialize(SortCursor(anchors = anchors.toList()))
+        DefaultSortCursorSerializer.serialize(sortCursor(*anchors))
 
     // region crafted values stay values
 

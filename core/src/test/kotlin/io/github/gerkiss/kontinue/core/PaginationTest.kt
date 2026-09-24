@@ -1,7 +1,10 @@
 package io.github.gerkiss.kontinue.core
 
+import io.github.gerkiss.kontinue.core.helpers.anchor
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.core.helpers.request
+import io.github.gerkiss.kontinue.core.helpers.sort
+import io.github.gerkiss.kontinue.core.helpers.sortCursor
 import io.github.gerkiss.kontinue.core.stubs.sortCursorSerializerStub
 import io.github.gerkiss.kontinue.core.stubs.sortParserStub
 import kotlin.test.Test
@@ -40,7 +43,7 @@ class PaginationTest {
         val parser = sortParserStub {
             onParse = { _, rawSorts ->
                 capturedRawSorts = rawSorts
-                listOf(SortSpec("read-by-the-parser", SortDirection.DESC))
+                listOf(sort("read-by-the-parser", SortDirection.DESC))
             }
         }
         val pagination = Pagination(paginationConfig(), sortParser = parser)
@@ -48,17 +51,17 @@ class PaginationTest {
         val request = pagination.request(pageSize = "10", sorts = listOf("anything"))
 
         assertEquals(listOf("anything"), capturedRawSorts)
-        assertEquals(listOf(SortSpec("read-by-the-parser", SortDirection.DESC)), request.sorts)
+        assertEquals(listOf(sort("read-by-the-parser", SortDirection.DESC)), request.sorts)
     }
 
     @Test
     fun `given a serializer, when a request carries a cursor, then that serializer reads the token`() {
         var capturedToken: String? = null
-        val anchor = SortCursorAnchor(field = "name", direction = SortDirection.ASC, value = "Ada")
+        val anchor = anchor(field = "name", direction = SortDirection.ASC, value = "Ada")
         val serializer = sortCursorSerializerStub {
             onDeserialize = { token ->
                 capturedToken = token
-                SortCursor(anchors = listOf(anchor))
+                sortCursor(anchor)
             }
         }
         val pagination = Pagination(paginationConfig(), cursorSerializer = serializer)

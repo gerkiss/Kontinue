@@ -2,7 +2,7 @@ package io.github.gerkiss.kontinue.exposed
 
 import io.github.gerkiss.kontinue.core.BoundSortField
 import io.github.gerkiss.kontinue.core.SortDirection
-import io.github.gerkiss.kontinue.core.SortSpec
+import io.github.gerkiss.kontinue.core.helpers.sort
 import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -19,7 +19,7 @@ class ValueComponentTest {
     @Test
     fun `given ValueComponent with non-null pivot, when eq, then column equals pivotValue`() {
         val field = BoundSortField(
-            sort = SortSpec(field = "score", direction = SortDirection.ASC, pivotValue = "3.14"),
+            sort = sort(field = "score", direction = SortDirection.ASC, pivotValue = "3.14"),
             field = sortField(ComponentTable.score)
         )
         val component = ValueComponent(field)
@@ -33,7 +33,7 @@ class ValueComponentTest {
     @Test
     fun `given ValueComponent with null pivot, when eq, then column isNull`() {
         val field = BoundSortField(
-            sort = SortSpec(field = "score", direction = SortDirection.ASC),
+            sort = sort(field = "score", direction = SortDirection.ASC),
             field = sortField(ComponentTable.score)
         )
         val component = ValueComponent(field)
@@ -47,7 +47,7 @@ class ValueComponentTest {
     @Test
     fun `given ValueComponent with ASC direction and non-null pivot, when after, then column is greater than pivot`() {
         val field = BoundSortField(
-            sort = SortSpec(field = "score", direction = SortDirection.ASC, pivotValue = "3.14"),
+            sort = sort(field = "score", direction = SortDirection.ASC, pivotValue = "3.14"),
             field = sortField(ComponentTable.score)
         )
         val component = ValueComponent(field)
@@ -61,7 +61,7 @@ class ValueComponentTest {
     @Test
     fun `given ValueComponent with DESC direction and non-null pivot, when after, then column is less than pivot`() {
         val field = BoundSortField(
-            sort = SortSpec(field = "score", direction = SortDirection.DESC, pivotValue = "3.14"),
+            sort = sort(field = "score", direction = SortDirection.DESC, pivotValue = "3.14"),
             field = sortField(ComponentTable.score)
         )
         val component = ValueComponent(field)
@@ -75,7 +75,7 @@ class ValueComponentTest {
     @Test
     fun `given ValueComponent with null pivot, when after, then no comparison is produced`() {
         val field = BoundSortField(
-            sort = SortSpec(field = "score", direction = SortDirection.ASC),
+            sort = sort(field = "score", direction = SortDirection.ASC),
             field = sortField(ComponentTable.score)
         )
         val component = ValueComponent(field)
