@@ -57,7 +57,7 @@ class BuiltInCursorValueCodecsTest {
      * issued it.
      */
     @Test
-    fun `given two different dialects, when the same value is encoded, then the cursor text is identical`() {
+    fun `given the same value on two different dialects, when encoded, then the cursor text is identical`() {
         val onH2 = withDatabaseContext { columnTypeMatrixCases.map { it.label to it.encode() } }
         val onMysqlMode = withMysqlModeDatabaseContext { columnTypeMatrixCases.map { it.label to it.encode() } }
 
@@ -73,7 +73,7 @@ class BuiltInCursorValueCodecsTest {
      * just an array's identity hash written into the cursor and a wrong page handed back.
      */
     @Test
-    fun `given MySQL mode, when a uuid is encoded, then it is hex-and-dash rather than an array identity`() {
+    fun `given a uuid value on MySQL mode, when encoded, then the cursor text is hex-and-dash rather than an array identity`() {
         val encoded = withMysqlModeDatabaseContext {
             columnTypeMatrixCases.first { it.columnName == "uuid_value" }.encode()
         }
@@ -95,7 +95,7 @@ class BuiltInCursorValueCodecsTest {
     }
 
     @Test
-    fun `given a number wider than the column, when decoded, then InvalidCursorException is thrown`() {
+    fun `given a number wider than the column, when decoded for a byte column, then InvalidCursorException is thrown`() {
         assertFailsWith<InvalidCursorException> {
             sortField(ColumnTypeMatrixTable.byteValue).decodeValue("999")
         }
@@ -106,14 +106,14 @@ class BuiltInCursorValueCodecsTest {
      * corrupt cursor into a valid-looking query over the wrong half of the table.
      */
     @Test
-    fun `given text that is neither true nor false, when decoded for a boolean column, then it is rejected`() {
+    fun `given text that is neither true nor false, when decoded for a boolean column, then InvalidCursorException is thrown`() {
         assertFailsWith<InvalidCursorException> {
             sortField(ColumnTypeMatrixTable.boolValue).decodeValue("yes")
         }
     }
 
     @Test
-    fun `given a name that is not an enum constant, when decoded, then InvalidCursorException is thrown`() {
+    fun `given a name that is not an enum constant, when decoded for an enum column, then InvalidCursorException is thrown`() {
         assertFailsWith<InvalidCursorException> {
             sortField(ColumnTypeMatrixTable.enumNameValue).decodeValue("URGENT")
         }
@@ -143,7 +143,7 @@ class BuiltInCursorValueCodecsTest {
      * by name rather than by count, so two cases for one column cannot cover for a column with none.
      */
     @Test
-    fun `given the column type matrix table, when its columns are listed, then every one of them has a case`() {
+    fun `given the column type matrix table, when its columns are listed, then each one has a case`() {
         assertEquals(
             ColumnTypeMatrixTable.columns.map { it.name }.toSet(),
             columnTypeMatrixCases.map { it.columnName }.toSet(),

@@ -50,7 +50,7 @@ class CursorValueCodecResolutionTest {
      * an `IntegerColumnType`. Nothing about the cursor changes because of those two layers.
      */
     @Test
-    fun `given an auto-increment entity id column, when a value is encoded, then the underlying type's codec is used`() {
+    fun `given an auto-increment entity id column, when a value is encoded and decoded, then the underlying type's codec is used`() {
         val field = sortField(TestIdTable.id)
 
         assertEquals("42", field.encodeValue(42))
@@ -63,7 +63,7 @@ class CursorValueCodecResolutionTest {
      * the wrapper is rebuilt on the way back.
      */
     @Test
-    fun `given a transformed column, when a value is encoded, then the stored form travels in the cursor`() {
+    fun `given a transformed column, when a value is encoded and decoded, then the stored form travels in the cursor`() {
         val field = sortField(WrapperTable.money)
 
         assertEquals("1250", field.encodeValue(Money(1250)))
@@ -80,7 +80,7 @@ class CursorValueCodecResolutionTest {
      * cursor turns out to be undecodable.
      */
     @Test
-    fun `given a column type with no codec, when a sort field is declared, then it fails with an actionable message`() {
+    fun `given an unsupported column type, when a sort field is declared, then it fails with an actionable message`() {
         val failure = assertFailsWith<IllegalArgumentException> {
             sortField(UnsupportedTable.opaque)
         }
@@ -95,14 +95,14 @@ class CursorValueCodecResolutionTest {
      * class, so the library cannot resolve the constants and has to ask.
      */
     @Test
-    fun `given a custom enumeration column, when a sort field is declared, then it fails rather than guessing`() {
+    fun `given an unsupported column type from customEnumeration, when a sort field is declared, then IllegalArgumentException is thrown`() {
         assertFailsWith<IllegalArgumentException> {
             sortField(UnsupportedTable.custom)
         }
     }
 
     @Test
-    fun `given a custom codec, when it is passed to the sort field, then the unsupported column becomes sortable`() {
+    fun `given an unsupported column type and a custom codec, when a sort field is declared, then the column becomes sortable`() {
         val codec = object : CursorValueCodec<Priority> {
             override fun encode(value: Priority): String = value.name
             override fun decode(raw: String): Priority = Priority.valueOf(raw)
