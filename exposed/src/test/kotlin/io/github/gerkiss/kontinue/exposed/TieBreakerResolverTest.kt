@@ -6,6 +6,7 @@ import io.github.gerkiss.kontinue.core.RawPageRequest
 import io.github.gerkiss.kontinue.core.SortDirection
 import io.github.gerkiss.kontinue.core.SortFieldRegistry
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
+import io.github.gerkiss.kontinue.core.helpers.request
 import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -162,14 +163,11 @@ class TieBreakerResolverTest {
         }
     }
 
-    private fun request(pageSize: String, cursor: String? = null, sorts: List<String> = emptyList()) =
-        pagination.normalizeRequest(RawPageRequest(pageSize = pageSize, cursor = cursor, sorts = sorts))
-
     // region derived tie-breaker
 
     @Test
     fun `given single table, when paginated, then the table's tie-breaker is applied`() {
-        val page = withDatabaseContext { TieBooks.selectAll().paginated(pagination, request("1")) }
+        val page = withDatabaseContext { TieBooks.selectAll().paginated(pagination, pagination.request("1")) }
 
         assertEquals(listOf("tie_books.id"), page.metadata.appliedSorts.map { it.field })
     }
@@ -184,7 +182,7 @@ class TieBreakerResolverTest {
     @Test
     fun `given fan-out join, when paginated, then both tables' keys are in the tie-breaker`() {
         val page = withDatabaseContext {
-            joinedQuery().paginated(pagination, request("2", sorts = listOf("title,asc")))
+            joinedQuery().paginated(pagination, pagination.request("2", sorts = listOf("title,asc")))
         }
 
         assertEquals(
@@ -234,7 +232,7 @@ class TieBreakerResolverTest {
             TieBooks.join(TieReviews, JoinType.INNER, TieBooks.id, TieReviews.bookId)
                 .select(TieBooks.id, TieReviews.id.count())
                 .groupBy(TieBooks.id)
-                .paginated(pagination, request("1"))
+                .paginated(pagination, pagination.request("1"))
         }
 
         assertEquals(listOf("tie_books.id"), page.metadata.appliedSorts.map { it.field })
@@ -250,7 +248,7 @@ class TieBreakerResolverTest {
         val page = withDatabaseContext {
             TieBooks.select(TieBooks.title, TieBooks.id.count())
                 .groupBy(TieBooks.title)
-                .paginated(pagination, request("1"))
+                .paginated(pagination, pagination.request("1"))
         }
 
         assertEquals(listOf("tie_books.title"), page.metadata.appliedSorts.map { it.field })
@@ -265,7 +263,7 @@ class TieBreakerResolverTest {
         val page = withDatabaseContext {
             TieBooks.select(TieBooks.id, TieBooks.title)
                 .groupBy(TieBooks.id, TieBooks.title)
-                .paginated(pagination, request("1"))
+                .paginated(pagination, pagination.request("1"))
         }
 
         assertEquals(listOf("tie_books.id"), page.metadata.appliedSorts.map { it.field })
@@ -280,7 +278,7 @@ class TieBreakerResolverTest {
         val page = withDatabaseContext {
             TieReviews.select(TieReviews.id, TieReviews.bookId)
                 .groupBy(TieReviews.id, TieReviews.bookId)
-                .paginated(pagination, request("2"))
+                .paginated(pagination, pagination.request("2"))
         }
 
         assertEquals(listOf("tie_reviews.id"), page.metadata.appliedSorts.map { it.field })
@@ -297,7 +295,7 @@ class TieBreakerResolverTest {
             TieBooks.join(TieReviews, JoinType.INNER, TieBooks.id, TieReviews.bookId)
                 .select(TieBooks.id, TieBooks.title, TieReviews.rating)
                 .groupBy(TieBooks.id, TieBooks.title, TieReviews.rating)
-                .paginated(pagination, request("2"))
+                .paginated(pagination, pagination.request("2"))
         }
 
         assertEquals(
@@ -321,7 +319,7 @@ class TieBreakerResolverTest {
                 TieBooks.join(TieReviews, JoinType.INNER, TieBooks.id, TieReviews.bookId)
                     .select(TieBooks.id, TieReviews.rating, TieReviews.id.count())
                     .groupBy(TieBooks.id, TieReviews.rating)
-                    .paginated(pagination, request("2", cursor = cursor))
+                    .paginated(pagination, pagination.request("2", cursor = cursor))
             }
 
             seen += page.items.map { it[TieBooks.id] to it[TieReviews.rating] }
@@ -341,7 +339,7 @@ class TieBreakerResolverTest {
     @Test
     fun `given explicit tie-breaker, when paginated, then it replaces the derived one`() {
         val page = withDatabaseContext {
-            joinedQuery().paginated(pagination, request("2"), tieBreaker = listOf(TieReviews.id))
+            joinedQuery().paginated(pagination, pagination.request("2"), tieBreaker = listOf(TieReviews.id))
         }
 
         assertEquals(listOf("tie_reviews.id"), page.metadata.appliedSorts.map { it.field })
@@ -354,7 +352,7 @@ class TieBreakerResolverTest {
     @Test
     fun `given composite explicit tie-breaker, when paginated, then the columns keep the order they were given`() {
         val page = withDatabaseContext {
-            joinedQuery().paginated(pagination, request("2"), tieBreaker = listOf(TieReviews.id, TieBooks.id))
+            joinedQuery().paginated(pagination, pagination.request("2"), tieBreaker = listOf(TieReviews.id, TieBooks.id))
         }
 
         assertEquals(
@@ -373,7 +371,7 @@ class TieBreakerResolverTest {
     @Test
     fun `given explicit tie-breaker on an EntityID column, when paginated, then it matches the unwrapped column`() {
         val page = withDatabaseContext {
-            TieAuthors.selectAll().paginated(pagination, request("1"), tieBreaker = listOf(TieAuthors.id))
+            TieAuthors.selectAll().paginated(pagination, pagination.request("1"), tieBreaker = listOf(TieAuthors.id))
         }
 
         assertEquals(listOf("tie_authors.id"), page.metadata.appliedSorts.map { it.field })
@@ -383,7 +381,7 @@ class TieBreakerResolverTest {
     fun `given explicit tie-breaker on an unregistered column, when paginated, then throws`() {
         assertFailsWith<InvalidSortException> {
             withDatabaseContext {
-                joinedQuery().paginated(pagination, request("2"), tieBreaker = listOf(TieReviews.bookId))
+                joinedQuery().paginated(pagination, pagination.request("2"), tieBreaker = listOf(TieReviews.bookId))
             }
         }
     }
@@ -393,7 +391,7 @@ class TieBreakerResolverTest {
         val page = withDatabaseContext {
             TieBooks.join(TieTags, JoinType.INNER, TieBooks.id, TieTags.bookId)
                 .selectAll()
-                .paginated(pagination, listOf(TieBooks.registry), request("2"), tieBreaker = listOf(TieBooks.id))
+                .paginated(pagination, listOf(TieBooks.registry), pagination.request("2"), tieBreaker = listOf(TieBooks.id))
         }
 
         assertEquals(listOf("tie_books.id"), page.metadata.appliedSorts.map { it.field })
@@ -405,7 +403,7 @@ class TieBreakerResolverTest {
 
     @Test
     fun `given a self-join, when paginated, then both sides' keys are in the tie-breaker`() {
-        val page = withDatabaseContext { reviewPairs().paginated(pagination, request("2")) }
+        val page = withDatabaseContext { reviewPairs().paginated(pagination, pagination.request("2")) }
 
         assertEquals(
             listOf("tie_reviews.id", "other_reviews.id"),
@@ -428,7 +426,7 @@ class TieBreakerResolverTest {
     @Test
     fun `given an aliased table, when the client sorts by its qualified field name, then that side is sorted`() {
         val page = withDatabaseContext {
-            reviewPairs().paginated(pagination, request("2", sorts = listOf("other_reviews.rating,desc")))
+            reviewPairs().paginated(pagination, pagination.request("2", sorts = listOf("other_reviews.rating,desc")))
         }
 
         assertEquals(
@@ -442,7 +440,7 @@ class TieBreakerResolverTest {
         val page = withDatabaseContext {
             reviewPairs().paginated(
                 pagination,
-                request("2"),
+                pagination.request("2"),
                 tieBreaker = listOf(OtherReviews[TieReviews.id], TieReviews.id)
             )
         }
@@ -460,7 +458,7 @@ class TieBreakerResolverTest {
      */
     @Test
     fun `given an aliased table with an EntityID key, when paginated, then the tie-breaker carries the alias`() {
-        val page = withDatabaseContext { authorPairs().paginated(pagination, request("2")) }
+        val page = withDatabaseContext { authorPairs().paginated(pagination, pagination.request("2")) }
 
         assertEquals(
             listOf("tie_authors.id", "other_authors.id"),
@@ -486,7 +484,7 @@ class TieBreakerResolverTest {
             withDatabaseContext {
                 TieBooks.join(OtherTags, JoinType.INNER, TieBooks.id, OtherTags[TieTags.bookId])
                     .selectAll()
-                    .paginated(pagination, request("2"))
+                    .paginated(pagination, pagination.request("2"))
             }
         }
 
@@ -497,7 +495,7 @@ class TieBreakerResolverTest {
     fun `given a registry without a tie-breaker, when paginated, then throws instead of paging non-deterministically`() {
         assertFailsWith<InvalidSortException> {
             withDatabaseContext {
-                TieLedger.selectAll().paginated(pagination, request("2", sorts = listOf("category,asc")))
+                TieLedger.selectAll().paginated(pagination, pagination.request("2", sorts = listOf("category,asc")))
             }
         }
     }
@@ -508,7 +506,7 @@ class TieBreakerResolverTest {
             withDatabaseContext {
                 TieBooks.join(TieTags, JoinType.INNER, TieBooks.id, TieTags.bookId)
                     .selectAll()
-                    .paginated(pagination, request("2"))
+                    .paginated(pagination, pagination.request("2"))
             }
         }
     }
@@ -523,7 +521,7 @@ class TieBreakerResolverTest {
             withDatabaseContext {
                 TieReviews.select(TieReviews.bookId, TieReviews.id.count())
                     .groupBy(TieReviews.bookId)
-                    .paginated(pagination, request("1"))
+                    .paginated(pagination, pagination.request("1"))
             }
         }
 
@@ -538,7 +536,7 @@ class TieBreakerResolverTest {
     fun `given an explicit tie-breaker on a nullable column, when paginated, then throws naming the column`() {
         val exception = assertFailsWith<InvalidSortException> {
             withDatabaseContext {
-                TieBooks.selectAll().paginated(pagination, request("2"), tieBreaker = listOf(TieBooks.archivedAt))
+                TieBooks.selectAll().paginated(pagination, pagination.request("2"), tieBreaker = listOf(TieBooks.archivedAt))
             }
         }
 
@@ -549,7 +547,7 @@ class TieBreakerResolverTest {
     fun `given a projection without the tie-breaker column, when paginated, then throws`() {
         assertFailsWith<InvalidSortException> {
             withDatabaseContext {
-                TieBooks.select(TieBooks.title).paginated(pagination, request("2"))
+                TieBooks.select(TieBooks.title).paginated(pagination, pagination.request("2"))
             }
         }
     }
@@ -584,7 +582,7 @@ class TieBreakerResolverTest {
 
         do {
             val page = withDatabaseContext {
-                query().paginated(pagination, request(pageSize.toString(), cursor = cursor))
+                query().paginated(pagination, pagination.request(pageSize.toString(), cursor = cursor))
             }
             seen += page.items.map(row)
             cursor = page.nextCursor
@@ -603,7 +601,7 @@ class TieBreakerResolverTest {
             val page = withDatabaseContext {
                 joinedQuery().paginated(
                     pagination,
-                    request(pageSize.toString(), cursor = cursor, sorts = listOf("title,asc")),
+                    pagination.request(pageSize.toString(), cursor = cursor, sorts = listOf("title,asc")),
                     tieBreaker = tieBreaker
                 )
             }

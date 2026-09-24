@@ -2,6 +2,7 @@ package io.github.gerkiss.kontinue.exposed
 
 import io.github.gerkiss.kontinue.core.*
 import io.github.gerkiss.kontinue.core.helpers.assertBoundSortField
+import io.github.gerkiss.kontinue.core.helpers.boundPlan
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.exposed.helpers.assertNullFlagSpec
 import io.github.gerkiss.kontinue.exposed.stubs.lexicographicPredicateBuilderStub
@@ -34,8 +35,6 @@ class WhereClauseBuilderTest {
 
     private fun nullFlagSpecBuilder(spec: NullFlagSpec) =
         nullFlagSpecBuilderStub { onBuild = { _, _, _ -> spec } }
-
-    private fun boundPlan(vararg fields: BoundSortField<*>) = BoundSortPlan(fields.toList())
 
     // region empty plan
 

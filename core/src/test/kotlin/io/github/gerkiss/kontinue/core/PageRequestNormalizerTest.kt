@@ -2,6 +2,7 @@ package io.github.gerkiss.kontinue.core
 
 import io.github.gerkiss.kontinue.core.helpers.anchor
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
+import io.github.gerkiss.kontinue.core.helpers.rawRequest
 import io.github.gerkiss.kontinue.core.helpers.sort
 import io.github.gerkiss.kontinue.core.stubs.sortCursorSerializerStub
 import io.github.gerkiss.kontinue.core.stubs.sortParserStub
@@ -18,12 +19,6 @@ class PageRequestNormalizerTest {
         sortParser = sortParser,
         cursorSerializer = sortCursorSerializerStub { onDeserialize = { decodedCursor } }
     )
-
-    private fun rawRequest(
-        pageSize: String? = null,
-        sorts: List<String> = emptyList(),
-        cursor: String? = null
-    ) = RawPageRequest(pageSize = pageSize, sorts = sorts, cursor = cursor)
 
     // region Page size
 

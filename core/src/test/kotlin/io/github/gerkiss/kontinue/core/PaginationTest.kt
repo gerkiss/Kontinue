@@ -1,6 +1,7 @@
 package io.github.gerkiss.kontinue.core
 
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
+import io.github.gerkiss.kontinue.core.helpers.request
 import io.github.gerkiss.kontinue.core.stubs.sortCursorSerializerStub
 import io.github.gerkiss.kontinue.core.stubs.sortParserStub
 import kotlin.test.Test
@@ -8,9 +9,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertSame
 
 class PaginationTest {
-
-    private fun rawRequest(pageSize: String? = null, cursor: String? = null, sorts: List<String> = emptyList()) =
-        RawPageRequest(pageSize = pageSize, cursor = cursor, sorts = sorts)
 
     // region defaults
 
@@ -30,7 +28,7 @@ class PaginationTest {
     fun `given a config, when a request is normalized, then that config decides the outcome`() {
         val pagination = Pagination(paginationConfig { maxPageSize = 30 })
 
-        val request = pagination.normalizeRequest(rawRequest(pageSize = "200"))
+        val request = pagination.request(pageSize = "200")
 
         assertEquals(30, request.pageSize)
     }
@@ -46,7 +44,7 @@ class PaginationTest {
         }
         val pagination = Pagination(paginationConfig(), sortParser = parser)
 
-        val request = pagination.normalizeRequest(rawRequest(pageSize = "10", sorts = listOf("anything")))
+        val request = pagination.request(pageSize = "10", sorts = listOf("anything"))
 
         assertEquals(listOf("anything"), capturedRawSorts)
         assertEquals(listOf(SortSpec("read-by-the-parser", SortDirection.DESC)), request.sorts)
@@ -64,7 +62,7 @@ class PaginationTest {
         }
         val pagination = Pagination(paginationConfig(), cursorSerializer = serializer)
 
-        val request = pagination.normalizeRequest(rawRequest(pageSize = "10", cursor = "token"))
+        val request = pagination.request(pageSize = "10", cursor = "token")
 
         assertEquals("token", capturedToken)
         assertEquals(listOf(anchor), request.cursor?.anchors)

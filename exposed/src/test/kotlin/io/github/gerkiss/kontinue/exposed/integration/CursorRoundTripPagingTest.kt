@@ -4,6 +4,7 @@ import io.github.gerkiss.kontinue.core.Pagination
 import io.github.gerkiss.kontinue.core.RawPageRequest
 import io.github.gerkiss.kontinue.core.SortDirection
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
+import io.github.gerkiss.kontinue.core.helpers.request
 import io.github.gerkiss.kontinue.exposed.SortableTable
 import io.github.gerkiss.kontinue.exposed.helpers.Priority
 import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
@@ -112,9 +113,7 @@ class CursorRoundTripPagingTest {
         var cursor: String? = null
 
         do {
-            val request = pagination.normalizeRequest(
-                RawPageRequest(pageSize = "2", cursor = cursor, sorts = listOf(sort))
-            )
+            val request = pagination.request(pageSize = "2", cursor = cursor, sorts = listOf(sort))
             val page = withDatabaseContext { RoundTripProducts.selectAll().paginated(pagination, request) }
 
             ids += page.items.map { it[RoundTripProducts.id] }

@@ -1,6 +1,7 @@
 package io.github.gerkiss.kontinue.exposed
 
 import io.github.gerkiss.kontinue.core.*
+import io.github.gerkiss.kontinue.core.helpers.boundPlan
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.exposed.helpers.assertHasExactlyOrderBy
 import io.github.gerkiss.kontinue.exposed.helpers.assertOrderByAt
@@ -20,8 +21,6 @@ private object OrderByTable : Table("order_by_table") {
 }
 
 class OrderByBuilderTest {
-
-    private fun boundPlan(vararg fields: BoundSortField<*>) = BoundSortPlan(fields.toList())
 
     // region orderBy expressions
 

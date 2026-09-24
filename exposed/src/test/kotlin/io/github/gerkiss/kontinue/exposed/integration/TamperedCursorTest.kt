@@ -9,6 +9,7 @@ import io.github.gerkiss.kontinue.core.SortCursorAnchor
 import io.github.gerkiss.kontinue.core.SortDirection
 import io.github.gerkiss.kontinue.core.helpers.anchor
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
+import io.github.gerkiss.kontinue.core.helpers.request
 import io.github.gerkiss.kontinue.exposed.SortableTable
 import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
 import io.github.gerkiss.kontinue.exposed.paginated
@@ -66,9 +67,6 @@ class TamperedCursorTest {
         withDatabaseContext { SchemaUtils.drop(TamperBooks) }
     }
 
-    private fun request(pageSize: String, cursor: String? = null, sorts: List<String> = emptyList()) =
-        pagination.normalizeRequest(RawPageRequest(pageSize = pageSize, cursor = cursor, sorts = sorts))
-
     private fun tamperedToken(vararg anchors: SortCursorAnchor) =
         DefaultSortCursorSerializer.serialize(SortCursor(anchors = anchors.toList()))
 
@@ -86,7 +84,7 @@ class TamperedCursorTest {
             anchor("tamper_books.id", value = "1")
         )
 
-        val craftedRequest = request("10", cursor = token, sorts = listOf("title,asc"))
+        val craftedRequest = pagination.request("10", cursor = token, sorts = listOf("title,asc"))
 
         val page = withDatabaseContext { TamperBooks.selectAll().paginated(pagination, craftedRequest) }
 
@@ -104,7 +102,7 @@ class TamperedCursorTest {
             anchor("tamper_books.id", value = "5")
         )
 
-        val craftedRequest = request("10", cursor = token, sorts = listOf("title,asc"))
+        val craftedRequest = pagination.request("10", cursor = token, sorts = listOf("title,asc"))
 
         val page = withDatabaseContext { TamperBooks.selectAll().paginated(pagination, craftedRequest) }
 
@@ -115,10 +113,10 @@ class TamperedCursorTest {
     /** The same escaping is what lets a legitimate apostrophe survive a round trip. */
     @Test
     fun `given a title containing an apostrophe, when paged past it, then the cursor round-trips`() {
-        val firstRequest = request("4", sorts = listOf("title,asc"))
+        val firstRequest = pagination.request("4", sorts = listOf("title,asc"))
         val firstPage = withDatabaseContext { TamperBooks.selectAll().paginated(pagination, firstRequest) }
 
-        val secondRequest = request("4", cursor = firstPage.nextCursor, sorts = listOf("title,asc"))
+        val secondRequest = pagination.request("4", cursor = firstPage.nextCursor, sorts = listOf("title,asc"))
         val secondPage = withDatabaseContext { TamperBooks.selectAll().paginated(pagination, secondRequest) }
 
         assertEquals(
@@ -135,7 +133,7 @@ class TamperedCursorTest {
     @Test
     fun `given a token that is not a cursor at all, when normalized, then InvalidCursorException is thrown`() {
         assertFailsWith<InvalidCursorException> {
-            request("10", cursor = "not-a-cursor", sorts = listOf("title,asc"))
+            pagination.request("10", cursor = "not-a-cursor", sorts = listOf("title,asc"))
         }
     }
 
@@ -143,7 +141,7 @@ class TamperedCursorTest {
     fun `given a cursor value the column's type cannot read, when paginated, then InvalidCursorException names the column`() {
         val token = tamperedToken(anchor("tamper_books.id", value = "not-a-number"))
 
-        val craftedRequest = request("10", cursor = token, sorts = listOf("id,asc"))
+        val craftedRequest = pagination.request("10", cursor = token, sorts = listOf("id,asc"))
 
         val failure = assertFailsWith<InvalidCursorException> {
             withDatabaseContext { TamperBooks.selectAll().paginated(pagination, craftedRequest) }
@@ -157,7 +155,7 @@ class TamperedCursorTest {
     fun `given a cursor anchored on a field the request does not sort by, when paginated, then InvalidCursorException is thrown`() {
         val token = tamperedToken(anchor("tamper_books.score", value = "1.0"))
 
-        val craftedRequest = request("10", cursor = token, sorts = listOf("title,asc"))
+        val craftedRequest = pagination.request("10", cursor = token, sorts = listOf("title,asc"))
 
         assertFailsWith<InvalidCursorException> {
             withDatabaseContext { TamperBooks.selectAll().paginated(pagination, craftedRequest) }
@@ -171,7 +169,7 @@ class TamperedCursorTest {
             anchor("tamper_books.id", value = "1")
         )
 
-        val craftedRequest = request("10", cursor = token, sorts = listOf("title,asc"))
+        val craftedRequest = pagination.request("10", cursor = token, sorts = listOf("title,asc"))
 
         assertFailsWith<InvalidCursorException> {
             withDatabaseContext { TamperBooks.selectAll().paginated(pagination, craftedRequest) }
@@ -185,7 +183,7 @@ class TamperedCursorTest {
             anchor("tamper_books.id", value = "1")
         )
 
-        val craftedRequest = request("10", cursor = token, sorts = listOf("title,asc"))
+        val craftedRequest = pagination.request("10", cursor = token, sorts = listOf("title,asc"))
 
         val failure = assertFailsWith<InvalidCursorException> {
             withDatabaseContext { TamperBooks.selectAll().paginated(pagination, craftedRequest) }

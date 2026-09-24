@@ -1,17 +1,17 @@
 package io.github.gerkiss.kontinue.ktor
 
-import io.ktor.client.request.*
-import io.ktor.server.routing.*
-import io.ktor.server.testing.*
+import io.github.gerkiss.kontinue.core.DefaultSortCursorSerializer
 import io.github.gerkiss.kontinue.core.PageRequest
 import io.github.gerkiss.kontinue.core.Pagination
 import io.github.gerkiss.kontinue.core.PaginationConfig
 import io.github.gerkiss.kontinue.core.PaginationException
 import io.github.gerkiss.kontinue.core.RawPageRequest
-import io.github.gerkiss.kontinue.core.DefaultSortCursorSerializer
 import io.github.gerkiss.kontinue.core.SortCursor
 import io.github.gerkiss.kontinue.core.SortCursorAnchor
 import io.github.gerkiss.kontinue.core.SortDirection
+import io.ktor.client.request.*
+import io.ktor.server.routing.*
+import io.ktor.server.testing.*
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -132,11 +132,7 @@ class ApplicationCallExtTest {
         val request = pageRequestFor("/test?limit=200&cursor=$token&sort=name,desc", pagination).getOrThrow()
 
         val expected = pagination.normalizeRequest(
-            RawPageRequest(
-                pageSize = "200",
-                cursor = token,
-                sorts = listOf("name,desc")
-            )
+            RawPageRequest(pageSize = "200", cursor = token, sorts = listOf("name,desc"))
         )
         assertEquals(expected, request)
     }

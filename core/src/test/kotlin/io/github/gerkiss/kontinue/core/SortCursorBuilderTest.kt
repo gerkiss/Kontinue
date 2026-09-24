@@ -1,5 +1,6 @@
 package io.github.gerkiss.kontinue.core
 
+import io.github.gerkiss.kontinue.core.helpers.boundPlan
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.core.stubs.SortFieldReferenceStub
 import io.github.gerkiss.kontinue.core.stubs.sortFieldReferenceResolverStub
@@ -12,8 +13,6 @@ class SortCursorBuilderTest {
 
     private val builder = DefaultSortCursorBuilder
     private val config = paginationConfig()
-
-    private fun boundPlan(vararg fields: BoundSortField<*>) = BoundSortPlan(fields.toList())
 
     // region anchors
 

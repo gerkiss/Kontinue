@@ -2,6 +2,7 @@ package io.github.gerkiss.kontinue.exposed.integration
 
 import io.github.gerkiss.kontinue.core.*
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
+import io.github.gerkiss.kontinue.core.helpers.request
 import io.github.gerkiss.kontinue.core.stubs.sortCursorSerializerStub
 import io.github.gerkiss.kontinue.exposed.SortableTable
 import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
@@ -74,8 +75,7 @@ class QueryExtTest {
             unlimitedPageSizePolicy = UnlimitedPageSizePolicy.ALLOW
         }
         val pagination = Pagination(config)
-        val rawRequest = RawPageRequest(pageSize = "0", cursor = null, sorts = listOf("id,asc"))
-        val request = pagination.normalizeRequest(rawRequest)
+        val request = pagination.request(pageSize = "0", sorts = listOf("id,asc"))
 
         val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
 
@@ -113,8 +113,7 @@ class QueryExtTest {
             maxPageSize = Int.MAX_VALUE - 1
         }
         val pagination = Pagination(config)
-        val rawRequest = RawPageRequest(pageSize = "${Int.MAX_VALUE - 1}", cursor = null, sorts = listOf("id,asc"))
-        val request = pagination.normalizeRequest(rawRequest)
+        val request = pagination.request(pageSize = "${Int.MAX_VALUE - 1}", sorts = listOf("id,asc"))
 
         val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
 
@@ -130,8 +129,7 @@ class QueryExtTest {
     fun `given page size smaller than total rows, when first page fetched, then correct items are returned`() {
         val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
         val pagination = Pagination(config)
-        val rawRequest = RawPageRequest(pageSize = "2", cursor = null, sorts = listOf("id,desc"))
-        val request = pagination.normalizeRequest(rawRequest)
+        val request = pagination.request(pageSize = "2", sorts = listOf("id,desc"))
 
         val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
         val ids = page.items.map { it[QueryBooks.id] }
@@ -145,8 +143,7 @@ class QueryExtTest {
     fun `given page size equal to total rows, when first page fetched, then nextCursor is null`() {
         val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
         val pagination = Pagination(config)
-        val rawRequest = RawPageRequest(pageSize = "5", cursor = null, sorts = listOf("id,asc"))
-        val request = pagination.normalizeRequest(rawRequest)
+        val request = pagination.request(pageSize = "5", sorts = listOf("id,asc"))
 
         val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
 
@@ -160,8 +157,7 @@ class QueryExtTest {
         var capturedCursor: SortCursor? = null
         val serializer = sortCursorSerializerStub { onSerialize = { capturedCursor = it; "token" } }
         val pagination = Pagination(config, cursorSerializer = serializer)
-        val rawRequest = RawPageRequest(pageSize = "2", cursor = null, sorts = listOf("id,asc"))
-        val request = pagination.normalizeRequest(rawRequest)
+        val request = pagination.request(pageSize = "2", sorts = listOf("id,asc"))
 
         val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
 
@@ -251,9 +247,7 @@ class QueryExtTest {
             nullableSortFieldPolicy = NullableSortFieldPolicy.ERROR
         }
         val pagination = Pagination(config)
-        val request = pagination.normalizeRequest(
-            RawPageRequest(pageSize = "5", cursor = null, sorts = listOf("score,asc"))
-        )
+        val request = pagination.request(pageSize = "5", sorts = listOf("score,asc"))
 
         val failure = assertFailsWith<InvalidSortException> {
             withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
@@ -269,8 +263,7 @@ class QueryExtTest {
             nullSortOrder = NullSortOrder.NULLS_LAST
         }
         val pagination = Pagination(config)
-        val rawRequest = RawPageRequest(pageSize = "5", cursor = null, sorts = listOf("score,asc"))
-        val request = pagination.normalizeRequest(rawRequest)
+        val request = pagination.request(pageSize = "5", sorts = listOf("score,asc"))
 
         val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
         val scores = page.items.map { it[QueryBooks.score] }
@@ -289,8 +282,7 @@ class QueryExtTest {
             nullSortOrder = NullSortOrder.NULLS_FIRST
         }
         val pagination = Pagination(config)
-        val rawRequest = RawPageRequest(pageSize = "5", cursor = null, sorts = listOf("score,asc"))
-        val request = pagination.normalizeRequest(rawRequest)
+        val request = pagination.request(pageSize = "5", sorts = listOf("score,asc"))
 
         val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
         val scores = page.items.map { it[QueryBooks.score] }
@@ -309,8 +301,7 @@ class QueryExtTest {
             nullSortOrder = NullSortOrder.NULLS_LAST
         }
         val pagination = Pagination(config)
-        val rawRequest = RawPageRequest(pageSize = "5", cursor = null, sorts = listOf("score"))
-        val request = pagination.normalizeRequest(rawRequest)
+        val request = pagination.request(pageSize = "5", sorts = listOf("score"))
 
         val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
         val ids = page.items.map { it[QueryBooks.id] }
@@ -329,8 +320,7 @@ class QueryExtTest {
             nullSortOrder = NullSortOrder.NULLS_LAST
         }
         val pagination = Pagination(config)
-        val rawRequest = RawPageRequest(pageSize = "5", cursor = null, sorts = listOf("score,asc"))
-        val request = pagination.normalizeRequest(rawRequest)
+        val request = pagination.request(pageSize = "5", sorts = listOf("score,asc"))
 
         val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
         val ids = page.items.map { it[QueryBooks.id] }
@@ -349,8 +339,7 @@ class QueryExtTest {
             nullSortOrder = NullSortOrder.NULLS_FIRST
         }
         val pagination = Pagination(config)
-        val rawRequest = RawPageRequest(pageSize = "5", cursor = null, sorts = listOf("score"))
-        val request = pagination.normalizeRequest(rawRequest)
+        val request = pagination.request(pageSize = "5", sorts = listOf("score"))
 
         val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
         val ids = page.items.map { it[QueryBooks.id] }
@@ -369,8 +358,7 @@ class QueryExtTest {
             nullSortOrder = NullSortOrder.NULLS_FIRST
         }
         val pagination = Pagination(config)
-        val rawRequest = RawPageRequest(pageSize = "5", cursor = null, sorts = listOf("score,asc"))
-        val request = pagination.normalizeRequest(rawRequest)
+        val request = pagination.request(pageSize = "5", sorts = listOf("score,asc"))
 
         val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
         val ids = page.items.map { it[QueryBooks.id] }
@@ -442,8 +430,7 @@ class QueryExtTest {
     fun `given known sort field, when paginated, then field is in appliedSorts`() {
         val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
         val pagination = Pagination(config)
-        val rawRequest = RawPageRequest(pageSize = "5", cursor = null, sorts = listOf("title,asc"))
-        val request = pagination.normalizeRequest(rawRequest)
+        val request = pagination.request(pageSize = "5", sorts = listOf("title,asc"))
 
         val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
 
@@ -458,8 +445,7 @@ class QueryExtTest {
             unsupportedSortFieldPolicy = UnsupportedSortFieldPolicy.IGNORE
         }
         val pagination = Pagination(config)
-        val rawRequest = RawPageRequest(pageSize = "5", cursor = null, sorts = listOf("unknown,asc"))
-        val request = pagination.normalizeRequest(rawRequest)
+        val request = pagination.request(pageSize = "5", sorts = listOf("unknown,asc"))
 
         val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
 
@@ -475,13 +461,11 @@ class QueryExtTest {
         }
         val pagination = Pagination(config)
         val sorts = listOf("unknown,asc", "title,asc")
-        val firstRequest = pagination.normalizeRequest(RawPageRequest(pageSize = "2", cursor = null, sorts = sorts))
+        val firstRequest = pagination.request(pageSize = "2", sorts = sorts)
         val firstPage = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, firstRequest) }
         assertNotNull(firstPage.nextCursor)
 
-        val secondRequest = pagination.normalizeRequest(
-            RawPageRequest(pageSize = "2", cursor = firstPage.nextCursor, sorts = sorts)
-        )
+        val secondRequest = pagination.request(pageSize = "2", cursor = firstPage.nextCursor, sorts = sorts)
         val secondPage = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, secondRequest) }
 
         assertEquals(listOf("Alpha", "Bravo"), firstPage.items.map { it[QueryBooks.title] })
@@ -495,9 +479,7 @@ class QueryExtTest {
             unsupportedSortFieldPolicy = UnsupportedSortFieldPolicy.ERROR
         }
         val pagination = Pagination(config)
-        val request = pagination.normalizeRequest(
-            RawPageRequest(pageSize = "5", cursor = null, sorts = listOf("unknown,asc"))
-        )
+        val request = pagination.request(pageSize = "5", sorts = listOf("unknown,asc"))
 
         val failure = assertFailsWith<InvalidSortException> {
             withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
@@ -517,9 +499,7 @@ class QueryExtTest {
             unsupportedSortFieldPolicy = UnsupportedSortFieldPolicy.ERROR
         }
         val pagination = Pagination(config)
-        val request = pagination.normalizeRequest(
-            RawPageRequest(pageSize = "5", cursor = null, sorts = listOf("id,asc", "unknown,asc"))
-        )
+        val request = pagination.request(pageSize = "5", sorts = listOf("id,asc", "unknown,asc"))
 
         assertFailsWith<InvalidSortException> {
             withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
@@ -530,8 +510,7 @@ class QueryExtTest {
     fun `given no sorts requested, when paginated, then tie-breaker is in addedSorts`() {
         val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
         val pagination = Pagination(config)
-        val rawRequest = RawPageRequest(pageSize = "5", cursor = null, sorts = emptyList())
-        val request = pagination.normalizeRequest(rawRequest)
+        val request = pagination.request(pageSize = "5", sorts = emptyList())
 
         val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
 
@@ -543,8 +522,7 @@ class QueryExtTest {
     fun `given sort field after tie-breaker, when paginated, then trailing field is in removedSorts`() {
         val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
         val pagination = Pagination(config)
-        val rawRequest = RawPageRequest(pageSize = "5", cursor = null, sorts = listOf("id,asc", "title,asc"))
-        val request = pagination.normalizeRequest(rawRequest)
+        val request = pagination.request(pageSize = "5", sorts = listOf("id,asc", "title,asc"))
 
         val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
 
@@ -563,8 +541,7 @@ class QueryExtTest {
             duplicateSortPolicy = DuplicateSortPolicy.ERROR
         }
         val pagination = Pagination(config)
-        val rawRequest = RawPageRequest(pageSize = "5", cursor = null, sorts = listOf("title,asc", "query_books.title,desc"))
-        val request = pagination.normalizeRequest(rawRequest)
+        val request = pagination.request(pageSize = "5", sorts = listOf("title,asc", "query_books.title,desc"))
 
         assertFailsWith<InvalidSortException> {
             withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
@@ -578,8 +555,7 @@ class QueryExtTest {
             duplicateSortPolicy = DuplicateSortPolicy.FIRST_WINS
         }
         val pagination = Pagination(config)
-        val rawRequest = RawPageRequest(pageSize = "5", cursor = null, sorts = listOf("title,asc", "title,desc"))
-        val request = pagination.normalizeRequest(rawRequest)
+        val request = pagination.request(pageSize = "5", sorts = listOf("title,asc", "title,desc"))
 
         val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
 
@@ -595,8 +571,7 @@ class QueryExtTest {
     fun `given join between QueryBooks and QueryAuthors, when paginated by author name desc, then correct rows returned`() {
         val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
         val pagination = Pagination(config)
-        val rawRequest = RawPageRequest(pageSize = "5", cursor = null, sorts = listOf("query_authors.name,desc"))
-        val request = pagination.normalizeRequest(rawRequest)
+        val request = pagination.request(pageSize = "5", sorts = listOf("query_authors.name,desc"))
 
         val page = withDatabaseContext {
             QueryBooks.join(QueryAuthors, JoinType.LEFT, onColumn = QueryBooks.id, otherColumn = QueryAuthors.bookId)
@@ -627,9 +602,7 @@ class QueryExtTest {
         var cursor: String? = null
 
         do {
-            val request = pagination.normalizeRequest(
-                RawPageRequest(pageSize = pageSize.toString(), cursor = cursor, sorts = listOf(sort))
-            )
+            val request = pagination.request(pageSize = pageSize.toString(), cursor = cursor, sorts = listOf(sort))
             val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
             ids += page.items.map { it[QueryBooks.id] }
             cursor = page.nextCursor
