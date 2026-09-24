@@ -27,7 +27,7 @@ enum class Priority { LOW, NORMAL, HIGH }
  * A column added here needs a [ColumnTypeCase] next to it in [columnTypeMatrixCases], which
  * [BuiltInCursorValueCodecsTest] checks rather than trusts.
  */
-object ColumnTypeMatrixTable : Table("column_type_matrix") {
+object ColumnTypeMatrixTable : Table("column_type_matrix_table") {
     val byteValue = byte("byte_value")
     val ubyteValue = ubyte("ubyte_value")
     val shortValue = short("short_value")

@@ -9,7 +9,7 @@ import org.jetbrains.exposed.v1.core.dao.id.CompositeIdTable
 import org.jetbrains.exposed.v1.core.dao.id.LongIdTable
 
 /** Tie-breaker is the generated id, nothing to declare. */
-private object BuilderBooks : LongIdTable("books"), SortableTable {
+private object BuilderBooks : LongIdTable("builder_books"), SortableTable {
     val title = varchar("title", 255)
     val price = double("price").nullable()
 
@@ -20,7 +20,7 @@ private object BuilderBooks : LongIdTable("books"), SortableTable {
 }
 
 /** Plain table with a single custom primary key. */
-private object BuilderEvents : Table("events"), SortableTable {
+private object BuilderEvents : Table("builder_events"), SortableTable {
     val eventId = long("event_id")
     val name = varchar("name", 100)
     override val primaryKey = PrimaryKey(eventId)
@@ -31,7 +31,7 @@ private object BuilderEvents : Table("events"), SortableTable {
 }
 
 /** Plain table with a composite primary key. */
-private object BuilderBookTags : Table("book_tags"), SortableTable {
+private object BuilderBookTags : Table("builder_book_tags"), SortableTable {
     val bookId = long("book_id")
     val tagId = long("tag_id")
     val addedAt = long("added_at")
@@ -43,7 +43,7 @@ private object BuilderBookTags : Table("book_tags"), SortableTable {
 }
 
 /** The same composite key, but through EntityID columns. */
-private object BuilderMemberships : CompositeIdTable("memberships"), SortableTable {
+private object BuilderMemberships : CompositeIdTable("builder_memberships"), SortableTable {
     val orgId = long("org_id").entityId()
     val userId = long("user_id").entityId()
     val joinedAt = long("joined_at")
@@ -55,7 +55,7 @@ private object BuilderMemberships : CompositeIdTable("memberships"), SortableTab
 }
 
 /** No primary key, so the tie-breaker has to be named, and it can carry a direction. */
-private object BuilderAuditLog : Table("audit_log"), SortableTable {
+private object BuilderAuditLog : Table("builder_audit_log"), SortableTable {
     val occurredAt = long("occurred_at")
     val sequence = long("sequence")
     val actor = varchar("actor", 100)
@@ -68,7 +68,7 @@ private object BuilderAuditLog : Table("audit_log"), SortableTable {
 }
 
 /** Renamed sort field, which the derived tie-breaker has to follow. */
-private object BuilderRenamed : LongIdTable("renamed"), SortableTable {
+private object BuilderRenamed : LongIdTable("builder_renamed"), SortableTable {
     val title = varchar("title", 255)
 
     override val registry = sortFieldRegistry {
@@ -78,7 +78,7 @@ private object BuilderRenamed : LongIdTable("renamed"), SortableTable {
 }
 
 /** Another table whose column names collide with the ones registered below. */
-private object BuilderSibling : LongIdTable("sibling") {
+private object BuilderSibling : LongIdTable("builder_sibling") {
     val title = varchar("title", 255)
 }
 
@@ -86,7 +86,7 @@ private object BuilderSibling : LongIdTable("sibling") {
  * A registry is not limited to its own table's columns, and column names repeat across tables.
  * Neither the duplicate check nor the key derivation may confuse a sibling's column with its own.
  */
-private object BuilderShared : LongIdTable("shared"), SortableTable {
+private object BuilderShared : LongIdTable("builder_shared"), SortableTable {
     val title = varchar("title", 255)
 
     override val registry = sortFieldRegistry {
@@ -97,7 +97,7 @@ private object BuilderShared : LongIdTable("shared"), SortableTable {
 }
 
 /** Primary key that should not be the tie-breaker, so the declaration has to override it. */
-private object BuilderSnapshots : LongIdTable("snapshots"), SortableTable {
+private object BuilderSnapshots : LongIdTable("builder_snapshots"), SortableTable {
     val takenAt = long("taken_at")
 
     override val registry = sortFieldRegistry {
@@ -112,34 +112,34 @@ class SortFieldRegistryBuilderTest {
 
     @Test
     fun `given a generated id, when the registry is built, then it is both the tie-breaker and a sortable field`() {
-        assertEquals(listOf("books.id"), BuilderBooks.registry.tieBreaker.map { it.name })
+        assertEquals(listOf("builder_books.id"), BuilderBooks.registry.tieBreaker.map { it.name })
         assertEquals(listOf(null), BuilderBooks.registry.tieBreaker.map { it.direction })
         assertEquals(listOf("title", "price", "id"), BuilderBooks.registry.fields.map { it.name })
     }
 
     @Test
     fun `given a custom single-column primary key, when the registry is built, then that key is the tie-breaker`() {
-        assertEquals(listOf("events.event_id"), BuilderEvents.registry.tieBreaker.map { it.name })
+        assertEquals(listOf("builder_events.event_id"), BuilderEvents.registry.tieBreaker.map { it.name })
     }
 
     @Test
     fun `given a composite primary key, when the registry is built, then the tie-breaker follows the key order`() {
-        assertEquals(listOf("book_tags.book_id", "book_tags.tag_id"), BuilderBookTags.registry.tieBreaker.map { it.name })
+        assertEquals(listOf("builder_book_tags.book_id", "builder_book_tags.tag_id"), BuilderBookTags.registry.tieBreaker.map { it.name })
     }
 
     @Test
     fun `given a composite entity id, when the registry is built, then the tie-breaker follows the key order`() {
-        assertEquals(listOf("memberships.org_id", "memberships.user_id"), BuilderMemberships.registry.tieBreaker.map { it.name })
+        assertEquals(listOf("builder_memberships.org_id", "builder_memberships.user_id"), BuilderMemberships.registry.tieBreaker.map { it.name })
     }
 
     @Test
     fun `given a renamed primary key column, when the registry is built, then the tie-breaker uses the new name`() {
-        assertEquals(listOf("renamed.book"), BuilderRenamed.registry.tieBreaker.map { it.name })
+        assertEquals(listOf("builder_renamed.book"), BuilderRenamed.registry.tieBreaker.map { it.name })
     }
 
     @Test
     fun `given another table's identically named key registered, when the registry is built, then the own key is the tie-breaker`() {
-        assertEquals(listOf("shared.id"), BuilderShared.registry.tieBreaker.map { it.name })
+        assertEquals(listOf("builder_shared.id"), BuilderShared.registry.tieBreaker.map { it.name })
     }
 
     // endregion
@@ -148,7 +148,7 @@ class SortFieldRegistryBuilderTest {
 
     @Test
     fun `given declared tie-breakers, when the registry is built, then their order and direction are kept`() {
-        assertEquals(listOf("audit_log.occurred_at", "audit_log.sequence"), BuilderAuditLog.registry.tieBreaker.map { it.name })
+        assertEquals(listOf("builder_audit_log.occurred_at", "builder_audit_log.sequence"), BuilderAuditLog.registry.tieBreaker.map { it.name })
         assertEquals(
             listOf(SortDirection.DESC, SortDirection.DESC),
             BuilderAuditLog.registry.tieBreaker.map { it.direction }
@@ -157,7 +157,7 @@ class SortFieldRegistryBuilderTest {
 
     @Test
     fun `given a declared tie-breaker on a table with a primary key, when the registry is built, then the declaration wins`() {
-        assertEquals(listOf("snapshots.taken_at"), BuilderSnapshots.registry.tieBreaker.map { it.name })
+        assertEquals(listOf("builder_snapshots.taken_at"), BuilderSnapshots.registry.tieBreaker.map { it.name })
         assertEquals(listOf("id", "taken_at"), BuilderSnapshots.registry.fields.map { it.name })
     }
 
@@ -168,7 +168,7 @@ class SortFieldRegistryBuilderTest {
     @Test
     fun `given columns of the same name from two tables, when the registry is built, then both are registered`() {
         assertEquals(
-            listOf("shared.title", "sibling.title", "sibling.id", "shared.id"),
+            listOf("builder_shared.title", "builder_sibling.title", "builder_sibling.id", "builder_shared.id"),
             BuilderShared.registry.fields.map { it.qualifiedName }
         )
     }

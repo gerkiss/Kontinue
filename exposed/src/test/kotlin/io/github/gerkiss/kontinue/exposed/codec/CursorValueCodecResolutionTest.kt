@@ -12,7 +12,8 @@ import kotlin.test.assertFailsWith
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.dao.id.IntIdTable
 
-private object ResolutionIdTable : IntIdTable("resolution_id_table")
+/** An auto-increment entity id, the shape `IntIdTable` gives its primary key. */
+private object EntityIdTable : IntIdTable("entity_id_table")
 
 /** A wrapper around a stored value, the shape Exposed's `transform` produces. */
 private data class Money(val cents: Long) : Comparable<Money> {
@@ -53,7 +54,7 @@ class CursorValueCodecResolutionTest {
      */
     @Test
     fun `given an auto-increment entity id column, when a value is encoded and decoded, then the underlying type's codec is used`() {
-        val field = sortField(ResolutionIdTable.id)
+        val field = sortField(EntityIdTable.id)
 
         assertEquals("42", field.encodeValue(42))
         assertEquals(42, field.decodeValue("42"))

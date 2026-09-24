@@ -23,7 +23,7 @@ import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 @OptIn(ExperimentalUuidApi::class)
-private object Products : Table("products"), SortableTable {
+private object RoundTripProducts : Table("round_trip_products"), SortableTable {
     val id = integer("id")
     val price = decimal("price", 10, 2)
     val sku = uuid("sku")
@@ -54,7 +54,7 @@ class CursorRoundTripPagingTest {
     @BeforeTest
     fun setup() {
         withDatabaseContext {
-            SchemaUtils.create(Products)
+            SchemaUtils.create(RoundTripProducts)
 
             insertProduct(1, "11.50", "00000000-0000-4000-8000-000000000005", Priority.HIGH, 1)
             insertProduct(2, "11.05", "00000000-0000-4000-8000-000000000004", Priority.LOW, 30)
@@ -66,34 +66,34 @@ class CursorRoundTripPagingTest {
 
     @AfterTest
     fun teardown() {
-        withDatabaseContext { SchemaUtils.drop(Products) }
+        withDatabaseContext { SchemaUtils.drop(RoundTripProducts) }
     }
 
     @Test
     fun `given a decimal sort column, when paging past the first page, then every row is visited in order`() {
-        assertPagingMatchesOrdering("price", Products.price)
+        assertPagingMatchesOrdering("price", RoundTripProducts.price)
     }
 
     @Test
     fun `given a uuid sort column, when paging past the first page, then every row is visited in order`() {
-        assertPagingMatchesOrdering("sku", Products.sku)
+        assertPagingMatchesOrdering("sku", RoundTripProducts.sku)
     }
 
     @Test
     fun `given an ordinal enum sort column, when paging past the first page, then every row is visited in order`() {
-        assertPagingMatchesOrdering("priority", Products.priority)
+        assertPagingMatchesOrdering("priority", RoundTripProducts.priority)
     }
 
     @Test
     fun `given a duration sort column, when paging past the first page, then every row is visited in order`() {
-        assertPagingMatchesOrdering("warranty", Products.warranty)
+        assertPagingMatchesOrdering("warranty", RoundTripProducts.warranty)
     }
 
     private fun assertPagingMatchesOrdering(sortName: String, column: Column<*>) {
         val expected = withDatabaseContext {
-            Products.selectAll()
-                .orderBy(column to SortOrder.ASC, Products.id to SortOrder.ASC)
-                .map { it[Products.id] }
+            RoundTripProducts.selectAll()
+                .orderBy(column to SortOrder.ASC, RoundTripProducts.id to SortOrder.ASC)
+                .map { it[RoundTripProducts.id] }
         }
 
         val paged = pageThrough("$sortName,asc")
@@ -112,9 +112,9 @@ class CursorRoundTripPagingTest {
             val request = pagination.normalizeRequest(
                 RawPageRequest(pageSize = "2", cursor = cursor, sorts = listOf(sort))
             )
-            val page = withDatabaseContext { Products.selectAll().paginated(pagination, request) }
+            val page = withDatabaseContext { RoundTripProducts.selectAll().paginated(pagination, request) }
 
-            ids += page.items.map { it[Products.id] }
+            ids += page.items.map { it[RoundTripProducts.id] }
             cursor = page.nextCursor
         } while (cursor != null)
 
@@ -122,12 +122,12 @@ class CursorRoundTripPagingTest {
     }
 
     private fun insertProduct(id: Int, price: String, sku: String, priority: Priority, warrantyDays: Int) {
-        Products.insert {
-            it[Products.id] = id
-            it[Products.price] = BigDecimal(price)
-            it[Products.sku] = Uuid.parse(sku)
-            it[Products.priority] = priority
-            it[Products.warranty] = warrantyDays.days
+        RoundTripProducts.insert {
+            it[RoundTripProducts.id] = id
+            it[RoundTripProducts.price] = BigDecimal(price)
+            it[RoundTripProducts.sku] = Uuid.parse(sku)
+            it[RoundTripProducts.priority] = priority
+            it[RoundTripProducts.warranty] = warrantyDays.days
         }
     }
 }

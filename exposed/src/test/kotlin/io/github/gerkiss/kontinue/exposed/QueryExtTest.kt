@@ -11,7 +11,7 @@ import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import kotlin.test.*
 
-private object Books : Table("books"), SortableTable {
+private object QueryBooks : Table("query_books"), SortableTable {
     val id = integer("id")
     val title = varchar("title", 255)
     val score = double("score").nullable()
@@ -24,10 +24,10 @@ private object Books : Table("books"), SortableTable {
     }
 }
 
-private object Authors : Table("authors"), SortableTable {
+private object QueryAuthors : Table("query_authors"), SortableTable {
     val id = integer("id")
     val name = varchar("name", 255)
-    val bookId = integer("book_id") references Books.id
+    val bookId = integer("book_id") references QueryBooks.id
 
     override val primaryKey = PrimaryKey(id)
 
@@ -41,24 +41,24 @@ class QueryExtTest {
     @BeforeTest
     fun setup() {
         withDatabaseContext {
-            SchemaUtils.create(Books, Authors)
+            SchemaUtils.create(QueryBooks, QueryAuthors)
 
-            Books.insert { it[id] = 1; it[title] = "Alpha"; it[score] = 9.0 }
-            Books.insert { it[id] = 2; it[title] = "Bravo"; it[score] = 7.0 }
-            Books.insert { it[id] = 3; it[title] = "Charlie"; it[score] = null }
-            Books.insert { it[id] = 4; it[title] = "Delta"; it[score] = 8.0 }
-            Books.insert { it[id] = 5; it[title] = "Echo"; it[score] = null }
+            QueryBooks.insert { it[id] = 1; it[title] = "Alpha"; it[score] = 9.0 }
+            QueryBooks.insert { it[id] = 2; it[title] = "Bravo"; it[score] = 7.0 }
+            QueryBooks.insert { it[id] = 3; it[title] = "Charlie"; it[score] = null }
+            QueryBooks.insert { it[id] = 4; it[title] = "Delta"; it[score] = 8.0 }
+            QueryBooks.insert { it[id] = 5; it[title] = "Echo"; it[score] = null }
 
-            Authors.insert { it[id] = 1; it[name] = "AuthorA"; it[bookId] = 1 }
-            Authors.insert { it[id] = 2; it[name] = "AuthorB"; it[bookId] = 2 }
-            Authors.insert { it[id] = 3; it[name] = "AuthorC"; it[bookId] = 3 }
+            QueryAuthors.insert { it[id] = 1; it[name] = "AuthorA"; it[bookId] = 1 }
+            QueryAuthors.insert { it[id] = 2; it[name] = "AuthorB"; it[bookId] = 2 }
+            QueryAuthors.insert { it[id] = 3; it[name] = "AuthorC"; it[bookId] = 3 }
         }
     }
 
     @AfterTest
     fun teardown() {
         withDatabaseContext {
-            SchemaUtils.drop(Authors, Books)
+            SchemaUtils.drop(QueryAuthors, QueryBooks)
         }
     }
 
@@ -74,7 +74,7 @@ class QueryExtTest {
         val rawRequest = RawPageRequest(pageSize = "0", cursor = null, sorts = listOf("id,asc"))
         val request = pagination.normalizeRequest(rawRequest)
 
-        val page = withDatabaseContext { Books.selectAll().paginated(pagination, request) }
+        val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
 
         assertEquals(5, page.items.size)
         assertNull(page.nextCursor)
@@ -89,12 +89,12 @@ class QueryExtTest {
         val pagination = Pagination(config)
         val rawRequest = RawPageRequest(pageSize = "2", cursor = null, sorts = listOf("id,asc"))
         val firstRequest = pagination.normalizeRequest(rawRequest)
-        val firstPage = withDatabaseContext { Books.selectAll().paginated(pagination, firstRequest) }
+        val firstPage = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, firstRequest) }
         assertNotNull(firstPage.nextCursor)
 
         val secondRequest = pagination.normalizeRequest(rawRequest.copy(pageSize = "0", cursor = firstPage.nextCursor))
-        val secondPage = withDatabaseContext { Books.selectAll().paginated(pagination, secondRequest) }
-        val ids = secondPage.items.map { it[Books.id] }
+        val secondPage = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, secondRequest) }
+        val ids = secondPage.items.map { it[QueryBooks.id] }
 
         assertEquals(3, ids.size)
         assertEquals(3, ids[0])
@@ -113,7 +113,7 @@ class QueryExtTest {
         val rawRequest = RawPageRequest(pageSize = "${Int.MAX_VALUE - 1}", cursor = null, sorts = listOf("id,asc"))
         val request = pagination.normalizeRequest(rawRequest)
 
-        val page = withDatabaseContext { Books.selectAll().paginated(pagination, request) }
+        val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
 
         assertEquals(5, page.items.size)
         assertNull(page.nextCursor)
@@ -130,8 +130,8 @@ class QueryExtTest {
         val rawRequest = RawPageRequest(pageSize = "2", cursor = null, sorts = listOf("id,desc"))
         val request = pagination.normalizeRequest(rawRequest)
 
-        val page = withDatabaseContext { Books.selectAll().paginated(pagination, request) }
-        val ids = page.items.map { it[Books.id] }
+        val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
+        val ids = page.items.map { it[QueryBooks.id] }
 
         assertEquals(2, ids.size)
         assertEquals(5, ids[0])
@@ -145,7 +145,7 @@ class QueryExtTest {
         val rawRequest = RawPageRequest(pageSize = "5", cursor = null, sorts = listOf("id,asc"))
         val request = pagination.normalizeRequest(rawRequest)
 
-        val page = withDatabaseContext { Books.selectAll().paginated(pagination, request) }
+        val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
 
         assertNull(page.nextCursor)
         assertEquals(5, page.items.size)
@@ -160,11 +160,11 @@ class QueryExtTest {
         val rawRequest = RawPageRequest(pageSize = "2", cursor = null, sorts = listOf("id,asc"))
         val request = pagination.normalizeRequest(rawRequest)
 
-        val page = withDatabaseContext { Books.selectAll().paginated(pagination, request) }
+        val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
 
         val expected = SortCursor(
             anchors = listOf(
-                SortCursorAnchor(field = "books.id", direction = SortDirection.ASC, value = "2")
+                SortCursorAnchor(field = "query_books.id", direction = SortDirection.ASC, value = "2")
             )
         )
         assertEquals(expected, capturedCursor)
@@ -181,12 +181,12 @@ class QueryExtTest {
         val pagination = Pagination(config)
         val rawRequest = RawPageRequest(pageSize = "2", cursor = null, sorts = listOf("id,asc"))
         val firstRequest = pagination.normalizeRequest(rawRequest)
-        val firstPage = withDatabaseContext { Books.selectAll().paginated(pagination, firstRequest) }
+        val firstPage = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, firstRequest) }
         assertNotNull(firstPage.nextCursor)
 
         val secondRequest = pagination.normalizeRequest(rawRequest.copy(cursor = firstPage.nextCursor))
-        val secondPage = withDatabaseContext { Books.selectAll().paginated(pagination, secondRequest) }
-        val ids = secondPage.items.map { it[Books.id] }
+        val secondPage = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, secondRequest) }
+        val ids = secondPage.items.map { it[QueryBooks.id] }
 
         assertEquals(2, ids.size)
         assertEquals(3, ids[0])
@@ -199,16 +199,16 @@ class QueryExtTest {
         val pagination = Pagination(config)
         val rawRequest = RawPageRequest(pageSize = "2", cursor = null, sorts = listOf("id,asc"))
         val firstRequest = pagination.normalizeRequest(rawRequest)
-        val firstPage = withDatabaseContext { Books.selectAll().paginated(pagination, firstRequest) }
+        val firstPage = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, firstRequest) }
         assertNotNull(firstPage.nextCursor)
 
         val secondRequest = pagination.normalizeRequest(rawRequest.copy(cursor = firstPage.nextCursor))
-        val secondPage = withDatabaseContext { Books.selectAll().paginated(pagination, secondRequest) }
+        val secondPage = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, secondRequest) }
         assertNotNull(secondPage.nextCursor)
 
         val thirdRequest = pagination.normalizeRequest(rawRequest.copy(cursor = secondPage.nextCursor))
-        val thirdPage = withDatabaseContext { Books.selectAll().paginated(pagination, thirdRequest) }
-        val ids = thirdPage.items.map { it[Books.id] }
+        val thirdPage = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, thirdRequest) }
+        val ids = thirdPage.items.map { it[QueryBooks.id] }
 
         assertEquals(1, ids.size)
         assertEquals(5, ids[0])
@@ -224,7 +224,7 @@ class QueryExtTest {
         val issuing = Pagination(paginationConfig { defaultSortDirection = SortDirection.ASC; cursorVersion = 1 })
         val rawRequest = RawPageRequest(pageSize = "2", cursor = null, sorts = listOf("id,asc"))
         val firstPage = withDatabaseContext {
-            Books.selectAll().paginated(issuing, issuing.normalizeRequest(rawRequest))
+            QueryBooks.selectAll().paginated(issuing, issuing.normalizeRequest(rawRequest))
         }
         assertNotNull(firstPage.nextCursor)
 
@@ -253,7 +253,7 @@ class QueryExtTest {
         )
 
         val failure = assertFailsWith<InvalidSortException> {
-            withDatabaseContext { Books.selectAll().paginated(pagination, request) }
+            withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
         }
 
         assertContains(failure.message.orEmpty(), "score")
@@ -269,8 +269,8 @@ class QueryExtTest {
         val rawRequest = RawPageRequest(pageSize = "5", cursor = null, sorts = listOf("score,asc"))
         val request = pagination.normalizeRequest(rawRequest)
 
-        val page = withDatabaseContext { Books.selectAll().paginated(pagination, request) }
-        val scores = page.items.map { it[Books.score] }
+        val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
+        val scores = page.items.map { it[QueryBooks.score] }
 
         assertEquals(7.0, scores[0])
         assertEquals(8.0, scores[1])
@@ -289,8 +289,8 @@ class QueryExtTest {
         val rawRequest = RawPageRequest(pageSize = "5", cursor = null, sorts = listOf("score,asc"))
         val request = pagination.normalizeRequest(rawRequest)
 
-        val page = withDatabaseContext { Books.selectAll().paginated(pagination, request) }
-        val scores = page.items.map { it[Books.score] }
+        val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
+        val scores = page.items.map { it[QueryBooks.score] }
 
         assertEquals(null, scores[0])
         assertEquals(null, scores[1])
@@ -309,8 +309,8 @@ class QueryExtTest {
         val rawRequest = RawPageRequest(pageSize = "5", cursor = null, sorts = listOf("score"))
         val request = pagination.normalizeRequest(rawRequest)
 
-        val page = withDatabaseContext { Books.selectAll().paginated(pagination, request) }
-        val ids = page.items.map { it[Books.id] }
+        val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
+        val ids = page.items.map { it[QueryBooks.id] }
 
         assertEquals(2, ids[0]) // score=7.0
         assertEquals(4, ids[1]) // score=8.0
@@ -329,8 +329,8 @@ class QueryExtTest {
         val rawRequest = RawPageRequest(pageSize = "5", cursor = null, sorts = listOf("score,asc"))
         val request = pagination.normalizeRequest(rawRequest)
 
-        val page = withDatabaseContext { Books.selectAll().paginated(pagination, request) }
-        val ids = page.items.map { it[Books.id] }
+        val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
+        val ids = page.items.map { it[QueryBooks.id] }
 
         assertEquals(2, ids[0]) // score=7.0
         assertEquals(4, ids[1]) // score=8.0
@@ -349,8 +349,8 @@ class QueryExtTest {
         val rawRequest = RawPageRequest(pageSize = "5", cursor = null, sorts = listOf("score"))
         val request = pagination.normalizeRequest(rawRequest)
 
-        val page = withDatabaseContext { Books.selectAll().paginated(pagination, request) }
-        val ids = page.items.map { it[Books.id] }
+        val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
+        val ids = page.items.map { it[QueryBooks.id] }
 
         assertEquals(3, ids[0]) // null, id=3
         assertEquals(5, ids[1]) // null, id=5
@@ -369,8 +369,8 @@ class QueryExtTest {
         val rawRequest = RawPageRequest(pageSize = "5", cursor = null, sorts = listOf("score,asc"))
         val request = pagination.normalizeRequest(rawRequest)
 
-        val page = withDatabaseContext { Books.selectAll().paginated(pagination, request) }
-        val ids = page.items.map { it[Books.id] }
+        val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
+        val ids = page.items.map { it[QueryBooks.id] }
 
         assertEquals(5, ids[0]) // null, id=5
         assertEquals(3, ids[1]) // null, id=3
@@ -389,12 +389,12 @@ class QueryExtTest {
         val pagination = Pagination(config)
         val rawRequest = RawPageRequest(pageSize = "3", cursor = null, sorts = listOf("score,desc"))
         val firstRequest = pagination.normalizeRequest(rawRequest)
-        val firstPage = withDatabaseContext { Books.selectAll().paginated(pagination, firstRequest) }
+        val firstPage = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, firstRequest) }
         assertNotNull(firstPage.nextCursor)
 
         val secondRequest = pagination.normalizeRequest(rawRequest.copy(cursor = firstPage.nextCursor))
-        val secondPage = withDatabaseContext { Books.selectAll().paginated(pagination, secondRequest) }
-        val ids = secondPage.items.map { it[Books.id] }
+        val secondPage = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, secondRequest) }
+        val ids = secondPage.items.map { it[QueryBooks.id] }
 
         assertEquals(2, ids.size)
         assertEquals(3, ids[0])
@@ -442,10 +442,10 @@ class QueryExtTest {
         val rawRequest = RawPageRequest(pageSize = "5", cursor = null, sorts = listOf("title,asc"))
         val request = pagination.normalizeRequest(rawRequest)
 
-        val page = withDatabaseContext { Books.selectAll().paginated(pagination, request) }
+        val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
 
         val appliedFields = page.metadata.appliedSorts.map { it.field }
-        assertTrue(appliedFields.contains("books.title"))
+        assertTrue(appliedFields.contains("query_books.title"))
     }
 
     @Test
@@ -458,7 +458,7 @@ class QueryExtTest {
         val rawRequest = RawPageRequest(pageSize = "5", cursor = null, sorts = listOf("unknown,asc"))
         val request = pagination.normalizeRequest(rawRequest)
 
-        val page = withDatabaseContext { Books.selectAll().paginated(pagination, request) }
+        val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
 
         val ignoredFields = page.metadata.ignoredSorts.map { it.field }
         assertTrue(ignoredFields.contains("unknown"))
@@ -473,16 +473,16 @@ class QueryExtTest {
         val pagination = Pagination(config)
         val sorts = listOf("unknown,asc", "title,asc")
         val firstRequest = pagination.normalizeRequest(RawPageRequest(pageSize = "2", cursor = null, sorts = sorts))
-        val firstPage = withDatabaseContext { Books.selectAll().paginated(pagination, firstRequest) }
+        val firstPage = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, firstRequest) }
         assertNotNull(firstPage.nextCursor)
 
         val secondRequest = pagination.normalizeRequest(
             RawPageRequest(pageSize = "2", cursor = firstPage.nextCursor, sorts = sorts)
         )
-        val secondPage = withDatabaseContext { Books.selectAll().paginated(pagination, secondRequest) }
+        val secondPage = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, secondRequest) }
 
-        assertEquals(listOf("Alpha", "Bravo"), firstPage.items.map { it[Books.title] })
-        assertEquals(listOf("Charlie", "Delta"), secondPage.items.map { it[Books.title] })
+        assertEquals(listOf("Alpha", "Bravo"), firstPage.items.map { it[QueryBooks.title] })
+        assertEquals(listOf("Charlie", "Delta"), secondPage.items.map { it[QueryBooks.title] })
     }
 
     @Test
@@ -497,7 +497,7 @@ class QueryExtTest {
         )
 
         val failure = assertFailsWith<InvalidSortException> {
-            withDatabaseContext { Books.selectAll().paginated(pagination, request) }
+            withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
         }
 
         assertContains(failure.message.orEmpty(), "unknown")
@@ -519,7 +519,7 @@ class QueryExtTest {
         )
 
         assertFailsWith<InvalidSortException> {
-            withDatabaseContext { Books.selectAll().paginated(pagination, request) }
+            withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
         }
     }
 
@@ -530,10 +530,10 @@ class QueryExtTest {
         val rawRequest = RawPageRequest(pageSize = "5", cursor = null, sorts = emptyList())
         val request = pagination.normalizeRequest(rawRequest)
 
-        val page = withDatabaseContext { Books.selectAll().paginated(pagination, request) }
+        val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
 
         val addedFields = page.metadata.addedSorts.map { it.field }
-        assertTrue(addedFields.contains("books.id"))
+        assertTrue(addedFields.contains("query_books.id"))
     }
 
     @Test
@@ -543,10 +543,10 @@ class QueryExtTest {
         val rawRequest = RawPageRequest(pageSize = "5", cursor = null, sorts = listOf("id,asc", "title,asc"))
         val request = pagination.normalizeRequest(rawRequest)
 
-        val page = withDatabaseContext { Books.selectAll().paginated(pagination, request) }
+        val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
 
         val removedFields = page.metadata.removedSorts.map { it.field }
-        assertTrue(removedFields.contains("books.title"))
+        assertTrue(removedFields.contains("query_books.title"))
     }
 
     /**
@@ -560,11 +560,11 @@ class QueryExtTest {
             duplicateSortPolicy = DuplicateSortPolicy.ERROR
         }
         val pagination = Pagination(config)
-        val rawRequest = RawPageRequest(pageSize = "5", cursor = null, sorts = listOf("title,asc", "books.title,desc"))
+        val rawRequest = RawPageRequest(pageSize = "5", cursor = null, sorts = listOf("title,asc", "query_books.title,desc"))
         val request = pagination.normalizeRequest(rawRequest)
 
         assertFailsWith<InvalidSortException> {
-            withDatabaseContext { Books.selectAll().paginated(pagination, request) }
+            withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
         }
     }
 
@@ -578,10 +578,10 @@ class QueryExtTest {
         val rawRequest = RawPageRequest(pageSize = "5", cursor = null, sorts = listOf("title,asc", "title,desc"))
         val request = pagination.normalizeRequest(rawRequest)
 
-        val page = withDatabaseContext { Books.selectAll().paginated(pagination, request) }
+        val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
 
         val duplicates = page.metadata.duplicateSorts.map { it.field to it.direction }
-        assertEquals(listOf("books.title" to SortDirection.DESC), duplicates)
+        assertEquals(listOf("query_books.title" to SortDirection.DESC), duplicates)
     }
 
     // endregion
@@ -589,18 +589,18 @@ class QueryExtTest {
     // region join
 
     @Test
-    fun `given join between Books and Authors, when paginated by author name desc, then correct rows returned`() {
+    fun `given join between QueryBooks and QueryAuthors, when paginated by author name desc, then correct rows returned`() {
         val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
         val pagination = Pagination(config)
-        val rawRequest = RawPageRequest(pageSize = "5", cursor = null, sorts = listOf("authors.name,desc"))
+        val rawRequest = RawPageRequest(pageSize = "5", cursor = null, sorts = listOf("query_authors.name,desc"))
         val request = pagination.normalizeRequest(rawRequest)
 
         val page = withDatabaseContext {
-            Books.join(Authors, JoinType.LEFT, onColumn = Books.id, otherColumn = Authors.bookId)
+            QueryBooks.join(QueryAuthors, JoinType.LEFT, onColumn = QueryBooks.id, otherColumn = QueryAuthors.bookId)
                 .selectAll()
-                .paginated(pagination, listOf(Books, Authors), request)
+                .paginated(pagination, listOf(QueryBooks, QueryAuthors), request)
         }
-        val ids = page.items.map { it[Books.id] }
+        val ids = page.items.map { it[QueryBooks.id] }
 
         assertEquals(5, ids.size)
         assertEquals(3, ids[0]) // AuthorC
@@ -627,8 +627,8 @@ class QueryExtTest {
             val request = pagination.normalizeRequest(
                 RawPageRequest(pageSize = pageSize.toString(), cursor = cursor, sorts = listOf(sort))
             )
-            val page = withDatabaseContext { Books.selectAll().paginated(pagination, request) }
-            ids += page.items.map { it[Books.id] }
+            val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
+            ids += page.items.map { it[QueryBooks.id] }
             cursor = page.nextCursor
         } while (cursor != null)
 

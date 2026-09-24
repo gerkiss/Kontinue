@@ -91,7 +91,7 @@ class BuiltInCursorValueCodecsTest {
             sortField(ColumnTypeMatrixTable.intValue).decodeValue("not-a-number")
         }
 
-        assertContains(failure.message.orEmpty(), "column_type_matrix.int_value")
+        assertContains(failure.message.orEmpty(), "column_type_matrix_table.int_value")
     }
 
     @Test
