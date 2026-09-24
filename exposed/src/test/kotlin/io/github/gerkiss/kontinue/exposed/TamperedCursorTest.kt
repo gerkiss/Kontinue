@@ -3,10 +3,10 @@ package io.github.gerkiss.kontinue.exposed
 import io.github.gerkiss.kontinue.core.InvalidCursorException
 import io.github.gerkiss.kontinue.core.Pagination
 import io.github.gerkiss.kontinue.core.RawPageRequest
+import io.github.gerkiss.kontinue.core.DefaultSortCursorSerializer
 import io.github.gerkiss.kontinue.core.SortCursor
 import io.github.gerkiss.kontinue.core.SortCursorAnchor
 import io.github.gerkiss.kontinue.core.SortDirection
-import io.github.gerkiss.kontinue.core.cursor.DefaultSortCursorSerializer
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
 import org.jetbrains.exposed.v1.core.Table

@@ -38,6 +38,12 @@ public final class io/github/gerkiss/kontinue/core/DefaultSortCursorBuilder : io
 	public fun build (Lio/github/gerkiss/kontinue/core/PaginationConfig;Lio/github/gerkiss/kontinue/core/BoundSortPlan;Lio/github/gerkiss/kontinue/core/SortFieldReferenceResolver;)Lio/github/gerkiss/kontinue/core/SortCursor;
 }
 
+public final class io/github/gerkiss/kontinue/core/DefaultSortCursorSerializer : io/github/gerkiss/kontinue/core/SortCursorSerializer {
+	public static final field INSTANCE Lio/github/gerkiss/kontinue/core/DefaultSortCursorSerializer;
+	public fun deserialize (Ljava/lang/String;)Lio/github/gerkiss/kontinue/core/SortCursor;
+	public fun serialize (Lio/github/gerkiss/kontinue/core/SortCursor;)Ljava/lang/String;
+}
+
 public final class io/github/gerkiss/kontinue/core/DefaultSortFieldScreener : io/github/gerkiss/kontinue/core/SortFieldScreener {
 	public static final field INSTANCE Lio/github/gerkiss/kontinue/core/DefaultSortFieldScreener;
 	public fun screen (Lio/github/gerkiss/kontinue/core/PaginationConfig;Ljava/util/List;Ljava/util/List;)Lio/github/gerkiss/kontinue/core/ScreenedSorts;
@@ -402,11 +408,5 @@ public final class io/github/gerkiss/kontinue/core/UnsupportedSortFieldPolicy : 
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lio/github/gerkiss/kontinue/core/UnsupportedSortFieldPolicy;
 	public static fun values ()[Lio/github/gerkiss/kontinue/core/UnsupportedSortFieldPolicy;
-}
-
-public final class io/github/gerkiss/kontinue/core/cursor/DefaultSortCursorSerializer : io/github/gerkiss/kontinue/core/SortCursorSerializer {
-	public static final field INSTANCE Lio/github/gerkiss/kontinue/core/cursor/DefaultSortCursorSerializer;
-	public fun deserialize (Ljava/lang/String;)Lio/github/gerkiss/kontinue/core/SortCursor;
-	public fun serialize (Lio/github/gerkiss/kontinue/core/SortCursor;)Ljava/lang/String;
 }
 

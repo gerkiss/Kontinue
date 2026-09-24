@@ -1,8 +1,5 @@
-package io.github.gerkiss.kontinue.core.cursor
+package io.github.gerkiss.kontinue.core
 
-import io.github.gerkiss.kontinue.core.SortCursor
-import io.github.gerkiss.kontinue.core.SortCursorAnchor
-import io.github.gerkiss.kontinue.core.SortDirection
 import kotlin.io.encoding.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals

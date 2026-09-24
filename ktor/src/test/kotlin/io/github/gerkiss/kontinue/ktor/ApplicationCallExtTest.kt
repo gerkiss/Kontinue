@@ -8,10 +8,10 @@ import io.github.gerkiss.kontinue.core.Pagination
 import io.github.gerkiss.kontinue.core.PaginationConfig
 import io.github.gerkiss.kontinue.core.PaginationException
 import io.github.gerkiss.kontinue.core.RawPageRequest
+import io.github.gerkiss.kontinue.core.DefaultSortCursorSerializer
 import io.github.gerkiss.kontinue.core.SortCursor
 import io.github.gerkiss.kontinue.core.SortCursorAnchor
 import io.github.gerkiss.kontinue.core.SortDirection
-import io.github.gerkiss.kontinue.core.cursor.DefaultSortCursorSerializer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

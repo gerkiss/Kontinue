@@ -1,6 +1,5 @@
 package io.github.gerkiss.kontinue.core
 
-import io.github.gerkiss.kontinue.core.cursor.DefaultSortCursorSerializer
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.core.stubs.sortCursorSerializerStub
 import io.github.gerkiss.kontinue.core.stubs.sortParserStub
