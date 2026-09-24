@@ -1,15 +1,18 @@
-package io.github.gerkiss.kontinue.exposed
+package io.github.gerkiss.kontinue.exposed.integration
 
 import io.github.gerkiss.kontinue.core.*
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.core.stubs.sortCursorSerializerStub
+import io.github.gerkiss.kontinue.exposed.SortableTable
 import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
+import io.github.gerkiss.kontinue.exposed.paginated
+import io.github.gerkiss.kontinue.exposed.sortFieldRegistry
+import kotlin.test.*
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.jdbc.SchemaUtils
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
-import kotlin.test.*
 
 private object QueryBooks : Table("query_books"), SortableTable {
     val id = integer("id")

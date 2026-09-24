@@ -1,4 +1,4 @@
-package io.github.gerkiss.kontinue.exposed
+package io.github.gerkiss.kontinue.exposed.integration
 
 import io.github.gerkiss.kontinue.core.DefaultSortCursorSerializer
 import io.github.gerkiss.kontinue.core.InvalidCursorException
@@ -8,7 +8,10 @@ import io.github.gerkiss.kontinue.core.SortCursor
 import io.github.gerkiss.kontinue.core.SortCursorAnchor
 import io.github.gerkiss.kontinue.core.SortDirection
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
+import io.github.gerkiss.kontinue.exposed.SortableTable
 import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
+import io.github.gerkiss.kontinue.exposed.paginated
+import io.github.gerkiss.kontinue.exposed.sortFieldRegistry
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
