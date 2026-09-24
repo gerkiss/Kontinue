@@ -220,14 +220,16 @@ class QueryExtTest {
      */
     @Test
     fun `given cursor issued under an earlier cursor version, when read back by a newer config, then throws`() {
-        val issuing = Pagination(paginationConfig { defaultSortDirection = SortDirection.ASC; cursorVersion = 1 })
+        val issuingConfig = paginationConfig { defaultSortDirection = SortDirection.ASC; cursorVersion = 1 }
+        val issuing = Pagination(issuingConfig)
         val rawRequest = RawPageRequest(pageSize = "2", cursor = null, sorts = listOf("id,asc"))
         val firstPage = withDatabaseContext {
             QueryBooks.selectAll().paginated(issuing, issuing.normalizeRequest(rawRequest))
         }
         assertNotNull(firstPage.nextCursor)
 
-        val reading = Pagination(paginationConfig { defaultSortDirection = SortDirection.ASC; cursorVersion = 2 })
+        val readingConfig = paginationConfig { defaultSortDirection = SortDirection.ASC; cursorVersion = 2 }
+        val reading = Pagination(readingConfig)
 
         val exception = assertFailsWith<InvalidCursorException> {
             reading.normalizeRequest(rawRequest.copy(cursor = firstPage.nextCursor))
@@ -592,12 +594,11 @@ class QueryExtTest {
 
     /** Walks every page two rows at a time, so the null boundary is crossed by a cursor. */
     private fun pageThroughIds(nullOrder: NullSortOrder, sort: String, pageSize: Int = 2): List<Int> {
-        val pagination = Pagination(
-            paginationConfig {
-                defaultSortDirection = SortDirection.ASC
-                nullSortOrder = nullOrder
-            }
-        )
+        val config = paginationConfig {
+            defaultSortDirection = SortDirection.ASC
+            nullSortOrder = nullOrder
+        }
+        val pagination = Pagination(config)
         val ids = mutableListOf<Int>()
         var cursor: String? = null
 

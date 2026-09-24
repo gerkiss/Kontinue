@@ -121,7 +121,8 @@ private object TieLedger : Table("tie_ledger"), SortableTable {
 
 class TieBreakerResolverTest {
 
-    private val pagination = Pagination(paginationConfig { defaultSortDirection = SortDirection.ASC })
+    private val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
+    private val pagination = Pagination(config)
 
     @BeforeTest
     fun setup() {

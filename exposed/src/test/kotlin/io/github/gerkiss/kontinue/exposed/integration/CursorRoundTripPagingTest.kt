@@ -108,7 +108,8 @@ class CursorRoundTripPagingTest {
 
     /** Walks every page, two rows at a time, so at least two cursors have to decode. */
     private fun pageThrough(sort: String): List<Int> {
-        val pagination = Pagination(paginationConfig { defaultSortDirection = SortDirection.ASC })
+        val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
+        val pagination = Pagination(config)
         val ids = mutableListOf<Int>()
         var cursor: String? = null
 

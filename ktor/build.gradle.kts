@@ -18,6 +18,8 @@ dependencies {
     api(libs.ktor.server.core)
 
     testImplementation(libs.kotlin.test.junit)
+    testImplementation(testFixtures(projects.core))
+
     testImplementation(libs.ktor.server.test.host)
     testRuntimeOnly(libs.logback.classic)
 }

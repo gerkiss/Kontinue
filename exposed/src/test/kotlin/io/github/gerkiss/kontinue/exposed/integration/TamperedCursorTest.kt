@@ -49,7 +49,8 @@ private object TamperBooks : Table("tamper_books"), SortableTable {
  */
 class TamperedCursorTest {
 
-    private val pagination = Pagination(paginationConfig { defaultSortDirection = SortDirection.ASC })
+    private val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
+    private val pagination = Pagination(config)
 
     @BeforeTest
     fun setup() {

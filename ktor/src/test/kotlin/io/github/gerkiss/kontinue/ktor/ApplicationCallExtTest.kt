@@ -3,12 +3,12 @@ package io.github.gerkiss.kontinue.ktor
 import io.github.gerkiss.kontinue.core.DefaultSortCursorSerializer
 import io.github.gerkiss.kontinue.core.PageRequest
 import io.github.gerkiss.kontinue.core.Pagination
-import io.github.gerkiss.kontinue.core.PaginationConfig
 import io.github.gerkiss.kontinue.core.PaginationException
 import io.github.gerkiss.kontinue.core.RawPageRequest
 import io.github.gerkiss.kontinue.core.SortCursor
 import io.github.gerkiss.kontinue.core.SortCursorAnchor
 import io.github.gerkiss.kontinue.core.SortDirection
+import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.ktor.client.request.*
 import io.ktor.server.routing.*
 import io.ktor.server.testing.*
@@ -125,7 +125,8 @@ class ApplicationCallExtTest {
 
     @Test
     fun `given query params, when pageRequest is called with a pagination, then the result is what that pagination makes of them`() {
-        val pagination = Pagination(PaginationConfig(defaultPageSize = 20, maxPageSize = 50))
+        val config = paginationConfig { defaultPageSize = 20; maxPageSize = 50 }
+        val pagination = Pagination(config)
         val anchor = SortCursorAnchor(field = "name", direction = SortDirection.ASC, value = "Ada")
         val token = DefaultSortCursorSerializer.serialize(SortCursor(anchors = listOf(anchor)))
 
@@ -139,7 +140,7 @@ class ApplicationCallExtTest {
 
     @Test
     fun `given a limit the pagination rejects, when pageRequest is called, then the failure reaches the caller`() {
-        val pagination = Pagination(PaginationConfig())
+        val pagination = Pagination(paginationConfig())
 
         val result = pageRequestFor("/test?limit=abc", pagination)
 

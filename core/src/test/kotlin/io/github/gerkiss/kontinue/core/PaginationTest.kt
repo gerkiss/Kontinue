@@ -26,7 +26,8 @@ class PaginationTest {
 
     @Test
     fun `given a config, when a request is normalized, then that config decides the outcome`() {
-        val pagination = Pagination(paginationConfig { maxPageSize = 30 })
+        val config = paginationConfig { maxPageSize = 30 }
+        val pagination = Pagination(config)
 
         val request = pagination.request(pageSize = "200")
 
