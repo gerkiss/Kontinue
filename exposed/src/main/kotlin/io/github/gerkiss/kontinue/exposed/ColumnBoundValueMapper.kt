@@ -19,8 +19,7 @@ internal class ColumnBoundValueMapper<T : Comparable<T>>(
             codec.decode(it)
         } catch (e: Exception) {
             throw InvalidCursorException(
-                "Cursor value '$it' is not a valid ${column.columnType::class.simpleName} " +
-                    "value for column '${column.qualifiedName}': ${e.message}"
+                "Cursor value '$it' is not valid for '${column.qualifiedName}': ${e.message}"
             )
         }
     }

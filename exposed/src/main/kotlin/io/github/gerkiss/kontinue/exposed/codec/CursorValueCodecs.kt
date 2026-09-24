@@ -1,5 +1,3 @@
-@file:Suppress("UNCHECKED_CAST")
-
 package io.github.gerkiss.kontinue.exposed.codec
 
 import io.github.gerkiss.kontinue.exposed.CursorValueCodec
@@ -55,8 +53,13 @@ import java.util.UUID as JavaUUID
  * application starts rather than when a client asks for the second page. Note that the JVM wraps a
  * failure at that point in an `ExceptionInInitializerError`, with this message on its cause.
  */
-internal fun <T : Comparable<T>> Column<T?>.requireCursorValueCodec(): CursorValueCodec<T> =
-    builtInCodecFor(columnType) as CursorValueCodec<T>?
+internal fun <T : Comparable<T>> Column<T?>.requireCursorValueCodec(): CursorValueCodec<T> {
+    // The codec was chosen from this column's own type, so it reads and writes the values this
+    // column holds. Only the compiler cannot see that.
+    @Suppress("UNCHECKED_CAST")
+    val builtIn = builtInCodecFor(columnType) as CursorValueCodec<T>?
+
+    return builtIn
         ?: throw IllegalArgumentException(
             "Column '$qualifiedName' cannot be used as a sort field because there is no built-in " +
                 "cursor value codec for ${columnType::class.simpleName}, so its values could not " +
@@ -64,6 +67,7 @@ internal fun <T : Comparable<T>> Column<T?>.requireCursorValueCodec(): CursorVal
                 "    field($name, codec = myCodec)\n" +
                 "where myCodec implements CursorValueCodec."
         )
+}
 
 // endregion
 
@@ -89,42 +93,43 @@ internal fun <T : Comparable<T>> Column<T?>.requireCursorValueCodec(): CursorVal
  * this module needs none of them on its classpath.
  */
 @OptIn(ExperimentalUuidApi::class, ExperimentalTime::class)
+@Suppress("UNCHECKED_CAST") // The temporal branches narrow an erased column type to its own value type.
 private fun builtInCodecFor(type: IColumnType<*>): CursorValueCodec<Any>? = when (type) {
     // An auto-increment column stores exactly what its delegate stores; a transformed column stores
     // something else, so its codec is composed rather than substituted.
     is AutoIncColumnType<*> -> builtInCodecFor(type.delegate)
     is ColumnWithTransform<*, *> -> transformed(type)
 
-    is ByteColumnType -> codec({ it.toString() }, { it.toByte() })
-    is UByteColumnType -> codec({ it.toString() }, { it.toUByte() })
-    is ShortColumnType -> codec({ it.toString() }, { it.toShort() })
-    is UShortColumnType -> codec({ it.toString() }, { it.toUShort() })
-    is IntegerColumnType -> codec({ it.toString() }, { it.toInt() })
-    is UIntegerColumnType -> codec({ it.toString() }, { it.toUInt() })
-    is LongColumnType -> codec({ it.toString() }, { it.toLong() })
-    is ULongColumnType -> codec({ it.toString() }, { it.toULong() })
+    is ByteColumnType -> codec<Byte>({ it.toString() }, { it.toByte() })
+    is UByteColumnType -> codec<UByte>({ it.toString() }, { it.toUByte() })
+    is ShortColumnType -> codec<Short>({ it.toString() }, { it.toShort() })
+    is UShortColumnType -> codec<UShort>({ it.toString() }, { it.toUShort() })
+    is IntegerColumnType -> codec<Int>({ it.toString() }, { it.toInt() })
+    is UIntegerColumnType -> codec<UInt>({ it.toString() }, { it.toUInt() })
+    is LongColumnType -> codec<Long>({ it.toString() }, { it.toLong() })
+    is ULongColumnType -> codec<ULong>({ it.toString() }, { it.toULong() })
 
     // Float.toString and Double.toString give the shortest text that parses back to the same value,
     // so this is exact rather than merely close.
-    is FloatColumnType -> codec({ it.toString() }, { it.toFloat() })
-    is DoubleColumnType -> codec({ it.toString() }, { it.toDouble() })
+    is FloatColumnType -> codec<Float>({ it.toString() }, { it.toFloat() })
+    is DoubleColumnType -> codec<Double>({ it.toString() }, { it.toDouble() })
 
     // toPlainString keeps the scale and stays clear of scientific notation, so a DECIMAL(10,2)
     // reading of 11.50 comes back as 11.50 and not as 11.5 or 1.150E+1. Scale matters here:
     // BigDecimal equality is scale sensitive, and a cursor is compared by value.
-    is DecimalColumnType -> codec({ (it as BigDecimal).toPlainString() }, { BigDecimal(it) })
+    is DecimalColumnType -> codec<BigDecimal>({ it.toPlainString() }, { BigDecimal(it) })
 
-    is CharacterColumnType -> codec({ it.toString() }, { it.single() })
-    is StringColumnType -> codec({ it as String }, { it })
+    is CharacterColumnType -> codec<Char>({ it.toString() }, { it.single() })
+    is StringColumnType -> codec<String>({ it }, { it })
 
     // Strict on the way in. Kotlin's String.toBoolean maps anything that is not "true" to false,
     // which would silently turn a corrupt cursor into a valid-looking query.
-    is BooleanColumnType -> codec({ it.toString() }, { it.toStrictBoolean() })
+    is BooleanColumnType -> codec<Boolean>({ it.toString() }, { it.toStrictBoolean() })
 
     // Always the 36-character hex-and-dash form. What the driver is handed instead depends on the
     // dialect and is a 16-byte array on MySQL, MariaDB and SQLite.
-    is UuidColumnType -> codec({ (it as Uuid).toHexDashString() }, { Uuid.parse(it) })
-    is UUIDColumnType -> codec({ it.toString() }, { JavaUUID.fromString(it) })
+    is UuidColumnType -> codec<Uuid>({ it.toHexDashString() }, { Uuid.parse(it) })
+    is UUIDColumnType -> codec<JavaUUID>({ it.toString() }, { JavaUUID.fromString(it) })
 
     // By name for both storage strategies. The ordinal is a position in a source file and would
     // silently repoint an outstanding cursor when a constant is inserted in the middle.
@@ -154,6 +159,7 @@ private fun builtInCodecFor(type: IColumnType<*>): CursorValueCodec<Any>? = when
 }
 
 private fun transformed(type: ColumnWithTransform<*, *>): CursorValueCodec<Any>? {
+    @Suppress("UNCHECKED_CAST")
     val transform = type as ColumnWithTransform<Any, Any>
     val delegate = builtInCodecFor(transform.delegate) ?: return null
 
@@ -164,19 +170,23 @@ private fun transformed(type: ColumnWithTransform<*, *>): CursorValueCodec<Any>?
 }
 
 private fun enumCodec(klass: KClass<*>): CursorValueCodec<Any> {
-    val byName = klass.java.enumConstants.associateBy { (it as Enum<*>).name }
+    val byName = klass.java.enumConstants.filterIsInstance<Enum<*>>().associateBy { it.name }
 
-    return codec(
-        { (it as Enum<*>).name },
+    return codec<Enum<*>>(
+        { it.name },
         { byName[it] ?: error("'$it' is not a constant of ${klass.simpleName}") }
     )
 }
 
-private fun codec(
-    onEncode: (Any) -> String,
-    onDecode: (String) -> Any
+/**
+ * A codec for a column whose values are [V]. The table is keyed on erased column types, so the
+ * value arrives as [Any] and is narrowed here — a checked cast, because [V] is reified.
+ */
+private inline fun <reified V : Any> codec(
+    crossinline onEncode: (V) -> String,
+    crossinline onDecode: (String) -> V
 ): CursorValueCodec<Any> = object : CursorValueCodec<Any> {
-    override fun encode(value: Any): String = onEncode(value)
+    override fun encode(value: Any): String = onEncode(value as V)
     override fun decode(raw: String): Any = onDecode(raw)
 }
 
