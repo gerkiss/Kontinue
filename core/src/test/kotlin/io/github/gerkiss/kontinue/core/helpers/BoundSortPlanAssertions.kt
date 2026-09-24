@@ -23,6 +23,4 @@ internal fun BoundSortPlan.assertHasExactlyBound(vararg entries: Pair<SortSpec, 
 internal fun BoundSortPlan.assertBoundCount(count: Int) =
     assertEquals(count, fields.size, "Expected $count bound field(s), got ${fields.size}")
 
-internal fun BoundSortPlan.assertBoundIsEmpty() = assertBoundCount(0)
-
 // endregion

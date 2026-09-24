@@ -6,7 +6,6 @@ import io.github.gerkiss.kontinue.exposed.helpers.TestTable
 import io.github.gerkiss.kontinue.exposed.helpers.assertHasExactlyOrderBy
 import io.github.gerkiss.kontinue.exposed.helpers.assertOrderByAt
 import io.github.gerkiss.kontinue.exposed.helpers.assertOrderByCount
-import io.github.gerkiss.kontinue.exposed.helpers.assertOrderByIsEmpty
 import io.github.gerkiss.kontinue.exposed.stubs.nullFlagSpecBuilderStub
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.intLiteral
@@ -26,7 +25,7 @@ class OrderByBuilderTest {
 
         val result = builder.build(paginationConfig(), boundPlan())
 
-        result.assertOrderByIsEmpty()
+        result.assertOrderByCount(0)
     }
 
     @Test

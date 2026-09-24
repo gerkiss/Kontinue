@@ -25,7 +25,7 @@ enum class Priority { LOW, NORMAL, HIGH }
  * both families extend. Two rows here are what turns that claim into a checked one.
  *
  * A column added here needs a [ColumnTypeCase] next to it in [columnTypeMatrixCases], which
- * `CursorValueCodecMatrixTest` checks rather than trusts.
+ * [BuiltInCursorValueCodecsTest] checks rather than trusts.
  */
 object ColumnTypeMatrixTable : Table("column_type_matrix") {
     val byteValue = byte("byte_value")

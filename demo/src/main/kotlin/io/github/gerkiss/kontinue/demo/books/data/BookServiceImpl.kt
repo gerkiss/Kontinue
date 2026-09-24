@@ -56,8 +56,7 @@ class BookServiceImpl(
         sameAuthorQuery()
             .paginated(
                 pagination = pagination,
-                request = pageRequest,
-                //tieBreaker = listOf(Books.id, otherBooks[Books.id])
+                request = pageRequest
             )
             .map { it.toBookPair(otherBooks) }
     }

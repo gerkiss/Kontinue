@@ -17,7 +17,7 @@ class SortPlanBinderTest {
 
         val result = binder.bind(listOf(registry), emptyList())
 
-        result.assertBoundIsEmpty()
+        result.assertBoundCount(0)
     }
 
     // endregion

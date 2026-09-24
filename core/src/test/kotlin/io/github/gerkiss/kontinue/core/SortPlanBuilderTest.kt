@@ -148,7 +148,7 @@ class SortPlanBuilderTest {
         val result = build(config = config, sorts = listOf(sort("name", SortDirection.ASC)))
 
         result.assertHasExactlyAdded(sort("id", SortDirection.DESC))
-        result.assertRemovedIsEmpty()
+        result.assertRemovedCount(0)
     }
 
     @Test
@@ -162,7 +162,7 @@ class SortPlanBuilderTest {
         )
 
         result.assertHasExactlyRemoved(sort("title", SortDirection.ASC))
-        result.assertAddedIsEmpty()
+        result.assertAddedCount(0)
     }
 
     @Test
@@ -198,8 +198,8 @@ class SortPlanBuilderTest {
             sorts = listOf(sort("name", SortDirection.ASC), sort("id", SortDirection.ASC))
         )
 
-        result.assertAddedIsEmpty()
-        result.assertRemovedIsEmpty()
+        result.assertAddedCount(0)
+        result.assertRemovedCount(0)
     }
 
     // endregion

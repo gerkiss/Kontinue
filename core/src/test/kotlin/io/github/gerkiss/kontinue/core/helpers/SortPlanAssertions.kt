@@ -14,13 +14,9 @@ internal fun SortPlan.assertAppliedAt(index: Int, sort: SortSpec) = applied.asse
 
 internal fun SortPlan.assertAppliedCount(count: Int) = applied.assertSortCount(count, "applied sort")
 
-internal fun SortPlan.assertAppliedIsEmpty() = assertAppliedCount(0)
-
 // endregion
 
 // region added
-
-internal fun SortPlan.assertHasAdded(vararg sorts: SortSpec) = added.assertHasSorts(*sorts)
 
 internal fun SortPlan.assertHasExactlyAdded(vararg sorts: SortSpec) =
     added.assertHasExactlySorts(*sorts, label = "added sort")
@@ -29,13 +25,9 @@ internal fun SortPlan.assertAddedAt(index: Int, sort: SortSpec) = added.assertSo
 
 internal fun SortPlan.assertAddedCount(count: Int) = added.assertSortCount(count, "added sort")
 
-internal fun SortPlan.assertAddedIsEmpty() = assertAddedCount(0)
-
 // endregion
 
 // region removed
-
-internal fun SortPlan.assertHasRemoved(vararg sorts: SortSpec) = removed.assertHasSorts(*sorts)
 
 internal fun SortPlan.assertHasExactlyRemoved(vararg sorts: SortSpec) =
     removed.assertHasExactlySorts(*sorts, label = "removed sort")
@@ -43,7 +35,5 @@ internal fun SortPlan.assertHasExactlyRemoved(vararg sorts: SortSpec) =
 internal fun SortPlan.assertRemovedAt(index: Int, sort: SortSpec) = removed.assertSortAt(index, sort)
 
 internal fun SortPlan.assertRemovedCount(count: Int) = removed.assertSortCount(count, "removed sort")
-
-internal fun SortPlan.assertRemovedIsEmpty() = assertRemovedCount(0)
 
 // endregion

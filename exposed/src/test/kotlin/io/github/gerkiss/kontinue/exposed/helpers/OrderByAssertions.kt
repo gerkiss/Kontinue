@@ -35,6 +35,4 @@ internal fun List<OrderByEntry>.assertOrderByAt(index: Int, expression: Expressi
 internal fun List<OrderByEntry>.assertOrderByCount(count: Int) =
     assertEquals(count, size, "Expected $count orderBy entry(ies), got $size")
 
-internal fun List<OrderByEntry>.assertOrderByIsEmpty() = assertOrderByCount(0)
-
 // endregion
