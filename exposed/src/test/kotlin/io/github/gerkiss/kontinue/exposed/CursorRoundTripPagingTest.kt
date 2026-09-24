@@ -23,7 +23,7 @@ import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 @OptIn(ExperimentalUuidApi::class)
-object Products : Table("products"), SortableTable {
+private object Products : Table("products"), SortableTable {
     val id = integer("id")
     val price = decimal("price", 10, 2)
     val sku = uuid("sku")

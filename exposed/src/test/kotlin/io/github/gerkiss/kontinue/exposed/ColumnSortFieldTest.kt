@@ -3,12 +3,19 @@ package io.github.gerkiss.kontinue.exposed
 import io.github.gerkiss.kontinue.core.helpers.assertName
 import io.github.gerkiss.kontinue.core.helpers.assertReference
 import io.github.gerkiss.kontinue.core.helpers.assertTable
-import io.github.gerkiss.kontinue.exposed.helpers.TestIdTable
-import io.github.gerkiss.kontinue.exposed.helpers.TestTable
 import io.github.gerkiss.kontinue.exposed.stubs.cursorValueCodecStub
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.core.dao.id.IntIdTable
+
+private object SortFieldTable : Table("sort_field_table") {
+    val id = integer("id")
+    val score = double("score").nullable()
+}
+
+private object SortFieldIdTable : IntIdTable("sort_field_id_table")
 
 class ColumnSortFieldTest {
 
@@ -16,23 +23,23 @@ class ColumnSortFieldTest {
 
     @Test
     fun `given non-nullable column, when sortField is called, then reference points to the correct column`() {
-        val field = sortField(TestTable.id)
+        val field = sortField(SortFieldTable.id)
 
-        field.assertReference(ColumnReference.from(TestTable.id))
+        field.assertReference(ColumnReference.from(SortFieldTable.id))
     }
 
     @Test
     fun `given nullable column, when sortField is called, then reference points to the correct column`() {
-        val field = sortField(TestTable.score)
+        val field = sortField(SortFieldTable.score)
 
-        field.assertReference(ColumnReference.from(TestTable.score))
+        field.assertReference(ColumnReference.from(SortFieldTable.score))
     }
 
     @Test
     fun `given EntityID column, when sortField is called, then reference points to the unwrapped id column`() {
-        val field = sortField(TestIdTable.id)
+        val field = sortField(SortFieldIdTable.id)
 
-        field.assertReference(ColumnReference.from(TestIdTable.id))
+        field.assertReference(ColumnReference.from(SortFieldIdTable.id))
     }
 
     // endregion
@@ -41,26 +48,26 @@ class ColumnSortFieldTest {
 
     @Test
     fun `given non-nullable column, when sortField is called, then name and table are derived from column`() {
-        val field = sortField(TestTable.id)
+        val field = sortField(SortFieldTable.id)
 
         field.assertName("id")
-        field.assertTable("test_table")
+        field.assertTable("sort_field_table")
     }
 
     @Test
     fun `given nullable column, when sortField is called, then name and table are derived from column`() {
-        val field = sortField(TestTable.score)
+        val field = sortField(SortFieldTable.score)
 
         field.assertName("score")
-        field.assertTable("test_table")
+        field.assertTable("sort_field_table")
     }
 
     @Test
     fun `given EntityID column, when sortField is called, then name and table are derived from underlying id column`() {
-        val field = sortField(TestIdTable.id)
+        val field = sortField(SortFieldIdTable.id)
 
         field.assertName("id")
-        field.assertTable("test_id_table")
+        field.assertTable("sort_field_id_table")
     }
 
     // endregion
@@ -69,26 +76,26 @@ class ColumnSortFieldTest {
 
     @Test
     fun `given non-nullable column with explicit name, when sortField is called, then the override is applied`() {
-        val field = sortField(TestTable.id, name = "my_id")
+        val field = sortField(SortFieldTable.id, name = "my_id")
 
         field.assertName("my_id")
-        field.assertTable("test_table")
+        field.assertTable("sort_field_table")
     }
 
     @Test
     fun `given nullable column with explicit name, when sortField is called, then the override is applied`() {
-        val field = sortField(TestTable.score, name = "my_score")
+        val field = sortField(SortFieldTable.score, name = "my_score")
 
         field.assertName("my_score")
-        field.assertTable("test_table")
+        field.assertTable("sort_field_table")
     }
 
     @Test
     fun `given EntityID column with explicit name, when sortField is called, then the override is applied`() {
-        val field = sortField(TestIdTable.id, name = "pk")
+        val field = sortField(SortFieldIdTable.id, name = "pk")
 
         field.assertName("pk")
-        field.assertTable("test_id_table")
+        field.assertTable("sort_field_id_table")
     }
 
     // endregion
@@ -97,7 +104,7 @@ class ColumnSortFieldTest {
 
     @Test
     fun `given no codec, when sortField is called, then the built-in one for the column type is used`() {
-        val field = sortField(TestTable.id)
+        val field = sortField(SortFieldTable.id)
 
         val boundMapper = assertIs<ColumnBoundValueMapper<Int>>(field.valueMapper)
         assertEquals("42", boundMapper.codec.encode(42))
@@ -106,7 +113,7 @@ class ColumnSortFieldTest {
     @Test
     fun `given a custom codec, when sortField is called, then that codec is used`() {
         val customCodec = cursorValueCodecStub<Int>()
-        val field = sortField(TestTable.id, codec = customCodec)
+        val field = sortField(SortFieldTable.id, codec = customCodec)
 
         val boundMapper = assertIs<ColumnBoundValueMapper<Int>>(field.valueMapper)
         assertEquals(customCodec, boundMapper.codec)

@@ -5,13 +5,19 @@ import io.github.gerkiss.kontinue.core.DefaultLexicographicPredicateBuilder
 import io.github.gerkiss.kontinue.core.SortDirection
 import io.github.gerkiss.kontinue.core.SortField
 import io.github.gerkiss.kontinue.core.SortSpec
-import io.github.gerkiss.kontinue.exposed.helpers.TestTable
 import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.intLiteral
 import org.jetbrains.exposed.v1.core.or
-import kotlin.test.Test
-import kotlin.test.assertEquals
+
+private object AlgebraTable : Table("algebra_table") {
+    val name = varchar("name", 255)
+    val score = double("score").nullable()
+    val rating = double("rating").nullable()
+}
 
 /**
  * How this module plugs into the core's lexicographic predicate builder: that
@@ -41,8 +47,8 @@ class ExposedPredicateAlgebraTest {
      */
     @Test
     fun `given two components, when built, then the algebra combines them with Exposed's own and-or`() {
-        val a = value(sortField(TestTable.score), SortDirection.ASC, pivot = "1.0")
-        val b = value(sortField(TestTable.rating), SortDirection.DESC, pivot = "2.0")
+        val a = value(sortField(AlgebraTable.score), SortDirection.ASC, pivot = "1.0")
+        val b = value(sortField(AlgebraTable.rating), SortDirection.DESC, pivot = "2.0")
 
         withDatabaseContext {
             val expected = (a.after()!! or (a.eq() and b.after()!!)).toString()
@@ -62,9 +68,9 @@ class ExposedPredicateAlgebraTest {
      */
     @Test
     fun `given a non-nullable column then a nullable one with a value, when built, then all three terms are present`() {
-        val name = value(sortField(TestTable.name), SortDirection.ASC, pivot = "Alice")
+        val name = value(sortField(AlgebraTable.name), SortDirection.ASC, pivot = "Alice")
         val scoreFlag = nullFlag()
-        val scoreValue = value(sortField(TestTable.score), SortDirection.ASC, pivot = "3.14")
+        val scoreValue = value(sortField(AlgebraTable.score), SortDirection.ASC, pivot = "3.14")
 
         withDatabaseContext {
             val expected = (

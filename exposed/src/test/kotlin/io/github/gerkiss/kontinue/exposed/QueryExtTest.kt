@@ -3,14 +3,38 @@ package io.github.gerkiss.kontinue.exposed
 import io.github.gerkiss.kontinue.core.*
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.core.stubs.sortCursorSerializerStub
-import io.github.gerkiss.kontinue.exposed.helpers.Authors
-import io.github.gerkiss.kontinue.exposed.helpers.Books
 import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
 import org.jetbrains.exposed.v1.core.JoinType
+import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.jdbc.SchemaUtils
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import kotlin.test.*
+
+private object Books : Table("books"), SortableTable {
+    val id = integer("id")
+    val title = varchar("title", 255)
+    val score = double("score").nullable()
+
+    override val primaryKey = PrimaryKey(id)
+
+    override val registry = sortFieldRegistry {
+        field(title)
+        field(score)
+    }
+}
+
+private object Authors : Table("authors"), SortableTable {
+    val id = integer("id")
+    val name = varchar("name", 255)
+    val bookId = integer("book_id") references Books.id
+
+    override val primaryKey = PrimaryKey(id)
+
+    override val registry = sortFieldRegistry {
+        field(name)
+    }
+}
 
 class QueryExtTest {
 

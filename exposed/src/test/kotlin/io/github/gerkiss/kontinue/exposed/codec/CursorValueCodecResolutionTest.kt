@@ -2,15 +2,17 @@ package io.github.gerkiss.kontinue.exposed.codec
 
 import io.github.gerkiss.kontinue.exposed.CursorValueCodec
 import io.github.gerkiss.kontinue.exposed.helpers.Priority
-import io.github.gerkiss.kontinue.exposed.helpers.TestIdTable
 import io.github.gerkiss.kontinue.exposed.sortField
 import io.github.gerkiss.kontinue.exposed.stubs.columnTypeStub
 import io.github.gerkiss.kontinue.exposed.stubs.stub
-import org.jetbrains.exposed.v1.core.Table
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.core.dao.id.IntIdTable
+
+private object ResolutionIdTable : IntIdTable("resolution_id_table")
 
 /** A wrapper around a stored value, the shape Exposed's `transform` produces. */
 private data class Money(val cents: Long) : Comparable<Money> {
@@ -51,7 +53,7 @@ class CursorValueCodecResolutionTest {
      */
     @Test
     fun `given an auto-increment entity id column, when a value is encoded and decoded, then the underlying type's codec is used`() {
-        val field = sortField(TestIdTable.id)
+        val field = sortField(ResolutionIdTable.id)
 
         assertEquals("42", field.encodeValue(42))
         assertEquals(42, field.decodeValue("42"))

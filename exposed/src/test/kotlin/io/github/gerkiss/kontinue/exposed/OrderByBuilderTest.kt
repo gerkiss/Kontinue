@@ -2,16 +2,22 @@ package io.github.gerkiss.kontinue.exposed
 
 import io.github.gerkiss.kontinue.core.*
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
-import io.github.gerkiss.kontinue.exposed.helpers.TestTable
 import io.github.gerkiss.kontinue.exposed.helpers.assertHasExactlyOrderBy
 import io.github.gerkiss.kontinue.exposed.helpers.assertOrderByAt
 import io.github.gerkiss.kontinue.exposed.helpers.assertOrderByCount
 import io.github.gerkiss.kontinue.exposed.stubs.nullFlagSpecBuilderStub
-import org.jetbrains.exposed.v1.core.SortOrder
-import org.jetbrains.exposed.v1.core.intLiteral
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import org.jetbrains.exposed.v1.core.SortOrder
+import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.core.intLiteral
+
+private object OrderByTable : Table("order_by_table") {
+    val id = integer("id")
+    val name = varchar("name", 255)
+    val score = double("score").nullable()
+}
 
 class OrderByBuilderTest {
 
@@ -31,18 +37,18 @@ class OrderByBuilderTest {
     @Test
     fun `given non-nullable bound field, when built, then orderBy has one column entry`() {
         val sort = SortSpec("id", SortDirection.DESC)
-        val bound = BoundSortField(sort = sort, field = sortField(TestTable.id))
+        val bound = BoundSortField(sort = sort, field = sortField(OrderByTable.id))
         val builder = DefaultOrderByBuilder(nullFlagSpecBuilderStub())
 
         val result = builder.build(paginationConfig(), boundPlan(bound))
 
-        result.assertHasExactlyOrderBy(OrderByEntry(TestTable.id, SortOrder.DESC))
+        result.assertHasExactlyOrderBy(OrderByEntry(OrderByTable.id, SortOrder.DESC))
     }
 
     @Test
     fun `given non-nullable bound field, when built, then nullFlagSpecBuilder is never called`() {
         val sort = SortSpec("id", SortDirection.ASC)
-        val bound = BoundSortField(sort = sort, field = sortField(TestTable.id))
+        val bound = BoundSortField(sort = sort, field = sortField(OrderByTable.id))
         val builder = DefaultOrderByBuilder(
             nullFlagSpecBuilderStub {
                 onBuild = { _, _, _ -> error("NullFlagSpecBuilder.build should not be called for non-nullable column") }
@@ -51,7 +57,7 @@ class OrderByBuilderTest {
 
         val result = builder.build(paginationConfig(), boundPlan(bound))
 
-        result.assertHasExactlyOrderBy(OrderByEntry(TestTable.id, SortOrder.ASC))
+        result.assertHasExactlyOrderBy(OrderByEntry(OrderByTable.id, SortOrder.ASC))
     }
 
     @Test
@@ -68,16 +74,16 @@ class OrderByBuilderTest {
                 }
             }
         )
-        val boundName = BoundSortField(SortSpec("name", SortDirection.DESC), sortField(TestTable.name))
-        val boundScore = BoundSortField(SortSpec("score", SortDirection.ASC), sortField(TestTable.score))
+        val boundName = BoundSortField(SortSpec("name", SortDirection.DESC), sortField(OrderByTable.name))
+        val boundScore = BoundSortField(SortSpec("score", SortDirection.ASC), sortField(OrderByTable.score))
         val config = paginationConfig()
 
         val result = builder.build(config, boundPlan(boundName, boundScore))
 
         result.assertOrderByCount(3)
-        result.assertOrderByAt(0, TestTable.name, SortOrder.DESC)
+        result.assertOrderByAt(0, OrderByTable.name, SortOrder.DESC)
         result.assertOrderByAt(1, nullFlagExpression, SortOrder.ASC)
-        result.assertOrderByAt(2, TestTable.score, SortOrder.ASC)
+        result.assertOrderByAt(2, OrderByTable.score, SortOrder.ASC)
     }
 
     // endregion
@@ -97,7 +103,7 @@ class OrderByBuilderTest {
                 }
             }
         )
-        val bound = BoundSortField(SortSpec("score", SortDirection.ASC, "3.14"), sortField(TestTable.score))
+        val bound = BoundSortField(SortSpec("score", SortDirection.ASC, "3.14"), sortField(OrderByTable.score))
         val config = paginationConfig { nullSortOrder = NullSortOrder.NULLS_FIRST }
 
         builder.build(config, boundPlan(bound))

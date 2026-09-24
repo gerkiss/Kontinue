@@ -1,14 +1,21 @@
 package io.github.gerkiss.kontinue.exposed
 
 import io.github.gerkiss.kontinue.core.SortFieldReference
-import io.github.gerkiss.kontinue.exposed.helpers.TestIdTable
-import io.github.gerkiss.kontinue.exposed.helpers.TestTable
-import org.jetbrains.exposed.v1.core.Column
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.jetbrains.exposed.v1.core.Column
+import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.core.dao.id.IntIdTable
+
+private object ReferenceTable : Table("reference_table") {
+    val id = integer("id")
+    val score = double("score").nullable()
+}
+
+private object ReferenceIdTable : IntIdTable("reference_id_table")
 
 class ColumnReferenceTest {
 
@@ -16,39 +23,39 @@ class ColumnReferenceTest {
 
     @Test
     fun `given nullable column, when isNullable is accessed, then it returns true`() {
-        val reference = ColumnReference.from(TestTable.score)
+        val reference = ColumnReference.from(ReferenceTable.score)
 
         assertTrue(reference.isNullable)
     }
 
     @Test
     fun `given non-nullable column, when isNullable is accessed, then it returns false`() {
-        val reference = ColumnReference.from(TestTable.id)
+        val reference = ColumnReference.from(ReferenceTable.id)
 
         assertFalse(reference.isNullable)
     }
 
     @Test
     fun `given non-nullable column, when from is called, then column is stored as nullable type`() {
-        val reference = ColumnReference.from(TestTable.id)
+        val reference = ColumnReference.from(ReferenceTable.id)
 
         @Suppress("UNCHECKED_CAST")
-        assertEquals(TestTable.id as Column<Int?>, reference.column)
+        assertEquals(ReferenceTable.id as Column<Int?>, reference.column)
     }
 
     @Test
     fun `given nullable column, when from is called, then column is stored`() {
-        val reference = ColumnReference.from(TestTable.score)
+        val reference = ColumnReference.from(ReferenceTable.score)
 
-        assertEquals(TestTable.score, reference.column)
+        assertEquals(ReferenceTable.score, reference.column)
     }
 
     @Test
     fun `given EntityID column, when from is called, then unwrapped id column is stored`() {
-        val reference = ColumnReference.from(TestIdTable.id)
+        val reference = ColumnReference.from(ReferenceIdTable.id)
 
         @Suppress("UNCHECKED_CAST")
-        assertEquals(TestIdTable.id.unwrapEntityId() as Column<Int?>, reference.column)
+        assertEquals(ReferenceIdTable.id.unwrapEntityId() as Column<Int?>, reference.column)
     }
 
     // endregion
@@ -57,7 +64,7 @@ class ColumnReferenceTest {
 
     @Test
     fun `given ColumnReference, when exposedColumnReference is called, then same reference is returned`() {
-        val reference = ColumnReference.from(TestTable.id)
+        val reference = ColumnReference.from(ReferenceTable.id)
 
         assertEquals(reference, reference.exposedColumnReference())
     }

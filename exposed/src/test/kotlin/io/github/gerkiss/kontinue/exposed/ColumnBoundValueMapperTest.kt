@@ -1,13 +1,17 @@
 package io.github.gerkiss.kontinue.exposed
 
 import io.github.gerkiss.kontinue.core.InvalidCursorException
-import io.github.gerkiss.kontinue.exposed.helpers.TestTable
 import io.github.gerkiss.kontinue.exposed.stubs.cursorValueCodecStub
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import org.jetbrains.exposed.v1.core.Table
+
+private object MapperTable : Table("mapper_table") {
+    val score = double("score").nullable()
+}
 
 class ColumnBoundValueMapperTest {
 
@@ -15,7 +19,7 @@ class ColumnBoundValueMapperTest {
 
     @Test
     fun `given null value, when fromString is called, then null is returned without calling the codec`() {
-        val mapper = ColumnBoundValueMapper(TestTable.score, cursorValueCodecStub<Double>())
+        val mapper = ColumnBoundValueMapper(MapperTable.score, cursorValueCodecStub<Double>())
 
         assertNull(mapper.fromString(null))
     }
@@ -24,7 +28,7 @@ class ColumnBoundValueMapperTest {
     fun `given non-null value, when fromString is called, then the codec decodes it`() {
         var captured: String? = null
         val mapper = ColumnBoundValueMapper(
-            TestTable.score,
+            MapperTable.score,
             cursorValueCodecStub<Double> { onDecode = { captured = it; 99.0 } }
         )
 
@@ -37,7 +41,7 @@ class ColumnBoundValueMapperTest {
     @Test
     fun `given value the codec rejects, when fromString is called, then InvalidCursorException names the column`() {
         val mapper = ColumnBoundValueMapper(
-            TestTable.score,
+            MapperTable.score,
             cursorValueCodecStub<Double> { onDecode = { error("parse error") } }
         )
 
@@ -46,7 +50,7 @@ class ColumnBoundValueMapperTest {
         }
 
         assertContains(failure.message.orEmpty(), "bad")
-        assertContains(failure.message.orEmpty(), "test_table.score")
+        assertContains(failure.message.orEmpty(), "mapper_table.score")
         assertContains(failure.message.orEmpty(), "parse error")
     }
 
@@ -56,7 +60,7 @@ class ColumnBoundValueMapperTest {
 
     @Test
     fun `given null value, when toString is called, then null is returned without calling the codec`() {
-        val mapper = ColumnBoundValueMapper(TestTable.score, cursorValueCodecStub<Double>())
+        val mapper = ColumnBoundValueMapper(MapperTable.score, cursorValueCodecStub<Double>())
 
         assertNull(mapper.toString(null))
     }
@@ -65,7 +69,7 @@ class ColumnBoundValueMapperTest {
     fun `given non-null value, when toString is called, then the codec encodes it`() {
         var captured: Double? = null
         val mapper = ColumnBoundValueMapper(
-            TestTable.score,
+            MapperTable.score,
             cursorValueCodecStub<Double> { onEncode = { captured = it; "42" } }
         )
 
