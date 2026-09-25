@@ -14,11 +14,12 @@ class PageRequestNormalizerTest {
     private fun testNormalizer(
         config: PaginationConfig = paginationConfig(),
         decodedCursor: SortCursor? = null,
-        sortParser: SortParser = DefaultSortParser
+        sortParser: SortParser = DefaultSortParser,
+        cursorSerializer: SortCursorSerializer = sortCursorSerializerStub { onDeserialize = { decodedCursor } }
     ) = PageRequestNormalizer(
         config = config,
         sortParser = sortParser,
-        cursorSerializer = sortCursorSerializerStub { onDeserialize = { decodedCursor } }
+        cursorSerializer = cursorSerializer
     )
 
     // region Page size
@@ -186,6 +187,20 @@ class PageRequestNormalizerTest {
         assertFailsWith<InvalidCursorException> {
             normalizer.normalize(rawRequest(cursor = "invalid"))
         }
+    }
+
+    @Test
+    fun `given a serializer that throws, when normalized, then InvalidCursorException is thrown`() {
+        val raised = IllegalStateException("a failure of the serializer's own")
+        val normalizer = testNormalizer(
+            cursorSerializer = sortCursorSerializerStub { onDeserialize = { throw raised } }
+        )
+
+        val exception = assertFailsWith<InvalidCursorException> {
+            normalizer.normalize(rawRequest(cursor = "token"))
+        }
+
+        assertSame(raised, exception.cause)
     }
 
     @Test

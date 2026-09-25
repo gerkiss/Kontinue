@@ -8,8 +8,16 @@ package io.github.gerkiss.kontinue.core
  * report a mistake in an incoming request. Catching this type is how a caller turns the latter into
  * a client error without swallowing the former.
  */
-public open class PaginationException(message: String) : RuntimeException(message)
+public open class PaginationException(
+    message: String,
+    cause: Throwable? = null
+) : RuntimeException(message, cause)
 
-public class InvalidCursorException(message: String) : PaginationException(message)
-public class InvalidSortException(message: String) : PaginationException(message)
-public class InvalidPageSizeException(message: String) : PaginationException(message)
+public class InvalidCursorException(message: String, cause: Throwable? = null) :
+    PaginationException(message, cause)
+
+public class InvalidSortException(message: String, cause: Throwable? = null) :
+    PaginationException(message, cause)
+
+public class InvalidPageSizeException(message: String, cause: Throwable? = null) :
+    PaginationException(message, cause)

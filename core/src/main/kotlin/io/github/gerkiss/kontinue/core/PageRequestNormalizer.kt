@@ -34,8 +34,11 @@ internal class PageRequestNormalizer(
      */
     private fun parseCursor(raw: String?): SortCursor? {
         val token = raw?.takeIf { it.isNotBlank() } ?: return null
-        val cursor = cursorSerializer.deserialize(token)
-            ?: throw InvalidCursorException("Cursor is invalid or malformed")
+        val cursor = try {
+            cursorSerializer.deserialize(token)
+        } catch (e: Exception) {
+            throw InvalidCursorException("Cursor is invalid or malformed", cause = e)
+        } ?: throw InvalidCursorException("Cursor is invalid or malformed")
 
         if (cursor.version != config.cursorVersion) {
             throw InvalidCursorException(
