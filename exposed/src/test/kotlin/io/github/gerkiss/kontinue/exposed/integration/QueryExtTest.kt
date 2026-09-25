@@ -164,7 +164,10 @@ class QueryExtTest {
 
         val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
 
-        val expected = sortCursor(anchor(field = "query_books.id", direction = SortDirection.ASC, value = "2"))
+        val expected = sortCursor(
+            anchor(field = "query_books.id", direction = SortDirection.ASC, value = "2"),
+            version = config.cursorVersion
+        )
         assertEquals(expected, capturedCursor)
         assertEquals("token", page.nextCursor)
     }
@@ -261,6 +264,7 @@ class QueryExtTest {
     fun `given nullable score column with NULLS_LAST, when sorted by score asc, then non-null rows come first`() {
         val config = paginationConfig {
             defaultSortDirection = SortDirection.ASC
+            nullableSortFieldPolicy = NullableSortFieldPolicy.ALLOW
             nullSortOrder = NullSortOrder.NULLS_LAST
         }
         val pagination = Pagination(config)
@@ -280,6 +284,7 @@ class QueryExtTest {
     fun `given nullable score column with NULLS_FIRST, when sorted by score asc, then null rows come first`() {
         val config = paginationConfig {
             defaultSortDirection = SortDirection.ASC
+            nullableSortFieldPolicy = NullableSortFieldPolicy.ALLOW
             nullSortOrder = NullSortOrder.NULLS_FIRST
         }
         val pagination = Pagination(config)
@@ -299,6 +304,7 @@ class QueryExtTest {
     fun `given NULLS_LAST and tie-breaker ASC, when sorted by score asc, then null rows are ordered by id asc`() {
         val config = paginationConfig {
             defaultSortDirection = SortDirection.ASC
+            nullableSortFieldPolicy = NullableSortFieldPolicy.ALLOW
             nullSortOrder = NullSortOrder.NULLS_LAST
         }
         val pagination = Pagination(config)
@@ -318,6 +324,7 @@ class QueryExtTest {
     fun `given NULLS_LAST and tie-breaker DESC, when sorted by score asc, then null rows are ordered by id desc`() {
         val config = paginationConfig {
             defaultSortDirection = SortDirection.DESC
+            nullableSortFieldPolicy = NullableSortFieldPolicy.ALLOW
             nullSortOrder = NullSortOrder.NULLS_LAST
         }
         val pagination = Pagination(config)
@@ -337,6 +344,7 @@ class QueryExtTest {
     fun `given NULLS_FIRST and tie-breaker ASC, when sorted by score asc, then null rows are ordered by id asc`() {
         val config = paginationConfig {
             defaultSortDirection = SortDirection.ASC
+            nullableSortFieldPolicy = NullableSortFieldPolicy.ALLOW
             nullSortOrder = NullSortOrder.NULLS_FIRST
         }
         val pagination = Pagination(config)
@@ -356,6 +364,7 @@ class QueryExtTest {
     fun `given NULLS_FIRST and tie-breaker DESC, when sorted by score asc, then null rows are ordered by id desc`() {
         val config = paginationConfig {
             defaultSortDirection = SortDirection.DESC
+            nullableSortFieldPolicy = NullableSortFieldPolicy.ALLOW
             nullSortOrder = NullSortOrder.NULLS_FIRST
         }
         val pagination = Pagination(config)
@@ -377,7 +386,11 @@ class QueryExtTest {
 
     @Test
     fun `given cursor after sort on nullable column, when next page fetched, then continuation is correct`() {
-        val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
+        val config = paginationConfig {
+            defaultSortDirection = SortDirection.ASC
+            nullableSortFieldPolicy = NullableSortFieldPolicy.ALLOW
+            nullSortOrder = NullSortOrder.NULLS_LAST
+        }
         val pagination = Pagination(config)
         val rawRequest = rawRequest(pageSize = "3", sorts = listOf("score,desc"))
         val firstRequest = pagination.normalizeRequest(rawRequest)
@@ -595,6 +608,7 @@ class QueryExtTest {
     private fun pageThroughIds(nullOrder: NullSortOrder, sort: String, pageSize: Int = 2): List<Int> {
         val config = paginationConfig {
             defaultSortDirection = SortDirection.ASC
+            nullableSortFieldPolicy = NullableSortFieldPolicy.ALLOW
             nullSortOrder = nullOrder
         }
         val pagination = Pagination(config)

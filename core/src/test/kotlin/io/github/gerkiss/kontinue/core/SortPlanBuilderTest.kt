@@ -94,7 +94,10 @@ class SortPlanBuilderTest {
 
     @Test
     fun `given composite tie-breaker and no sorts, when plan is built, then all components are present in order`() {
+        val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
+
         val result = build(
+            config = config,
             tieBreaker = listOf(TieBreakerField("org_id"), TieBreakerField("user_id")),
             sorts = emptyList()
         )
@@ -106,7 +109,10 @@ class SortPlanBuilderTest {
 
     @Test
     fun `given composite tie-breaker partially requested, when plan is built, then only missing components are appended`() {
+        val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
+
         val result = build(
+            config = config,
             tieBreaker = listOf(TieBreakerField("org_id"), TieBreakerField("user_id")),
             sorts = listOf(sort("org_id", SortDirection.DESC), sort("name", SortDirection.ASC))
         )
@@ -164,7 +170,10 @@ class SortPlanBuilderTest {
 
     @Test
     fun `given composite tie-breaker and no sorts, when plan is built, then added sorts keep tie-breaker order`() {
+        val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
+
         val result = build(
+            config = config,
             tieBreaker = listOf(TieBreakerField("org_id"), TieBreakerField("user_id")),
             sorts = emptyList()
         )
@@ -205,7 +214,9 @@ class SortPlanBuilderTest {
 
     @Test
     fun `given null cursor, when plan is built, then no pivot values are applied`() {
-        val result = build(sorts = listOf(sort("name")), cursor = null)
+        val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
+
+        val result = build(config = config, sorts = listOf(sort("name")), cursor = null)
 
         result.assertHasApplied(
             sort("name", pivotValue = null),
@@ -215,12 +226,13 @@ class SortPlanBuilderTest {
 
     @Test
     fun `given cursor matching all sorts, when plan is built, then pivot values are set on each sort`() {
+        val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
         val cursor = sortCursor(
             anchor("name", value = "Alice"),
             anchor("id", value = "42")
         )
 
-        val result = build(sorts = listOf(sort("name")), cursor = cursor)
+        val result = build(config = config, sorts = listOf(sort("name")), cursor = cursor)
 
         result.assertHasApplied(
             sort("name", pivotValue = "Alice"),
@@ -230,24 +242,26 @@ class SortPlanBuilderTest {
 
     @Test
     fun `given cursor and a tie-breaker not in requested sorts, when plan is built, then the added sort carries its pivot value`() {
+        val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
         val cursor = sortCursor(
             anchor("name", value = "Alice"),
             anchor("id", value = "42")
         )
 
-        val result = build(sorts = listOf(sort("name")), cursor = cursor)
+        val result = build(config = config, sorts = listOf(sort("name")), cursor = cursor)
 
         result.assertHasExactlyAdded(sort("id", pivotValue = "42"))
     }
 
     @Test
     fun `given cursor with null anchor value, when plan is built, then null pivot value is set`() {
+        val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
         val cursor = sortCursor(
             anchor("name", value = null),
             anchor("id", value = null)
         )
 
-        val result = build(sorts = listOf(sort("name")), cursor = cursor)
+        val result = build(config = config, sorts = listOf(sort("name")), cursor = cursor)
 
         result.assertHasApplied(
             sort("name", pivotValue = null),

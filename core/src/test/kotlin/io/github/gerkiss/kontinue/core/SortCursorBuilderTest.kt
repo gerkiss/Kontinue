@@ -105,16 +105,6 @@ class SortCursorBuilderTest {
     // region version
 
     @Test
-    fun `given default config, when built, then cursor has version 1`() {
-        val plan = boundPlan()
-        val referenceResolver = sortFieldReferenceResolverStub()
-
-        val cursor = builder.build(config, plan, referenceResolver)
-
-        assertEquals(1, cursor.version)
-    }
-
-    @Test
     fun `given config with custom cursor version, when built, then cursor is stamped with it`() {
         val plan = boundPlan()
         val referenceResolver = sortFieldReferenceResolverStub()

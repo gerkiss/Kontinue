@@ -126,7 +126,8 @@ class ApplicationCallExtTest {
         // The anchor matches the requested direction, as a real second page would. Normalizing does
         // not check that agreement; SortPlanBuilder.bindCursor does, under paginated().
         val anchor = anchor(field = "name", direction = SortDirection.DESC, value = "Ada")
-        val token = DefaultSortCursorSerializer.serialize(sortCursor(anchor))
+        val cursor = sortCursor(anchor, version = config.cursorVersion)
+        val token = DefaultSortCursorSerializer.serialize(cursor)
 
         val request = pageRequestFor("/test?limit=200&cursor=$token&sort=name,desc", pagination).getOrThrow()
 

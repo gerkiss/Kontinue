@@ -170,8 +170,9 @@ class PageRequestNormalizerTest {
 
     @Test
     fun `given decodable cursor token, when normalized, then decoded cursor is carried through`() {
-        val cursor = sortCursor(anchor("name", value = "Alice"))
-        val normalizer = testNormalizer(decodedCursor = cursor)
+        val config = paginationConfig()
+        val cursor = sortCursor(anchor("name", value = "Alice"), version = config.cursorVersion)
+        val normalizer = testNormalizer(config = config, decodedCursor = cursor)
 
         val result = normalizer.normalize(rawRequest(cursor = "token"))
 
@@ -217,8 +218,9 @@ class PageRequestNormalizerTest {
 
     @Test
     fun `given cursor from an unknown newer version, when normalized, then throws`() {
+        val config = paginationConfig { cursorVersion = 2 }
         val cursor = sortCursor(anchor("name", value = "Alice"), version = 9)
-        val normalizer = testNormalizer(decodedCursor = cursor)
+        val normalizer = testNormalizer(config = config, decodedCursor = cursor)
 
         assertFailsWith<InvalidCursorException> {
             normalizer.normalize(rawRequest(cursor = "token"))

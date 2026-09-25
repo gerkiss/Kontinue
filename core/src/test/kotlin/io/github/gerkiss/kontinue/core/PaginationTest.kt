@@ -56,15 +56,16 @@ class PaginationTest {
 
     @Test
     fun `given a serializer, when a request carries a cursor, then that serializer reads the token`() {
+        val config = paginationConfig()
         var capturedToken: String? = null
         val anchor = anchor(field = "name", value = "Ada")
         val serializer = sortCursorSerializerStub {
             onDeserialize = { token ->
                 capturedToken = token
-                sortCursor(anchor)
+                sortCursor(anchor, version = config.cursorVersion)
             }
         }
-        val pagination = Pagination(paginationConfig(), cursorSerializer = serializer)
+        val pagination = Pagination(config, cursorSerializer = serializer)
 
         val request = pagination.request(pageSize = "10", cursor = "token")
 
