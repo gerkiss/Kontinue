@@ -120,8 +120,7 @@ private object TieLedger : Table("tie_ledger"), SortableTable {
 
 class TieBreakerResolverTest {
 
-    private val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
-    private val pagination = Pagination(config)
+    private val pagination = Pagination(paginationConfig())
 
     @BeforeTest
     fun setup() {
@@ -169,7 +168,8 @@ class TieBreakerResolverTest {
     fun `given single table, when paginated, then the table's tie-breaker is applied`() {
         val page = withDatabaseContext { TieBooks.selectAll().paginated(pagination, pagination.request("1")) }
 
-        assertEquals(listOf("tie_books.id"), page.metadata.appliedSorts.map { it.field })
+        val applied = page.metadata.appliedSorts.map { it.field }
+        assertEquals(listOf("tie_books.id"), applied)
     }
 
     @Test
@@ -185,10 +185,8 @@ class TieBreakerResolverTest {
             joinedQuery().paginated(pagination, pagination.request("2", sorts = listOf("title,asc")))
         }
 
-        assertEquals(
-            listOf("tie_books.title", "tie_books.id", "tie_reviews.id"),
-            page.metadata.appliedSorts.map { it.field }
-        )
+        val applied = page.metadata.appliedSorts.map { it.field }
+        assertEquals(listOf("tie_books.title", "tie_books.id", "tie_reviews.id"), applied)
     }
 
     /**
@@ -199,7 +197,12 @@ class TieBreakerResolverTest {
      */
     @Test
     fun `given a text primary key, when paged through, then every row is returned exactly once`() {
-        val seen = pageThrough(pageSize = 2, query = { TieIsbn.selectAll() }) { it[TieIsbn.isbn] }
+        val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
+        val pagination = Pagination(config)
+
+        val seen = pageThrough(pageSize = 2, query = { TieIsbn.selectAll() }, pagination = pagination) {
+            it[TieIsbn.isbn]
+        }
 
         assertEquals(listOf("978-1", "978-2", "978-3", "978-5"), seen)
     }
@@ -215,7 +218,10 @@ class TieBreakerResolverTest {
 
     @Test
     fun `given a composite primary key of mixed types, when paged through, then every row is returned exactly once`() {
-        val seen = pageThrough(pageSize = 2, query = { TieShelf.selectAll() }) {
+        val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
+        val pagination = Pagination(config)
+
+        val seen = pageThrough(pageSize = 2, query = { TieShelf.selectAll() }, pagination = pagination) {
             it[TieShelf.room] to it[TieShelf.position]
         }
 
@@ -235,7 +241,8 @@ class TieBreakerResolverTest {
                 .paginated(pagination, pagination.request("1"))
         }
 
-        assertEquals(listOf("tie_books.id"), page.metadata.appliedSorts.map { it.field })
+        val applied = page.metadata.appliedSorts.map { it.field }
+        assertEquals(listOf("tie_books.id"), applied)
     }
 
     /**
@@ -251,7 +258,8 @@ class TieBreakerResolverTest {
                 .paginated(pagination, pagination.request("1"))
         }
 
-        assertEquals(listOf("tie_books.title"), page.metadata.appliedSorts.map { it.field })
+        val applied = page.metadata.appliedSorts.map { it.field }
+        assertEquals(listOf("tie_books.title"), applied)
     }
 
     /**
@@ -266,7 +274,8 @@ class TieBreakerResolverTest {
                 .paginated(pagination, pagination.request("1"))
         }
 
-        assertEquals(listOf("tie_books.id"), page.metadata.appliedSorts.map { it.field })
+        val applied = page.metadata.appliedSorts.map { it.field }
+        assertEquals(listOf("tie_books.id"), applied)
     }
 
     /**
@@ -281,7 +290,8 @@ class TieBreakerResolverTest {
                 .paginated(pagination, pagination.request("2"))
         }
 
-        assertEquals(listOf("tie_reviews.id"), page.metadata.appliedSorts.map { it.field })
+        val applied = page.metadata.appliedSorts.map { it.field }
+        assertEquals(listOf("tie_reviews.id"), applied)
     }
 
     /**
@@ -298,10 +308,8 @@ class TieBreakerResolverTest {
                 .paginated(pagination, pagination.request("2"))
         }
 
-        assertEquals(
-            listOf("tie_books.id", "tie_reviews.rating"),
-            page.metadata.appliedSorts.map { it.field }
-        )
+        val applied = page.metadata.appliedSorts.map { it.field }
+        assertEquals(listOf("tie_books.id", "tie_reviews.rating"), applied)
     }
 
     /**
@@ -342,7 +350,8 @@ class TieBreakerResolverTest {
             joinedQuery().paginated(pagination, pagination.request("2"), tieBreaker = listOf(TieReviews.id))
         }
 
-        assertEquals(listOf("tie_reviews.id"), page.metadata.appliedSorts.map { it.field })
+        val applied = page.metadata.appliedSorts.map { it.field }
+        assertEquals(listOf("tie_reviews.id"), applied)
     }
 
     /**
@@ -355,10 +364,8 @@ class TieBreakerResolverTest {
             joinedQuery().paginated(pagination, pagination.request("2"), tieBreaker = listOf(TieReviews.id, TieBooks.id))
         }
 
-        assertEquals(
-            listOf("tie_reviews.id", "tie_books.id"),
-            page.metadata.appliedSorts.map { it.field }
-        )
+        val applied = page.metadata.appliedSorts.map { it.field }
+        assertEquals(listOf("tie_reviews.id", "tie_books.id"), applied)
     }
 
     @Test
@@ -374,7 +381,8 @@ class TieBreakerResolverTest {
             TieAuthors.selectAll().paginated(pagination, pagination.request("1"), tieBreaker = listOf(TieAuthors.id))
         }
 
-        assertEquals(listOf("tie_authors.id"), page.metadata.appliedSorts.map { it.field })
+        val applied = page.metadata.appliedSorts.map { it.field }
+        assertEquals(listOf("tie_authors.id"), applied)
     }
 
     @Test
@@ -394,7 +402,8 @@ class TieBreakerResolverTest {
                 .paginated(pagination, listOf(TieBooks.registry), pagination.request("2"), tieBreaker = listOf(TieBooks.id))
         }
 
-        assertEquals(listOf("tie_books.id"), page.metadata.appliedSorts.map { it.field })
+        val applied = page.metadata.appliedSorts.map { it.field }
+        assertEquals(listOf("tie_books.id"), applied)
     }
 
     // endregion
@@ -405,10 +414,8 @@ class TieBreakerResolverTest {
     fun `given a self-join, when paginated, then both sides' keys are in the tie-breaker`() {
         val page = withDatabaseContext { reviewPairs().paginated(pagination, pagination.request("2")) }
 
-        assertEquals(
-            listOf("tie_reviews.id", "other_reviews.id"),
-            page.metadata.appliedSorts.map { it.field }
-        )
+        val applied = page.metadata.appliedSorts.map { it.field }
+        assertEquals(listOf("tie_reviews.id", "other_reviews.id"), applied)
     }
 
     /**
@@ -429,10 +436,8 @@ class TieBreakerResolverTest {
             reviewPairs().paginated(pagination, pagination.request("2", sorts = listOf("other_reviews.rating,desc")))
         }
 
-        assertEquals(
-            listOf("other_reviews.rating", "tie_reviews.id", "other_reviews.id"),
-            page.metadata.appliedSorts.map { it.field }
-        )
+        val applied = page.metadata.appliedSorts.map { it.field }
+        assertEquals(listOf("other_reviews.rating", "tie_reviews.id", "other_reviews.id"), applied)
     }
 
     @Test
@@ -445,10 +450,8 @@ class TieBreakerResolverTest {
             )
         }
 
-        assertEquals(
-            listOf("other_reviews.id", "tie_reviews.id"),
-            page.metadata.appliedSorts.map { it.field }
-        )
+        val applied = page.metadata.appliedSorts.map { it.field }
+        assertEquals(listOf("other_reviews.id", "tie_reviews.id"), applied)
     }
 
     /**
@@ -460,10 +463,8 @@ class TieBreakerResolverTest {
     fun `given an aliased table with an EntityID key, when paginated, then the tie-breaker carries the alias`() {
         val page = withDatabaseContext { authorPairs().paginated(pagination, pagination.request("2")) }
 
-        assertEquals(
-            listOf("tie_authors.id", "other_authors.id"),
-            page.metadata.appliedSorts.map { it.field }
-        )
+        val applied = page.metadata.appliedSorts.map { it.field }
+        assertEquals(listOf("tie_authors.id", "other_authors.id"), applied)
     }
 
     @Test
@@ -575,6 +576,7 @@ class TieBreakerResolverTest {
     private fun <T> pageThrough(
         pageSize: Int,
         query: () -> Query,
+        pagination: Pagination = this.pagination,
         row: (ResultRow) -> T
     ): List<T> {
         val seen = mutableListOf<T>()

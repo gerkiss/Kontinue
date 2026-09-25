@@ -80,10 +80,9 @@ class LexicographicPredicateBuilderTest {
 
     @Test
     fun `given three components, when built, then each term is prefixed by every preceding equality`() {
-        assertEquals(
-            "((a> OR (a= AND b>)) OR (a= AND (b= AND c>)))",
-            build(ordering("a"), ordering("b"), ordering("c"))
-        )
+        val predicate = build(ordering("a"), ordering("b"), ordering("c"))
+
+        assertEquals("((a> OR (a= AND b>)) OR (a= AND (b= AND c>)))", predicate)
     }
 
     // endregion
@@ -102,26 +101,23 @@ class LexicographicPredicateBuilderTest {
 
     @Test
     fun `given a prefix-only first of three, when built, then both remaining terms keep its equality prefix`() {
-        assertEquals(
-            "((a= AND b>) OR (a= AND (b= AND c>)))",
-            build(prefixOnly("a"), ordering("b"), ordering("c"))
-        )
+        val predicate = build(prefixOnly("a"), ordering("b"), ordering("c"))
+
+        assertEquals("((a= AND b>) OR (a= AND (b= AND c>)))", predicate)
     }
 
     @Test
     fun `given a prefix-only middle of three, when built, then its equality still prefixes the last term`() {
-        assertEquals(
-            "(a> OR (a= AND (b= AND c>)))",
-            build(ordering("a"), prefixOnly("b"), ordering("c"))
-        )
+        val predicate = build(ordering("a"), prefixOnly("b"), ordering("c"))
+
+        assertEquals("(a> OR (a= AND (b= AND c>)))", predicate)
     }
 
     @Test
     fun `given a prefix-only last of three, when built, then the first two terms are unaffected`() {
-        assertEquals(
-            "(a> OR (a= AND b>))",
-            build(ordering("a"), ordering("b"), prefixOnly("c"))
-        )
+        val predicate = build(ordering("a"), ordering("b"), prefixOnly("c"))
+
+        assertEquals("(a> OR (a= AND b>))", predicate)
     }
 
     // endregion

@@ -87,7 +87,8 @@ class TamperedCursorTest {
 
         val page = withDatabaseContext { TamperBooks.selectAll().paginated(pagination, craftedRequest) }
 
-        assertEquals(listOf("Bravo", "Charlie", "Delta", "O'Brien"), page.items.map { it[TamperBooks.title] })
+        val titles = page.items.map { it[TamperBooks.title] }
+        assertEquals(listOf("Bravo", "Charlie", "Delta", "O'Brien"), titles)
     }
 
     /**
@@ -109,8 +110,10 @@ class TamperedCursorTest {
 
         val page = withDatabaseContext { TamperBooks.selectAll().paginated(pagination, craftedRequest) }
 
-        assertEquals(emptyList(), page.items.map { it[TamperBooks.title] })
-        assertEquals(5, withDatabaseContext { TamperBooks.selectAll().count() })
+        val titles = page.items.map { it[TamperBooks.title] }
+        val remaining = withDatabaseContext { TamperBooks.selectAll().count() }
+        assertEquals(emptyList(), titles)
+        assertEquals(5, remaining)
     }
 
     /** The same escaping is what lets a legitimate apostrophe survive a round trip. */
@@ -123,11 +126,10 @@ class TamperedCursorTest {
         val secondRequest = pagination.request("4", cursor = firstPage.nextCursor, sorts = listOf("title,asc"))
         val secondPage = withDatabaseContext { TamperBooks.selectAll().paginated(pagination, secondRequest) }
 
-        assertEquals(
-            listOf("Alpha", "Bravo", "Charlie", "Delta"),
-            firstPage.items.map { it[TamperBooks.title] }
-        )
-        assertEquals(listOf("O'Brien"), secondPage.items.map { it[TamperBooks.title] })
+        val firstTitles = firstPage.items.map { it[TamperBooks.title] }
+        val secondTitles = secondPage.items.map { it[TamperBooks.title] }
+        assertEquals(listOf("Alpha", "Bravo", "Charlie", "Delta"), firstTitles)
+        assertEquals(listOf("O'Brien"), secondTitles)
     }
 
     // endregion

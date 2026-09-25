@@ -482,8 +482,10 @@ class QueryExtTest {
         val secondRequest = pagination.request(pageSize = "2", cursor = firstPage.nextCursor, sorts = sorts)
         val secondPage = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, secondRequest) }
 
-        assertEquals(listOf("Alpha", "Bravo"), firstPage.items.map { it[QueryBooks.title] })
-        assertEquals(listOf("Charlie", "Delta"), secondPage.items.map { it[QueryBooks.title] })
+        val firstTitles = firstPage.items.map { it[QueryBooks.title] }
+        val secondTitles = secondPage.items.map { it[QueryBooks.title] }
+        assertEquals(listOf("Alpha", "Bravo"), firstTitles)
+        assertEquals(listOf("Charlie", "Delta"), secondTitles)
     }
 
     @Test

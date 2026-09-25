@@ -112,34 +112,48 @@ class SortFieldRegistryBuilderTest {
 
     @Test
     fun `given a generated id, when the registry is built, then it is both the tie-breaker and a sortable field`() {
-        assertEquals(listOf("builder_books.id"), BuilderBooks.registry.tieBreaker.map { it.name })
-        assertEquals(listOf(null), BuilderBooks.registry.tieBreaker.map { it.direction })
-        assertEquals(listOf("title", "price", "id"), BuilderBooks.registry.fields.map { it.name })
+        val tieBreaker = BuilderBooks.registry.tieBreaker.map { it.name }
+        val directions = BuilderBooks.registry.tieBreaker.map { it.direction }
+        val fields = BuilderBooks.registry.fields.map { it.name }
+
+        assertEquals(listOf("builder_books.id"), tieBreaker)
+        assertEquals(listOf(null), directions)
+        assertEquals(listOf("title", "price", "id"), fields)
     }
 
     @Test
     fun `given a custom single-column primary key, when the registry is built, then that key is the tie-breaker`() {
-        assertEquals(listOf("builder_events.event_id"), BuilderEvents.registry.tieBreaker.map { it.name })
+        val tieBreaker = BuilderEvents.registry.tieBreaker.map { it.name }
+
+        assertEquals(listOf("builder_events.event_id"), tieBreaker)
     }
 
     @Test
     fun `given a composite primary key, when the registry is built, then the tie-breaker follows the key order`() {
-        assertEquals(listOf("builder_book_tags.book_id", "builder_book_tags.tag_id"), BuilderBookTags.registry.tieBreaker.map { it.name })
+        val tieBreaker = BuilderBookTags.registry.tieBreaker.map { it.name }
+
+        assertEquals(listOf("builder_book_tags.book_id", "builder_book_tags.tag_id"), tieBreaker)
     }
 
     @Test
     fun `given a composite entity id, when the registry is built, then the tie-breaker follows the key order`() {
-        assertEquals(listOf("builder_memberships.org_id", "builder_memberships.user_id"), BuilderMemberships.registry.tieBreaker.map { it.name })
+        val tieBreaker = BuilderMemberships.registry.tieBreaker.map { it.name }
+
+        assertEquals(listOf("builder_memberships.org_id", "builder_memberships.user_id"), tieBreaker)
     }
 
     @Test
     fun `given a renamed primary key column, when the registry is built, then the tie-breaker uses the new name`() {
-        assertEquals(listOf("builder_renamed.book"), BuilderRenamed.registry.tieBreaker.map { it.name })
+        val tieBreaker = BuilderRenamed.registry.tieBreaker.map { it.name }
+
+        assertEquals(listOf("builder_renamed.book"), tieBreaker)
     }
 
     @Test
     fun `given another table's identically named key registered, when the registry is built, then the own key is the tie-breaker`() {
-        assertEquals(listOf("builder_shared.id"), BuilderShared.registry.tieBreaker.map { it.name })
+        val tieBreaker = BuilderShared.registry.tieBreaker.map { it.name }
+
+        assertEquals(listOf("builder_shared.id"), tieBreaker)
     }
 
     // endregion
@@ -148,17 +162,20 @@ class SortFieldRegistryBuilderTest {
 
     @Test
     fun `given declared tie-breakers, when the registry is built, then their order and direction are kept`() {
-        assertEquals(listOf("builder_audit_log.occurred_at", "builder_audit_log.sequence"), BuilderAuditLog.registry.tieBreaker.map { it.name })
-        assertEquals(
-            listOf(SortDirection.DESC, SortDirection.DESC),
-            BuilderAuditLog.registry.tieBreaker.map { it.direction }
-        )
+        val tieBreaker = BuilderAuditLog.registry.tieBreaker.map { it.name }
+        val directions = BuilderAuditLog.registry.tieBreaker.map { it.direction }
+
+        assertEquals(listOf("builder_audit_log.occurred_at", "builder_audit_log.sequence"), tieBreaker)
+        assertEquals(listOf(SortDirection.DESC, SortDirection.DESC), directions)
     }
 
     @Test
     fun `given a declared tie-breaker on a table with a primary key, when the registry is built, then the declaration wins`() {
-        assertEquals(listOf("builder_snapshots.taken_at"), BuilderSnapshots.registry.tieBreaker.map { it.name })
-        assertEquals(listOf("id", "taken_at"), BuilderSnapshots.registry.fields.map { it.name })
+        val tieBreaker = BuilderSnapshots.registry.tieBreaker.map { it.name }
+        val fields = BuilderSnapshots.registry.fields.map { it.name }
+
+        assertEquals(listOf("builder_snapshots.taken_at"), tieBreaker)
+        assertEquals(listOf("id", "taken_at"), fields)
     }
 
     // endregion
@@ -167,9 +184,11 @@ class SortFieldRegistryBuilderTest {
 
     @Test
     fun `given columns of the same name from two tables, when the registry is built, then both are registered`() {
+        val fields = BuilderShared.registry.fields.map { it.qualifiedName }
+
         assertEquals(
             listOf("builder_shared.title", "builder_sibling.title", "builder_sibling.id", "builder_shared.id"),
-            BuilderShared.registry.fields.map { it.qualifiedName }
+            fields
         )
     }
 

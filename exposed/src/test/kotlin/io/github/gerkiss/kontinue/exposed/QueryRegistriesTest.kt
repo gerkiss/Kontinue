@@ -100,12 +100,10 @@ class QueryRegistriesTest {
     fun `given a self-join, when registries are collected, then both sides contribute a registry`() {
         val registries = withDatabaseContext { bookPairs().sortFieldRegistries() }
 
+        val fields = registries[1].fields.map { it.qualifiedName }
         assertEquals(2, registries.size)
         assertEquals(RegistryBooks.registry, registries[0])
-        assertEquals(
-            listOf("other_books.title", "other_books.code", "other_books.id"),
-            registries[1].fields.map { it.qualifiedName }
-        )
+        assertEquals(listOf("other_books.title", "other_books.code", "other_books.id"), fields)
     }
 
     // endregion
@@ -116,10 +114,8 @@ class QueryRegistriesTest {
     fun `given an alias, when its registry is looked up, then every field name carries the alias`() {
         val rebased = assertNotNull(OtherBooks.sortFieldRegistryOrNull())
 
-        assertEquals(
-            listOf("other_books.title", "other_books.code", "other_books.id"),
-            rebased.fields.map { it.qualifiedName }
-        )
+        val fields = rebased.fields.map { it.qualifiedName }
+        assertEquals(listOf("other_books.title", "other_books.code", "other_books.id"), fields)
     }
 
     @Test
@@ -138,7 +134,8 @@ class QueryRegistriesTest {
     fun `given an alias, when its registry is looked up, then the tie-breaker carries the alias`() {
         val rebased = assertNotNull(OtherBooks.sortFieldRegistryOrNull())
 
-        assertEquals(listOf("other_books.id"), rebased.tieBreaker.map { it.name })
+        val tieBreaker = rebased.tieBreaker.map { it.name }
+        assertEquals(listOf("other_books.id"), tieBreaker)
     }
 
     /**

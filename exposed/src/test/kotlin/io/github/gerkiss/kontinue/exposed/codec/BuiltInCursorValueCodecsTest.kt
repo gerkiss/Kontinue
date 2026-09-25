@@ -144,11 +144,10 @@ class BuiltInCursorValueCodecsTest {
      */
     @Test
     fun `given the column type matrix table, when its columns are listed, then each one has a case`() {
-        assertEquals(
-            ColumnTypeMatrixTable.columns.map { it.name }.toSet(),
-            columnTypeMatrixCases.map { it.columnName }.toSet(),
-            "ColumnTypeMatrixTable columns and columnTypeMatrixCases have drifted apart"
-        )
+        val columns = ColumnTypeMatrixTable.columns.map { it.name }.toSet()
+        val covered = columnTypeMatrixCases.map { it.columnName }.toSet()
+
+        assertEquals(columns, covered, "ColumnTypeMatrixTable columns and columnTypeMatrixCases have drifted apart")
     }
 
     // endregion
