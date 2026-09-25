@@ -154,7 +154,7 @@ class PageRequestNormalizerTest {
     fun `given null cursor, when normalized, then cursor is null`() {
         val normalizer = testNormalizer()
 
-        val result = normalizer.normalize(rawRequest(sorts = listOf("name,asc"), cursor = null))
+        val result = normalizer.normalize(rawRequest(cursor = null))
 
         assertNull(result.cursor)
     }
@@ -163,17 +163,17 @@ class PageRequestNormalizerTest {
     fun `given blank cursor token, when normalized, then cursor is null`() {
         val normalizer = testNormalizer()
 
-        val result = normalizer.normalize(rawRequest(sorts = listOf("name,asc"), cursor = "   "))
+        val result = normalizer.normalize(rawRequest(cursor = "   "))
 
         assertNull(result.cursor)
     }
 
     @Test
     fun `given decodable cursor token, when normalized, then decoded cursor is carried through`() {
-        val cursor = sortCursor(anchor("name", SortDirection.ASC, value = "Alice"))
+        val cursor = sortCursor(anchor("name", value = "Alice"))
         val normalizer = testNormalizer(decodedCursor = cursor)
 
-        val result = normalizer.normalize(rawRequest(sorts = listOf("name,asc"), cursor = "token"))
+        val result = normalizer.normalize(rawRequest(cursor = "token"))
 
         assertEquals(cursor, result.cursor)
     }
@@ -183,33 +183,33 @@ class PageRequestNormalizerTest {
         val normalizer = testNormalizer(decodedCursor = null)
 
         assertFailsWith<InvalidCursorException> {
-            normalizer.normalize(rawRequest(sorts = listOf("name,asc"), cursor = "invalid"))
+            normalizer.normalize(rawRequest(cursor = "invalid"))
         }
     }
 
     @Test
     fun `given cursor with configured version, when normalized, then decoded cursor is carried through`() {
-        val cursor = sortCursor(anchor("name", SortDirection.ASC, value = "Alice"), version = 3)
+        val cursor = sortCursor(anchor("name", value = "Alice"), version = 3)
         val normalizer = testNormalizer(
             config = paginationConfig { cursorVersion = 3 },
             decodedCursor = cursor
         )
 
-        val result = normalizer.normalize(rawRequest(sorts = listOf("name,asc"), cursor = "token"))
+        val result = normalizer.normalize(rawRequest(cursor = "token"))
 
         assertEquals(cursor, result.cursor)
     }
 
     @Test
     fun `given cursor from an older version, when normalized, then throws`() {
-        val cursor = sortCursor(anchor("name", SortDirection.ASC, value = "Alice"), version = 1)
+        val cursor = sortCursor(anchor("name", value = "Alice"), version = 1)
         val normalizer = testNormalizer(
             config = paginationConfig { cursorVersion = 2 },
             decodedCursor = cursor
         )
 
         val exception = assertFailsWith<InvalidCursorException> {
-            normalizer.normalize(rawRequest(sorts = listOf("name,asc"), cursor = "token"))
+            normalizer.normalize(rawRequest(cursor = "token"))
         }
 
         assertEquals("Cursor version 1 is no longer supported, expected 2", exception.message)
@@ -217,11 +217,11 @@ class PageRequestNormalizerTest {
 
     @Test
     fun `given cursor from an unknown newer version, when normalized, then throws`() {
-        val cursor = sortCursor(anchor("name", SortDirection.ASC, value = "Alice"), version = 9)
+        val cursor = sortCursor(anchor("name", value = "Alice"), version = 9)
         val normalizer = testNormalizer(decodedCursor = cursor)
 
         assertFailsWith<InvalidCursorException> {
-            normalizer.normalize(rawRequest(sorts = listOf("name,asc"), cursor = "token"))
+            normalizer.normalize(rawRequest(cursor = "token"))
         }
     }
 

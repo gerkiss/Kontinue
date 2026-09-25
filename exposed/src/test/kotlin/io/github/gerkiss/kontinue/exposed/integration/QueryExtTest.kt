@@ -93,12 +93,12 @@ class QueryExtTest {
             unlimitedPageSizePolicy = UnlimitedPageSizePolicy.ALLOW
         }
         val pagination = Pagination(config)
-        val raw = rawRequest(pageSize = "2", cursor = null, sorts = listOf("id,asc"))
-        val firstRequest = pagination.normalizeRequest(raw)
+        val rawRequest = rawRequest(pageSize = "2", sorts = listOf("id,asc"))
+        val firstRequest = pagination.normalizeRequest(rawRequest)
         val firstPage = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, firstRequest) }
         assertNotNull(firstPage.nextCursor)
 
-        val secondRequest = pagination.normalizeRequest(raw.copy(pageSize = "0", cursor = firstPage.nextCursor))
+        val secondRequest = pagination.normalizeRequest(rawRequest.copy(pageSize = "0", cursor = firstPage.nextCursor))
         val secondPage = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, secondRequest) }
         val ids = secondPage.items.map { it[QueryBooks.id] }
 
@@ -177,12 +177,12 @@ class QueryExtTest {
     fun `given cursor from first page, when next page fetched, then returns continuation`() {
         val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
         val pagination = Pagination(config)
-        val raw = rawRequest(pageSize = "2", cursor = null, sorts = listOf("id,asc"))
-        val firstRequest = pagination.normalizeRequest(raw)
+        val rawRequest = rawRequest(pageSize = "2", sorts = listOf("id,asc"))
+        val firstRequest = pagination.normalizeRequest(rawRequest)
         val firstPage = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, firstRequest) }
         assertNotNull(firstPage.nextCursor)
 
-        val secondRequest = pagination.normalizeRequest(raw.copy(cursor = firstPage.nextCursor))
+        val secondRequest = pagination.normalizeRequest(rawRequest.copy(cursor = firstPage.nextCursor))
         val secondPage = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, secondRequest) }
         val ids = secondPage.items.map { it[QueryBooks.id] }
 
@@ -195,16 +195,16 @@ class QueryExtTest {
     fun `given cursor from second page, when last page fetched, then nextCursor is null`() {
         val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
         val pagination = Pagination(config)
-        val raw = rawRequest(pageSize = "2", cursor = null, sorts = listOf("id,asc"))
-        val firstRequest = pagination.normalizeRequest(raw)
+        val rawRequest = rawRequest(pageSize = "2", sorts = listOf("id,asc"))
+        val firstRequest = pagination.normalizeRequest(rawRequest)
         val firstPage = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, firstRequest) }
         assertNotNull(firstPage.nextCursor)
 
-        val secondRequest = pagination.normalizeRequest(raw.copy(cursor = firstPage.nextCursor))
+        val secondRequest = pagination.normalizeRequest(rawRequest.copy(cursor = firstPage.nextCursor))
         val secondPage = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, secondRequest) }
         assertNotNull(secondPage.nextCursor)
 
-        val thirdRequest = pagination.normalizeRequest(raw.copy(cursor = secondPage.nextCursor))
+        val thirdRequest = pagination.normalizeRequest(rawRequest.copy(cursor = secondPage.nextCursor))
         val thirdPage = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, thirdRequest) }
         val ids = thirdPage.items.map { it[QueryBooks.id] }
 
@@ -221,9 +221,9 @@ class QueryExtTest {
     fun `given cursor issued under an earlier cursor version, when read back by a newer config, then throws`() {
         val issuingConfig = paginationConfig { defaultSortDirection = SortDirection.ASC; cursorVersion = 1 }
         val issuing = Pagination(issuingConfig)
-        val raw = rawRequest(pageSize = "2", cursor = null, sorts = listOf("id,asc"))
+        val rawRequest = rawRequest(pageSize = "2", sorts = listOf("id,asc"))
         val firstPage = withDatabaseContext {
-            QueryBooks.selectAll().paginated(issuing, issuing.normalizeRequest(raw))
+            QueryBooks.selectAll().paginated(issuing, issuing.normalizeRequest(rawRequest))
         }
         assertNotNull(firstPage.nextCursor)
 
@@ -231,7 +231,7 @@ class QueryExtTest {
         val reading = Pagination(readingConfig)
 
         val exception = assertFailsWith<InvalidCursorException> {
-            reading.normalizeRequest(raw.copy(cursor = firstPage.nextCursor))
+            reading.normalizeRequest(rawRequest.copy(cursor = firstPage.nextCursor))
         }
 
         assertEquals("Cursor version 1 is no longer supported, expected 2", exception.message)
@@ -379,12 +379,12 @@ class QueryExtTest {
     fun `given cursor after sort on nullable column, when next page fetched, then continuation is correct`() {
         val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
         val pagination = Pagination(config)
-        val raw = rawRequest(pageSize = "3", cursor = null, sorts = listOf("score,desc"))
-        val firstRequest = pagination.normalizeRequest(raw)
+        val rawRequest = rawRequest(pageSize = "3", sorts = listOf("score,desc"))
+        val firstRequest = pagination.normalizeRequest(rawRequest)
         val firstPage = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, firstRequest) }
         assertNotNull(firstPage.nextCursor)
 
-        val secondRequest = pagination.normalizeRequest(raw.copy(cursor = firstPage.nextCursor))
+        val secondRequest = pagination.normalizeRequest(rawRequest.copy(cursor = firstPage.nextCursor))
         val secondPage = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, secondRequest) }
         val ids = secondPage.items.map { it[QueryBooks.id] }
 

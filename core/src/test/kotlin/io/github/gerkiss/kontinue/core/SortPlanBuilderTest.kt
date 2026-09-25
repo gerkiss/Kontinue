@@ -43,27 +43,27 @@ class SortPlanBuilderTest {
     @Test
     fun `given tie-breaker as last sort, when plan is built, then sorts are unchanged`() {
         val result = build(
-            sorts = listOf(sort("name", SortDirection.ASC), sort("id", SortDirection.ASC))
+            sorts = listOf(sort("name"), sort("id"))
         )
 
         result.assertAppliedCount(2)
-        result.assertAppliedAt(0, sort("name", SortDirection.ASC))
-        result.assertAppliedAt(1, sort("id", SortDirection.ASC))
+        result.assertAppliedAt(0, sort("name"))
+        result.assertAppliedAt(1, sort("id"))
     }
 
     @Test
     fun `given tie-breaker in the middle of sorts, when plan is built, then sorts are truncated after tie-breaker`() {
         val result = build(
             sorts = listOf(
-                sort("name", SortDirection.ASC),
-                sort("id", SortDirection.ASC),
-                sort("title", SortDirection.ASC)
+                sort("name"),
+                sort("id"),
+                sort("title")
             )
         )
 
         result.assertAppliedCount(2)
-        result.assertAppliedAt(0, sort("name", SortDirection.ASC))
-        result.assertAppliedAt(1, sort("id", SortDirection.ASC))
+        result.assertAppliedAt(0, sort("name"))
+        result.assertAppliedAt(1, sort("id"))
     }
 
     @Test
@@ -152,13 +152,13 @@ class SortPlanBuilderTest {
     fun `given tie-breaker in middle and trailing sorts exist, when plan is built, then trailing sorts appear in removed sorts`() {
         val result = build(
             sorts = listOf(
-                sort("name", SortDirection.ASC),
-                sort("id", SortDirection.ASC),
-                sort("title", SortDirection.ASC)
+                sort("name"),
+                sort("id"),
+                sort("title")
             )
         )
 
-        result.assertHasExactlyRemoved(sort("title", SortDirection.ASC))
+        result.assertHasExactlyRemoved(sort("title"))
         result.assertAddedCount(0)
     }
 
@@ -192,7 +192,7 @@ class SortPlanBuilderTest {
     @Test
     fun `given sorts unchanged by the tie-breaker, when plan is built, then no sorts are added or removed`() {
         val result = build(
-            sorts = listOf(sort("name", SortDirection.ASC), sort("id", SortDirection.ASC))
+            sorts = listOf(sort("name"), sort("id"))
         )
 
         result.assertAddedCount(0)
@@ -205,70 +205,70 @@ class SortPlanBuilderTest {
 
     @Test
     fun `given null cursor, when plan is built, then no pivot values are applied`() {
-        val result = build(sorts = listOf(sort("name", SortDirection.ASC)), cursor = null)
+        val result = build(sorts = listOf(sort("name")), cursor = null)
 
         result.assertHasApplied(
-            sort("name", SortDirection.ASC, pivotValue = null),
-            sort("id", SortDirection.ASC, pivotValue = null)
+            sort("name", pivotValue = null),
+            sort("id", pivotValue = null)
         )
     }
 
     @Test
     fun `given cursor matching all sorts, when plan is built, then pivot values are set on each sort`() {
         val cursor = sortCursor(
-            anchor("name", SortDirection.ASC, value = "Alice"),
-            anchor("id", SortDirection.ASC, value = "42")
+            anchor("name", value = "Alice"),
+            anchor("id", value = "42")
         )
 
-        val result = build(sorts = listOf(sort("name", SortDirection.ASC)), cursor = cursor)
+        val result = build(sorts = listOf(sort("name")), cursor = cursor)
 
         result.assertHasApplied(
-            sort("name", SortDirection.ASC, pivotValue = "Alice"),
-            sort("id", SortDirection.ASC, pivotValue = "42")
+            sort("name", pivotValue = "Alice"),
+            sort("id", pivotValue = "42")
         )
     }
 
     @Test
     fun `given cursor and a tie-breaker not in requested sorts, when plan is built, then the added sort carries its pivot value`() {
         val cursor = sortCursor(
-            anchor("name", SortDirection.ASC, value = "Alice"),
-            anchor("id", SortDirection.ASC, value = "42")
+            anchor("name", value = "Alice"),
+            anchor("id", value = "42")
         )
 
-        val result = build(sorts = listOf(sort("name", SortDirection.ASC)), cursor = cursor)
+        val result = build(sorts = listOf(sort("name")), cursor = cursor)
 
-        result.assertHasExactlyAdded(sort("id", SortDirection.ASC, pivotValue = "42"))
+        result.assertHasExactlyAdded(sort("id", pivotValue = "42"))
     }
 
     @Test
     fun `given cursor with null anchor value, when plan is built, then null pivot value is set`() {
         val cursor = sortCursor(
-            anchor("name", SortDirection.ASC, value = null),
-            anchor("id", SortDirection.ASC, value = null)
+            anchor("name", value = null),
+            anchor("id", value = null)
         )
 
-        val result = build(sorts = listOf(sort("name", SortDirection.ASC)), cursor = cursor)
+        val result = build(sorts = listOf(sort("name")), cursor = cursor)
 
         result.assertHasApplied(
-            sort("name", SortDirection.ASC, pivotValue = null),
-            sort("id", SortDirection.ASC, pivotValue = null)
+            sort("name", pivotValue = null),
+            sort("id", pivotValue = null)
         )
     }
 
     @Test
     fun `given cursor missing an anchor for a sort field, when plan is built, then throws`() {
-        val cursor = sortCursor(anchor("id", SortDirection.ASC, value = "42"))
+        val cursor = sortCursor(anchor("id", value = "42"))
 
         assertFailsWith<InvalidCursorException> {
-            build(sorts = listOf(sort("name", SortDirection.ASC)), cursor = cursor)
+            build(sorts = listOf(sort("name")), cursor = cursor)
         }
     }
 
     @Test
     fun `given cursor with an anchor for a sort that is no longer requested, when plan is built, then throws`() {
         val cursor = sortCursor(
-            anchor("name", SortDirection.ASC, value = "Alice"),
-            anchor("id", SortDirection.ASC, value = "42")
+            anchor("name", value = "Alice"),
+            anchor("id", value = "42")
         )
 
         assertFailsWith<InvalidCursorException> {
@@ -279,12 +279,12 @@ class SortPlanBuilderTest {
     @Test
     fun `given cursor with the same sorts in a different order, when plan is built, then throws`() {
         val cursor = sortCursor(
-            anchor("id", SortDirection.ASC, value = "42"),
-            anchor("name", SortDirection.ASC, value = "Alice")
+            anchor("id", value = "42"),
+            anchor("name", value = "Alice")
         )
 
         assertFailsWith<InvalidCursorException> {
-            build(sorts = listOf(sort("name", SortDirection.ASC)), cursor = cursor)
+            build(sorts = listOf(sort("name")), cursor = cursor)
         }
     }
 

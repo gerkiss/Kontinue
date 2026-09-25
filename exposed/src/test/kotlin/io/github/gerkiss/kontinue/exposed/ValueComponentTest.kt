@@ -19,7 +19,7 @@ class ValueComponentTest {
     @Test
     fun `given ValueComponent with non-null pivot, when eq, then column equals pivotValue`() {
         val field = BoundSortField(
-            sort = sort(field = "score", direction = SortDirection.ASC, pivotValue = "3.14"),
+            sort = sort(field = "score", pivotValue = "3.14"),
             field = sortField(ComponentTable.score)
         )
         val component = ValueComponent(field)
@@ -33,7 +33,7 @@ class ValueComponentTest {
     @Test
     fun `given ValueComponent with null pivot, when eq, then column isNull`() {
         val field = BoundSortField(
-            sort = sort(field = "score", direction = SortDirection.ASC),
+            sort = sort(field = "score"),
             field = sortField(ComponentTable.score)
         )
         val component = ValueComponent(field)
@@ -75,7 +75,7 @@ class ValueComponentTest {
     @Test
     fun `given ValueComponent with null pivot, when after, then no comparison is produced`() {
         val field = BoundSortField(
-            sort = sort(field = "score", direction = SortDirection.ASC),
+            sort = sort(field = "score"),
             field = sortField(ComponentTable.score)
         )
         val component = ValueComponent(field)

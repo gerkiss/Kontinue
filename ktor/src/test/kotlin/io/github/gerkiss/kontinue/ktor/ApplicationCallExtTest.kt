@@ -123,7 +123,9 @@ class ApplicationCallExtTest {
     fun `given query params, when pageRequest is called with a pagination, then the result is what that pagination makes of them`() {
         val config = paginationConfig { defaultPageSize = 20; maxPageSize = 50 }
         val pagination = Pagination(config)
-        val anchor = anchor(field = "name", direction = SortDirection.ASC, value = "Ada")
+        // The anchor matches the requested direction, as a real second page would. Normalizing does
+        // not check that agreement; SortPlanBuilder.bindCursor does, under paginated().
+        val anchor = anchor(field = "name", direction = SortDirection.DESC, value = "Ada")
         val token = DefaultSortCursorSerializer.serialize(sortCursor(anchor))
 
         val request = pageRequestFor("/test?limit=200&cursor=$token&sort=name,desc", pagination).getOrThrow()

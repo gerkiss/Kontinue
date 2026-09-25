@@ -130,10 +130,9 @@ class SortCursorBuilderTest {
 
     @Test
     fun `given bound field, when built, then reference resolver is called with the field reference`() {
-        val sort = sort("id", SortDirection.ASC, "50")
         val idRef = SortFieldReferenceStub<Int>()
         val bound = BoundSortField(
-            sort = sort,
+            sort = sort("id"),
             field = sortFieldStub(reference = idRef, name = "id", valueMapper = toStringValueMapper { it.toInt() })
         )
         val plan = boundPlan(bound)
