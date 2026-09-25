@@ -9,6 +9,7 @@ import io.ktor.client.request.*
 import io.ktor.server.routing.*
 import io.ktor.server.testing.*
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
@@ -137,12 +138,16 @@ class ApplicationCallExtTest {
     }
 
     @Test
-    fun `given a limit the pagination rejects, when pageRequest is called, then the failure reaches the caller`() {
+    fun `given a limit the pagination rejects, when pageRequest is called, then InvalidPageSizeException is thrown`() {
         val pagination = Pagination(paginationConfig())
 
         val result = pageRequestFor("/test?limit=abc", pagination)
 
-        assertFailsWith<PaginationException> { result.getOrThrow() }
+        val exception = assertFailsWith<InvalidPageSizeException> { result.getOrThrow() }
+
+        val message = exception.message.orEmpty()
+        assertContains(message, "pageSize")
+        assertContains(message, "abc")
     }
 
     // endregion

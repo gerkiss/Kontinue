@@ -5,6 +5,7 @@ import io.github.gerkiss.kontinue.core.helpers.sort
 import io.github.gerkiss.kontinue.core.stubs.SortFieldReferenceStub
 import io.github.gerkiss.kontinue.core.stubs.sortFieldStub
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
@@ -107,14 +108,14 @@ class SortFieldScreenerTest {
     }
 
     @Test
-    fun `given an unregistered field and the ERROR policy, when screened, then InvalidSortException names it`() {
+    fun `given an unregistered field and the ERROR policy, when screened, then InvalidSortException is thrown`() {
         val config = paginationConfig { unsupportedSortFieldPolicy = UnsupportedSortFieldPolicy.ERROR }
 
-        val failure = assertFailsWith<InvalidSortException> {
+        val exception = assertFailsWith<InvalidSortException> {
             screen(config, sort("unknown"))
         }
 
-        assertEquals("Unsupported sort field: 'unknown'", failure.message)
+        assertContains(exception.message.orEmpty(), "unknown")
     }
 
     /**
@@ -122,12 +123,14 @@ class SortFieldScreenerTest {
      * requested sorts cannot change whether the policy sees it.
      */
     @Test
-    fun `given an unregistered field after a registered one and the ERROR policy, when screened, then it still throws`() {
+    fun `given an unregistered field after a registered one and the ERROR policy, when screened, then InvalidSortException is thrown`() {
         val config = paginationConfig { unsupportedSortFieldPolicy = UnsupportedSortFieldPolicy.ERROR }
 
-        assertFailsWith<InvalidSortException> {
+        val exception = assertFailsWith<InvalidSortException> {
             screen(config, sort("id"), sort("unknown"))
         }
+
+        assertContains(exception.message.orEmpty(), "unknown")
     }
 
     // endregion
@@ -138,9 +141,13 @@ class SortFieldScreenerTest {
     fun `given a nullable field and the ERROR policy, when screened, then InvalidSortException is thrown`() {
         val config = paginationConfig { nullableSortFieldPolicy = NullableSortFieldPolicy.ERROR }
 
-        assertFailsWith<InvalidSortException> {
+        val exception = assertFailsWith<InvalidSortException> {
             screen(config, sort("score"))
         }
+
+        val message = exception.message.orEmpty()
+        assertContains(message, "score")
+        assertContains(message, "nullableSortFieldPolicy")
     }
 
     @Test
@@ -157,12 +164,16 @@ class SortFieldScreenerTest {
     // region duplicate fields
 
     @Test
-    fun `given duplicate sort fields and the ERROR policy, when screened, then throws`() {
+    fun `given duplicate sort fields and the ERROR policy, when screened, then InvalidSortException is thrown`() {
         val config = paginationConfig { duplicateSortPolicy = DuplicateSortPolicy.ERROR }
 
-        assertFailsWith<InvalidSortException> {
+        val exception = assertFailsWith<InvalidSortException> {
             screen(config, sort("name"), sort("name", SortDirection.DESC))
         }
+
+        val message = exception.message.orEmpty()
+        assertContains(message, "name")
+        assertContains(message, "duplicateSortPolicy")
     }
 
     /**
@@ -170,12 +181,16 @@ class SortFieldScreenerTest {
      * duplicate as two identical spellings.
      */
     @Test
-    fun `given the same field spelled simply and qualified with the ERROR policy, when screened, then throws`() {
+    fun `given the same field spelled simply and qualified with the ERROR policy, when screened, then InvalidSortException is thrown`() {
         val config = paginationConfig { duplicateSortPolicy = DuplicateSortPolicy.ERROR }
 
-        assertFailsWith<InvalidSortException> {
+        val exception = assertFailsWith<InvalidSortException> {
             screen(config, sort("name"), sort("books.name", SortDirection.DESC))
         }
+
+        val message = exception.message.orEmpty()
+        assertContains(message, "name")
+        assertContains(message, "duplicateSortPolicy")
     }
 
     @Test

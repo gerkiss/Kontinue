@@ -5,6 +5,7 @@ import io.github.gerkiss.kontinue.core.helpers.anchor
 import io.github.gerkiss.kontinue.core.helpers.sort
 import io.github.gerkiss.kontinue.core.helpers.sortCursor
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertFailsWith
 
 class SortPlanBuilderTest {
@@ -270,48 +271,64 @@ class SortPlanBuilderTest {
     }
 
     @Test
-    fun `given cursor missing an anchor for a sort field, when plan is built, then throws`() {
+    fun `given cursor missing an anchor for a sort field, when plan is built, then InvalidCursorException is thrown`() {
         val cursor = sortCursor(anchor("id", value = "42"))
 
-        assertFailsWith<InvalidCursorException> {
+        val exception = assertFailsWith<InvalidCursorException> {
             build(sorts = listOf(sort("name")), cursor = cursor)
         }
+
+        val message = exception.message.orEmpty()
+        assertContains(message, "name")
+        assertContains(message, "id")
     }
 
     @Test
-    fun `given cursor with an anchor for a sort that is no longer requested, when plan is built, then throws`() {
+    fun `given cursor with an anchor for a sort that is no longer requested, when plan is built, then InvalidCursorException is thrown`() {
         val cursor = sortCursor(
             anchor("name", value = "Alice"),
             anchor("id", value = "42")
         )
 
-        assertFailsWith<InvalidCursorException> {
+        val exception = assertFailsWith<InvalidCursorException> {
             build(sorts = emptyList(), cursor = cursor)
         }
+
+        val message = exception.message.orEmpty()
+        assertContains(message, "name")
+        assertContains(message, "id")
     }
 
     @Test
-    fun `given cursor with the same sorts in a different order, when plan is built, then throws`() {
+    fun `given cursor with the same sorts in a different order, when plan is built, then InvalidCursorException is thrown`() {
         val cursor = sortCursor(
             anchor("id", value = "42"),
             anchor("name", value = "Alice")
         )
 
-        assertFailsWith<InvalidCursorException> {
+        val exception = assertFailsWith<InvalidCursorException> {
             build(sorts = listOf(sort("name")), cursor = cursor)
         }
+
+        val message = exception.message.orEmpty()
+        assertContains(message, "name")
+        assertContains(message, "id")
     }
 
     @Test
-    fun `given cursor with mismatched direction for a sort field, when plan is built, then throws`() {
+    fun `given cursor with mismatched direction for a sort field, when plan is built, then InvalidCursorException is thrown`() {
         val cursor = sortCursor(
             anchor("name", SortDirection.DESC, value = "Alice"),
             anchor("id", SortDirection.ASC, value = "42")
         )
 
-        assertFailsWith<InvalidCursorException> {
+        val exception = assertFailsWith<InvalidCursorException> {
             build(sorts = listOf(sort("name", SortDirection.ASC)), cursor = cursor)
         }
+
+        val message = exception.message.orEmpty()
+        assertContains(message, "desc")
+        assertContains(message, "asc")
     }
 
     // endregion

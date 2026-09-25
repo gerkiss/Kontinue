@@ -70,8 +70,9 @@ public object DefaultSortFieldScreener : SortFieldScreener {
 
             if (field == null) {
                 when (config.unsupportedSortFieldPolicy) {
-                    UnsupportedSortFieldPolicy.ERROR ->
-                        throw InvalidSortException("Unsupported sort field: '${sort.field}'")
+                    UnsupportedSortFieldPolicy.ERROR -> throw InvalidSortException(
+                        "Sort field '${sort.field}' is not registered by any of this query's tables."
+                    )
 
                     UnsupportedSortFieldPolicy.IGNORE -> ignored += sort
                 }
@@ -80,7 +81,10 @@ public object DefaultSortFieldScreener : SortFieldScreener {
             }
 
             if (field.reference.isNullable && config.nullableSortFieldPolicy == NullableSortFieldPolicy.ERROR) {
-                throw InvalidSortException("Sorting by nullable field '${sort.field}' is not allowed by this configuration")
+                throw InvalidSortException(
+                    "Sort field '${sort.field}' is nullable, which this configuration does not allow. " +
+                        "Set nullableSortFieldPolicy to ALLOW, or sort by a non-nullable field."
+                )
             }
 
             supported += sort.copy(field = field.qualifiedName)
@@ -100,7 +104,12 @@ public object DefaultSortFieldScreener : SortFieldScreener {
             DuplicateSortPolicy.ERROR -> {
                 val seen = HashSet<String>(sorts.size)
                 val dup = sorts.firstOrNull { !seen.add(it.field) }?.field
-                if (dup != null) throw InvalidSortException("Sorted twice by '$dup'")
+                if (dup != null) {
+                    throw InvalidSortException(
+                        "Sort field '$dup' is requested more than once. " +
+                            "Set duplicateSortPolicy to FIRST_WINS, or request it once."
+                    )
+                }
                 DeduplicatedSorts(kept = sorts, duplicates = emptyList())
             }
 

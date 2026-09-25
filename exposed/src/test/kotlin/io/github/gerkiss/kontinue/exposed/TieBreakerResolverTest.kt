@@ -10,6 +10,7 @@ import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import org.jetbrains.exposed.v1.core.Column
@@ -386,12 +387,14 @@ class TieBreakerResolverTest {
     }
 
     @Test
-    fun `given explicit tie-breaker on an unregistered column, when paginated, then throws`() {
-        assertFailsWith<InvalidSortException> {
+    fun `given explicit tie-breaker on an unregistered column, when paginated, then InvalidSortException is thrown`() {
+        val exception = assertFailsWith<InvalidSortException> {
             withDatabaseContext {
                 joinedQuery().paginated(pagination, pagination.request("2"), tieBreaker = listOf(TieReviews.bookId))
             }
         }
+
+        assertContains(exception.message.orEmpty(), "tie_reviews.book_id")
     }
 
     @Test
@@ -480,7 +483,7 @@ class TieBreakerResolverTest {
     // region rejected queries
 
     @Test
-    fun `given an aliased table without a registry, when paginated, then throws naming the alias`() {
+    fun `given an aliased table without a registry, when paginated, then InvalidSortException is thrown`() {
         val exception = assertFailsWith<InvalidSortException> {
             withDatabaseContext {
                 TieBooks.join(OtherTags, JoinType.INNER, TieBooks.id, OtherTags[TieTags.bookId])
@@ -489,27 +492,31 @@ class TieBreakerResolverTest {
             }
         }
 
-        assertEquals(true, exception.message?.contains("other_tags"))
+        assertContains(exception.message.orEmpty(), "other_tags")
     }
 
     @Test
-    fun `given a registry without a tie-breaker, when paginated, then throws instead of paging non-deterministically`() {
-        assertFailsWith<InvalidSortException> {
+    fun `given a registry without a tie-breaker, when paginated, then InvalidSortException is thrown`() {
+        val exception = assertFailsWith<InvalidSortException> {
             withDatabaseContext {
                 TieLedger.selectAll().paginated(pagination, pagination.request("2", sorts = listOf("category,asc")))
             }
         }
+
+        assertContains(exception.message.orEmpty(), "tieBreaker")
     }
 
     @Test
-    fun `given a joined table without a registry, when paginated, then throws`() {
-        assertFailsWith<InvalidSortException> {
+    fun `given a joined table without a registry, when paginated, then InvalidSortException is thrown`() {
+        val exception = assertFailsWith<InvalidSortException> {
             withDatabaseContext {
                 TieBooks.join(TieTags, JoinType.INNER, TieBooks.id, TieTags.bookId)
                     .selectAll()
                     .paginated(pagination, pagination.request("2"))
             }
         }
+
+        assertContains(exception.message.orEmpty(), "tie_tags")
     }
 
     /**
@@ -517,7 +524,7 @@ class TieBreakerResolverTest {
      * The message is asserted because several conditions here raise the same exception type.
      */
     @Test
-    fun `given a query grouped by an unregistered column, when paginated, then throws`() {
+    fun `given a query grouped by an unregistered column, when paginated, then InvalidSortException is thrown`() {
         val exception = assertFailsWith<InvalidSortException> {
             withDatabaseContext {
                 TieReviews.select(TieReviews.bookId, TieReviews.id.count())
@@ -526,7 +533,7 @@ class TieBreakerResolverTest {
             }
         }
 
-        assertEquals(true, exception.message?.contains("groups by 'tie_reviews.book_id'"))
+        assertContains(exception.message.orEmpty(), "tie_reviews.book_id")
     }
 
     /**
@@ -534,23 +541,25 @@ class TieBreakerResolverTest {
      * value in it are ordered by nothing that follows.
      */
     @Test
-    fun `given an explicit tie-breaker on a nullable column, when paginated, then throws naming the column`() {
+    fun `given an explicit tie-breaker on a nullable column, when paginated, then InvalidSortException is thrown`() {
         val exception = assertFailsWith<InvalidSortException> {
             withDatabaseContext {
                 TieBooks.selectAll().paginated(pagination, pagination.request("2"), tieBreaker = listOf(TieBooks.archivedAt))
             }
         }
 
-        assertEquals(true, exception.message?.contains("tie_books.archived_at"))
+        assertContains(exception.message.orEmpty(), "tie_books.archived_at")
     }
 
     @Test
-    fun `given a projection without the tie-breaker column, when paginated, then throws`() {
-        assertFailsWith<InvalidSortException> {
+    fun `given a projection without the tie-breaker column, when paginated, then InvalidSortException is thrown`() {
+        val exception = assertFailsWith<InvalidSortException> {
             withDatabaseContext {
                 TieBooks.select(TieBooks.title).paginated(pagination, pagination.request("2"))
             }
         }
+
+        assertContains(exception.message.orEmpty(), "tie_books.id")
     }
 
     // endregion

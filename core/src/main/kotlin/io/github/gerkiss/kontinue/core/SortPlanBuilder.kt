@@ -87,7 +87,7 @@ public object DefaultSortPlanBuilder : SortPlanBuilder {
             throw InvalidCursorException(
                 "Cursor does not match the requested sort order. The cursor was created for " +
                     "[${cursor.anchors.joinToString { "${it.field},${it.direction.value}" }}] " +
-                    "but this request sorts by [${sorts.joinToString { "${it.field},${it.direction.value}" }}]"
+                    "but this request sorts by [${sorts.joinToString { "${it.field},${it.direction.value}" }}]."
             )
         }
 

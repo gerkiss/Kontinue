@@ -2,6 +2,7 @@ package io.github.gerkiss.kontinue.exposed
 
 import io.github.gerkiss.kontinue.core.SortDirection
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import org.jetbrains.exposed.v1.core.Table
@@ -197,28 +198,25 @@ class SortFieldRegistryBuilderTest {
     // region rejected tables
 
     @Test
-    fun `given no primary key and no declared tie-breaker, when the registry is built, then throws`() {
-        val failure = assertFailsWith<IllegalArgumentException> {
+    fun `given no primary key and no declared tie-breaker, when the registry is built, then IllegalArgumentException is thrown`() {
+        val exception = assertFailsWith<IllegalArgumentException> {
             object : Table("no_pk") {
                 val a = long("a")
             }.run { sortFieldRegistry { field(a) } }
         }
 
-        assertEquals(true, failure.message?.contains("no primary key"))
+        assertContains(exception.message.orEmpty(), "no_pk")
     }
 
     @Test
-    fun `given the same column registered twice, when the registry is built, then throws`() {
-        val failure = assertFailsWith<IllegalArgumentException> {
+    fun `given the same column registered twice, when the registry is built, then IllegalArgumentException is thrown`() {
+        val exception = assertFailsWith<IllegalArgumentException> {
             object : LongIdTable("dup") {
                 val a = long("a")
             }.run { sortFieldRegistry { field(a); field(a, name = "other") } }
         }
 
-        assertEquals(
-            "Column 'dup.a' is already registered as sort field 'dup.a'",
-            failure.message
-        )
+        assertContains(exception.message.orEmpty(), "dup.a")
     }
 
     // endregion

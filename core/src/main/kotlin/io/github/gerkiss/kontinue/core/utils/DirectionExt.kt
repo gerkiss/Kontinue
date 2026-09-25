@@ -12,7 +12,7 @@ internal fun String.toSortDirection(): SortDirection {
 
     return SortDirection.entries.firstOrNull { it.value == spelling }
         ?: throw InvalidSortException(
-            "Invalid sort direction: '$this' " +
-                "(expected: ${SortDirection.entries.joinToString { "'${it.value}'" }})"
+            "Sort direction must be " +
+                "${SortDirection.entries.joinToString(" or ") { "'${it.value}'" }}, got: '$this'."
         )
 }

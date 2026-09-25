@@ -24,14 +24,14 @@ class TieBreakerFieldTest {
     }
 
     @Test
-    fun `given an empty name, when created, then throws`() {
+    fun `given an empty name, when created, then IllegalArgumentException is thrown`() {
         assertFailsWith<IllegalArgumentException> {
             TieBreakerField("")
         }
     }
 
     @Test
-    fun `given a blank name, when created, then throws`() {
+    fun `given a blank name, when created, then IllegalArgumentException is thrown`() {
         assertFailsWith<IllegalArgumentException> {
             TieBreakerField("   ")
         }

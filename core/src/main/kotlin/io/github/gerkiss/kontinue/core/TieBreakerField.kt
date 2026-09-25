@@ -17,6 +17,6 @@ public data class TieBreakerField(
     val direction: SortDirection? = null
 ) {
     init {
-        require(name.isNotBlank()) { "Tie-breaker field name must not be blank" }
+        require(name.isNotBlank()) { "Tie-breaker field name must not be blank." }
     }
 }

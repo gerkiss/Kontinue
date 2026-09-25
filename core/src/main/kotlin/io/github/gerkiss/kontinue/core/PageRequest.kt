@@ -17,7 +17,7 @@ public data class PageRequest(
     val cursor: SortCursor?
 ) {
     init {
-        require(pageSize >= 0) { "pageSize must be >= 0, got: $pageSize" }
+        require(pageSize >= 0) { "pageSize must be >= 0, got: $pageSize." }
         require(pageSize < Int.MAX_VALUE) {
             "pageSize must be < ${Int.MAX_VALUE}, because one row beyond the page is fetched to " +
                 "detect a next page, and there is no room for it at that size."

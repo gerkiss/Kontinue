@@ -9,6 +9,7 @@ import io.github.gerkiss.kontinue.exposed.helpers.assertNullFlagSpec
 import io.github.gerkiss.kontinue.exposed.stubs.lexicographicPredicateBuilderStub
 import io.github.gerkiss.kontinue.exposed.stubs.nullFlagSpecBuilderStub
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
@@ -62,13 +63,15 @@ class WhereClauseBuilderTest {
     }
 
     @Test
-    fun `given non-nullable column with null pivot, when built, then throws InvalidCursorException`() {
+    fun `given non-nullable column with null pivot, when built, then InvalidCursorException is thrown`() {
         val config = paginationConfig()
         val bound = BoundSortField(sort("id", pivotValue = null), sortField(WhereClauseTable.id))
 
-        assertFailsWith<InvalidCursorException> {
+        val exception = assertFailsWith<InvalidCursorException> {
             builder().build(config, boundPlan(bound))
         }
+
+        assertContains(exception.message.orEmpty(), "where_clause_table.id")
     }
 
     // endregion

@@ -45,7 +45,8 @@ internal data class ColumnReference<T : Comparable<T>> private constructor(
 internal fun <T : Comparable<T>> SortFieldReference<T>.exposedColumnReference(): ColumnReference<T> {
     val reference = this as? ColumnReference<T>
         ?: throw IllegalArgumentException(
-            "Unsupported SortFieldReference type: ${this::class.simpleName}"
+            "Sort field reference of type '${this::class.simpleName ?: this::class.java.name}' is " +
+                "not backed by an Exposed column. Declare sort fields through the Exposed registry builder."
         )
 
     return reference

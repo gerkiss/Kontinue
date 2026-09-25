@@ -31,15 +31,15 @@ public data class PaginationConfig(
     val cursorVersion: Int = 1
 ) {
     init {
-        require(maxPageSize > 0) { "maxPageSize must be > 0, got: $maxPageSize" }
+        require(maxPageSize > 0) { "maxPageSize must be > 0, got: $maxPageSize." }
         require(maxPageSize < Int.MAX_VALUE) {
             "maxPageSize must be < ${Int.MAX_VALUE}, because one row beyond the page is fetched to " +
                 "detect a next page, and there is no room for it at that size."
         }
         if (defaultPageSize != null) {
-            require(defaultPageSize > 0) { "defaultPageSize must be > 0, got: $defaultPageSize" }
+            require(defaultPageSize > 0) { "defaultPageSize must be > 0, got: $defaultPageSize." }
             require(defaultPageSize <= maxPageSize) {
-                "defaultPageSize ($defaultPageSize) must be <= maxPageSize ($maxPageSize)"
+                "defaultPageSize must be <= maxPageSize, got: $defaultPageSize and $maxPageSize."
             }
         }
     }

@@ -15,13 +15,13 @@ internal class PageRequestNormalizer(
     private fun parsePageSize(raw: String?): Int {
         val pageSize = when {
             raw == null -> config.defaultPageSize ?: config.maxPageSize
-            else -> raw.toIntOrNull() ?: throw InvalidPageSizeException("pageSize must be a valid integer, got: '$raw'")
+            else -> raw.toIntOrNull() ?: throw InvalidPageSizeException("pageSize must be a valid integer, got: '$raw'.")
         }
 
         val minimum = if (config.unlimitedPageSizePolicy == UnlimitedPageSizePolicy.ALLOW) 0 else 1
 
         if (pageSize < minimum) {
-            throw InvalidPageSizeException("pageSize must be >= $minimum, got: $pageSize")
+            throw InvalidPageSizeException("pageSize must be >= $minimum, got: $pageSize.")
         }
 
         return pageSize.coerceAtMost(config.maxPageSize)
@@ -37,15 +37,21 @@ internal class PageRequestNormalizer(
         val cursor = try {
             cursorSerializer.deserialize(token)
         } catch (e: Exception) {
-            throw InvalidCursorException("Cursor is invalid or malformed", cause = e)
-        } ?: throw InvalidCursorException("Cursor is invalid or malformed")
+            throw InvalidCursorException(UNREADABLE_CURSOR, cause = e)
+        } ?: throw InvalidCursorException(UNREADABLE_CURSOR)
 
         if (cursor.version != config.cursorVersion) {
             throw InvalidCursorException(
-                "Cursor version ${cursor.version} is no longer supported, expected ${config.cursorVersion}"
+                "Cursor was issued under version ${cursor.version}, but this configuration reads " +
+                    "version ${config.cursorVersion}. Tokens from before the change must be discarded."
             )
         }
 
         return cursor
+    }
+
+    private companion object {
+        const val UNREADABLE_CURSOR =
+            "Cursor token could not be read. It was not produced by this serializer, or it has been altered."
     }
 }

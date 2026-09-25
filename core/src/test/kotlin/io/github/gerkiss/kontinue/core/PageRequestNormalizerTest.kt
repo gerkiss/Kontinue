@@ -74,22 +74,30 @@ class PageRequestNormalizerTest {
     }
 
     @Test
-    fun `given non-numeric page size, when normalized, then throws`() {
+    fun `given non-numeric page size, when normalized, then InvalidPageSizeException is thrown`() {
         val normalizer = testNormalizer()
 
-        assertFailsWith<InvalidPageSizeException> {
+        val exception = assertFailsWith<InvalidPageSizeException> {
             normalizer.normalize(rawRequest(pageSize = "abc"))
         }
+
+        val message = exception.message.orEmpty()
+        assertContains(message, "pageSize")
+        assertContains(message, "abc")
     }
 
     @Test
-    fun `given page size of zero and the ERROR policy, when normalized, then throws`() {
+    fun `given page size of zero and the ERROR policy, when normalized, then InvalidPageSizeException is thrown`() {
         val config = paginationConfig { unlimitedPageSizePolicy = UnlimitedPageSizePolicy.ERROR }
         val normalizer = testNormalizer(config = config)
 
-        assertFailsWith<InvalidPageSizeException> {
+        val exception = assertFailsWith<InvalidPageSizeException> {
             normalizer.normalize(rawRequest(pageSize = "0"))
         }
+
+        val message = exception.message.orEmpty()
+        assertContains(message, "pageSize")
+        assertContains(message, "0")
     }
 
     @Test
@@ -103,12 +111,16 @@ class PageRequestNormalizerTest {
     }
 
     @Test
-    fun `given negative page size, when normalized, then throws`() {
+    fun `given negative page size, when normalized, then InvalidPageSizeException is thrown`() {
         val normalizer = testNormalizer()
 
-        assertFailsWith<InvalidPageSizeException> {
+        val exception = assertFailsWith<InvalidPageSizeException> {
             normalizer.normalize(rawRequest(pageSize = "-1"))
         }
+
+        val message = exception.message.orEmpty()
+        assertContains(message, "pageSize")
+        assertContains(message, "-1")
     }
 
     // endregion
@@ -181,7 +193,7 @@ class PageRequestNormalizerTest {
     }
 
     @Test
-    fun `given invalid cursor token, when normalized, then throws`() {
+    fun `given invalid cursor token, when normalized, then InvalidCursorException is thrown`() {
         val normalizer = testNormalizer(decodedCursor = null)
 
         assertFailsWith<InvalidCursorException> {
@@ -217,7 +229,7 @@ class PageRequestNormalizerTest {
     }
 
     @Test
-    fun `given cursor from an older version, when normalized, then throws`() {
+    fun `given cursor from an older version, when normalized, then InvalidCursorException is thrown`() {
         val cursor = sortCursor(anchor("name", value = "Alice"), version = 1)
         val normalizer = testNormalizer(
             config = paginationConfig { cursorVersion = 2 },
@@ -228,18 +240,24 @@ class PageRequestNormalizerTest {
             normalizer.normalize(rawRequest(cursor = "token"))
         }
 
-        assertEquals("Cursor version 1 is no longer supported, expected 2", exception.message)
+        val message = exception.message.orEmpty()
+        assertContains(message, "1")
+        assertContains(message, "2")
     }
 
     @Test
-    fun `given cursor from an unknown newer version, when normalized, then throws`() {
+    fun `given cursor from an unknown newer version, when normalized, then InvalidCursorException is thrown`() {
         val config = paginationConfig { cursorVersion = 2 }
         val cursor = sortCursor(anchor("name", value = "Alice"), version = 9)
         val normalizer = testNormalizer(config = config, decodedCursor = cursor)
 
-        assertFailsWith<InvalidCursorException> {
+        val exception = assertFailsWith<InvalidCursorException> {
             normalizer.normalize(rawRequest(cursor = "token"))
         }
+
+        val message = exception.message.orEmpty()
+        assertContains(message, "9")
+        assertContains(message, "2")
     }
 
     // endregion

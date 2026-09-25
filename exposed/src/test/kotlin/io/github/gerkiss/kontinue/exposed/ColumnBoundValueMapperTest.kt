@@ -39,19 +39,20 @@ class ColumnBoundValueMapperTest {
     }
 
     @Test
-    fun `given value the codec rejects, when fromString is called, then InvalidCursorException names the column`() {
+    fun `given value the codec rejects, when fromString is called, then InvalidCursorException is thrown`() {
         val mapper = ColumnBoundValueMapper(
             MapperTable.score,
             cursorValueCodecStub<Double> { onDecode = { error("parse error") } }
         )
 
-        val failure = assertFailsWith<InvalidCursorException> {
+        val exception = assertFailsWith<InvalidCursorException> {
             mapper.fromString("bad")
         }
 
-        assertContains(failure.message.orEmpty(), "bad")
-        assertContains(failure.message.orEmpty(), "mapper_table.score")
-        assertContains(failure.message.orEmpty(), "parse error")
+        val message = exception.message.orEmpty()
+        assertContains(message, "bad")
+        assertContains(message, "mapper_table.score")
+        assertContains(message, "parse error")
     }
 
     // endregion

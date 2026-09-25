@@ -123,7 +123,7 @@ private fun List<SortFieldRegistry>.tieBreakerFor(column: Column<*>): TieBreaker
     val field = firstNotNullOfOrNull { registry -> registry.fields.firstOrNull { it.matches(column) } }
         ?: throw InvalidSortException(
             "Column '${column.qualifiedName}' cannot be used as a tie-breaker " +
-                "because it is not registered as a sort field"
+                "because it is not registered as a sort field."
         )
 
     return TieBreakerField(field.qualifiedName)

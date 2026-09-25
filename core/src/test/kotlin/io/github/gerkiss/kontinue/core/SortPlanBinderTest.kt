@@ -4,6 +4,7 @@ import io.github.gerkiss.kontinue.core.helpers.*
 import io.github.gerkiss.kontinue.core.helpers.sort
 import io.github.gerkiss.kontinue.core.stubs.sortFieldStub
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertFailsWith
 
 class SortPlanBinderTest {
@@ -89,9 +90,11 @@ class SortPlanBinderTest {
     fun `given a sort naming an unregistered field, when bound, then InvalidSortException is thrown`() {
         val registry = SortFieldRegistry(sortFieldStub<Int>(name = "id", table = "test_table"))
 
-        assertFailsWith<InvalidSortException> {
+        val exception = assertFailsWith<InvalidSortException> {
             binder.bind(listOf(registry), listOf(sort("unknown")))
         }
+
+        assertContains(exception.message.orEmpty(), "unknown")
     }
 
     // endregion

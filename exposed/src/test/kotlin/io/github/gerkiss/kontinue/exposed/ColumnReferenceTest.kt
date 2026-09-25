@@ -1,7 +1,9 @@
 package io.github.gerkiss.kontinue.exposed
 
 import io.github.gerkiss.kontinue.core.SortFieldReference
+import io.github.gerkiss.kontinue.core.stubs.SortFieldReferenceStub
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
@@ -70,14 +72,14 @@ class ColumnReferenceTest {
     }
 
     @Test
-    fun `given non-ColumnReference reference, when exposedColumnReference is called, then throws`() {
-        val foreign = object : SortFieldReference<Int> {
-            override val isNullable = false
-        }
+    fun `given non-ColumnReference reference, when exposedColumnReference is called, then IllegalArgumentException is thrown`() {
+        val foreign = SortFieldReferenceStub<Int>()
 
-        assertFailsWith<IllegalArgumentException> {
+        val exception = assertFailsWith<IllegalArgumentException> {
             foreign.exposedColumnReference()
         }
+
+        assertContains(exception.message.orEmpty(), "SortFieldReferenceStub")
     }
 
     // endregion

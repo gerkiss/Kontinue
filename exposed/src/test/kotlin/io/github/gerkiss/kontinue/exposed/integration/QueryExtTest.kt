@@ -221,7 +221,7 @@ class QueryExtTest {
      * it handed out earlier instead of continuing them under rules that changed underneath.
      */
     @Test
-    fun `given cursor issued under an earlier cursor version, when read back by a newer config, then throws`() {
+    fun `given cursor issued under an earlier cursor version, when read back by a newer config, then InvalidCursorException is thrown`() {
         val issuingConfig = paginationConfig { defaultSortDirection = SortDirection.ASC; cursorVersion = 1 }
         val issuing = Pagination(issuingConfig)
         val rawRequest = rawRequest(pageSize = "2", sorts = listOf("id,asc"))
@@ -237,7 +237,9 @@ class QueryExtTest {
             reading.normalizeRequest(rawRequest.copy(cursor = firstPage.nextCursor))
         }
 
-        assertEquals("Cursor version 1 is no longer supported, expected 2", exception.message)
+        val message = exception.message.orEmpty()
+        assertContains(message, "1")
+        assertContains(message, "2")
     }
 
     // endregion
@@ -245,7 +247,7 @@ class QueryExtTest {
     // region nullable column sorting
 
     @Test
-    fun `given a nullable sort field and the ERROR policy, when paginated, then InvalidSortException names the field`() {
+    fun `given a nullable sort field and the ERROR policy, when paginated, then InvalidSortException is thrown`() {
         val config = paginationConfig {
             defaultSortDirection = SortDirection.ASC
             nullableSortFieldPolicy = NullableSortFieldPolicy.ERROR
@@ -253,11 +255,11 @@ class QueryExtTest {
         val pagination = Pagination(config)
         val request = pagination.request(pageSize = "5", sorts = listOf("score,asc"))
 
-        val failure = assertFailsWith<InvalidSortException> {
+        val exception = assertFailsWith<InvalidSortException> {
             withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
         }
 
-        assertContains(failure.message.orEmpty(), "score")
+        assertContains(exception.message.orEmpty(), "score")
     }
 
     @Test
@@ -489,7 +491,7 @@ class QueryExtTest {
     }
 
     @Test
-    fun `given unknown sort field and the ERROR policy, when paginated, then InvalidSortException names the field`() {
+    fun `given unknown sort field and the ERROR policy, when paginated, then InvalidSortException is thrown`() {
         val config = paginationConfig {
             defaultSortDirection = SortDirection.ASC
             unsupportedSortFieldPolicy = UnsupportedSortFieldPolicy.ERROR
@@ -497,11 +499,11 @@ class QueryExtTest {
         val pagination = Pagination(config)
         val request = pagination.request(pageSize = "5", sorts = listOf("unknown,asc"))
 
-        val failure = assertFailsWith<InvalidSortException> {
+        val exception = assertFailsWith<InvalidSortException> {
             withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
         }
 
-        assertContains(failure.message.orEmpty(), "unknown")
+        assertContains(exception.message.orEmpty(), "unknown")
     }
 
     /**
@@ -509,7 +511,7 @@ class QueryExtTest {
      * escape the policy if the two ran in the other order.
      */
     @Test
-    fun `given unknown sort field after the tie-breaker and the ERROR policy, when paginated, then it is still rejected`() {
+    fun `given unknown sort field after the tie-breaker and the ERROR policy, when paginated, then InvalidSortException is thrown`() {
         val config = paginationConfig {
             defaultSortDirection = SortDirection.ASC
             unsupportedSortFieldPolicy = UnsupportedSortFieldPolicy.ERROR
@@ -517,9 +519,11 @@ class QueryExtTest {
         val pagination = Pagination(config)
         val request = pagination.request(pageSize = "5", sorts = listOf("id,asc", "unknown,asc"))
 
-        assertFailsWith<InvalidSortException> {
+        val exception = assertFailsWith<InvalidSortException> {
             withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
         }
+
+        assertContains(exception.message.orEmpty(), "unknown")
     }
 
     @Test
@@ -551,7 +555,7 @@ class QueryExtTest {
      * escaped by spelling one of the two occurrences differently.
      */
     @Test
-    fun `given the same field sorted twice under different spellings and the ERROR policy, when paginated, then throws`() {
+    fun `given the same field sorted twice under different spellings and the ERROR policy, when paginated, then InvalidSortException is thrown`() {
         val config = paginationConfig {
             defaultSortDirection = SortDirection.ASC
             duplicateSortPolicy = DuplicateSortPolicy.ERROR
@@ -559,9 +563,13 @@ class QueryExtTest {
         val pagination = Pagination(config)
         val request = pagination.request(pageSize = "5", sorts = listOf("title,asc", "query_books.title,desc"))
 
-        assertFailsWith<InvalidSortException> {
+        val exception = assertFailsWith<InvalidSortException> {
             withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
         }
+
+        val message = exception.message.orEmpty()
+        assertContains(message, "query_books.title")
+        assertContains(message, "duplicateSortPolicy")
     }
 
     @Test

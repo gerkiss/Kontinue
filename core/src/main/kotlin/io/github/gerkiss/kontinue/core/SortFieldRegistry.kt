@@ -15,18 +15,22 @@ public data class SortFieldRegistry(
     public constructor(vararg fields: SortField<*>) : this(fields.toList())
 
     init {
-        require(fields.isNotEmpty()) { "SortFieldRegistry must have at least one field" }
+        require(fields.isNotEmpty()) {
+            "A sort field registry must declare at least one field."
+        }
 
         val duplicates = fields.groupBy { it.qualifiedName }
             .filter { it.value.size > 1 }
             .keys
 
-        require(duplicates.isEmpty()) { "Duplicate sort field names: ${duplicates.joinToString()}" }
+        require(duplicates.isEmpty()) {
+            "Sort field names must be unique, but these are declared more than once: ${duplicates.joinToString()}."
+        }
 
         val unregistered = tieBreaker.filter { lookupField(it.name) == null }.map { it.name }
 
         require(unregistered.isEmpty()) {
-            "Tie-breaker fields must be registered sort fields, but these are not: ${unregistered.joinToString()}"
+            "Tie-breaker fields must be registered sort fields, but these are not: ${unregistered.joinToString()}."
         }
 
         // Compared after lookup, so that "id" and "test.id" are recognised as the same field.
@@ -36,7 +40,8 @@ public data class SortFieldRegistry(
             .keys
 
         require(duplicateTieBreakers.isEmpty()) {
-            "Duplicate tie-breaker fields: ${duplicateTieBreakers.joinToString()}"
+            "Each tie-breaker must name a different sort field, but these are named more than once: " +
+                "${duplicateTieBreakers.joinToString()}."
         }
 
         val nullableTieBreakers = tieBreaker.mapNotNull { lookupField(it.name) }

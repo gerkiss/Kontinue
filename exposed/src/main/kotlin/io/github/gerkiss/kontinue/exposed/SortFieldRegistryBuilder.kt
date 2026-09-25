@@ -140,7 +140,7 @@ public class SortFieldRegistryBuilder internal constructor(private val table: Ta
 
         require(existing == null) {
             "Column '${column.qualifiedName}' is already registered as sort field " +
-                "'${existing?.field?.qualifiedName}'"
+                "'${existing?.field?.qualifiedName}'."
         }
 
         entries += Entry(column, field, tieBreakerDirection)

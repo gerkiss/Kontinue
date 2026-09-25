@@ -174,7 +174,7 @@ private fun enumCodec(klass: KClass<*>): CursorValueCodec<Any> {
 
     return codec<Enum<*>>(
         { it.name },
-        { byName[it] ?: error("'$it' is not a constant of ${klass.simpleName}") }
+        { byName[it] ?: throw IllegalArgumentException("'$it' is not a constant of ${klass.simpleName}.") }
     )
 }
 
@@ -193,7 +193,7 @@ private inline fun <reified V : Any> codec(
 private fun String.toStrictBoolean(): Boolean = when (this) {
     "true" -> true
     "false" -> false
-    else -> error("expected 'true' or 'false'")
+    else -> throw IllegalArgumentException("'$this' is not 'true' or 'false'.")
 }
 
 // endregion

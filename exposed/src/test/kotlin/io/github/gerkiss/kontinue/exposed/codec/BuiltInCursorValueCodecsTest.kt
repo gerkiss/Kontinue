@@ -87,18 +87,22 @@ class BuiltInCursorValueCodecsTest {
 
     @Test
     fun `given text that is not a number, when decoded for a numeric column, then InvalidCursorException is thrown`() {
-        val failure = assertFailsWith<InvalidCursorException> {
+        val exception = assertFailsWith<InvalidCursorException> {
             sortField(ColumnTypeMatrixTable.intValue).decodeValue("not-a-number")
         }
 
-        assertContains(failure.message.orEmpty(), "column_type_matrix_table.int_value")
+        assertContains(exception.message.orEmpty(), "column_type_matrix_table.int_value")
     }
 
     @Test
     fun `given a number wider than the column, when decoded for a byte column, then InvalidCursorException is thrown`() {
-        assertFailsWith<InvalidCursorException> {
+        val exception = assertFailsWith<InvalidCursorException> {
             sortField(ColumnTypeMatrixTable.byteValue).decodeValue("999")
         }
+
+        val message = exception.message.orEmpty()
+        assertContains(message, "column_type_matrix_table.byte_value")
+        assertContains(message, "999")
     }
 
     /**
@@ -107,30 +111,46 @@ class BuiltInCursorValueCodecsTest {
      */
     @Test
     fun `given text that is neither true nor false, when decoded for a boolean column, then InvalidCursorException is thrown`() {
-        assertFailsWith<InvalidCursorException> {
+        val exception = assertFailsWith<InvalidCursorException> {
             sortField(ColumnTypeMatrixTable.boolValue).decodeValue("yes")
         }
+
+        val message = exception.message.orEmpty()
+        assertContains(message, "column_type_matrix_table.bool_value")
+        assertContains(message, "yes")
     }
 
     @Test
     fun `given a name that is not an enum constant, when decoded for an enum column, then InvalidCursorException is thrown`() {
-        assertFailsWith<InvalidCursorException> {
+        val exception = assertFailsWith<InvalidCursorException> {
             sortField(ColumnTypeMatrixTable.enumNameValue).decodeValue("URGENT")
         }
+
+        val message = exception.message.orEmpty()
+        assertContains(message, "column_type_matrix_table.enum_name_value")
+        assertContains(message, "URGENT")
     }
 
     @Test
     fun `given text that is not a date, when decoded for a date column, then InvalidCursorException is thrown`() {
-        assertFailsWith<InvalidCursorException> {
+        val exception = assertFailsWith<InvalidCursorException> {
             sortField(ColumnTypeMatrixTable.kotlinDateValue).decodeValue("2026-13-45")
         }
+
+        val message = exception.message.orEmpty()
+        assertContains(message, "column_type_matrix_table.kotlin_date_value")
+        assertContains(message, "2026-13-45")
     }
 
     @Test
     fun `given more than one character, when decoded for a char column, then InvalidCursorException is thrown`() {
-        assertFailsWith<InvalidCursorException> {
+        val exception = assertFailsWith<InvalidCursorException> {
             sortField(ColumnTypeMatrixTable.charValue).decodeValue("ab")
         }
+
+        val message = exception.message.orEmpty()
+        assertContains(message, "column_type_matrix_table.char_value")
+        assertContains(message, "ab")
     }
 
     // endregion

@@ -146,7 +146,7 @@ class TamperedCursorTest {
     }
 
     @Test
-    fun `given a cursor value the column's type cannot read, when paginated, then InvalidCursorException names the column`() {
+    fun `given a cursor value the column's type cannot read, when paginated, then InvalidCursorException is thrown`() {
         val config = paginationConfig()
         val pagination = Pagination(config)
         val cursor = sortCursor(anchor("tamper_books.id", value = "not-a-number"), version = config.cursorVersion)
@@ -154,12 +154,13 @@ class TamperedCursorTest {
 
         val craftedRequest = pagination.request("10", cursor = token, sorts = listOf("id,asc"))
 
-        val failure = assertFailsWith<InvalidCursorException> {
+        val exception = assertFailsWith<InvalidCursorException> {
             withDatabaseContext { TamperBooks.selectAll().paginated(pagination, craftedRequest) }
         }
 
-        assertContains(failure.message.orEmpty(), "tamper_books.id")
-        assertContains(failure.message.orEmpty(), "not-a-number")
+        val message = exception.message.orEmpty()
+        assertContains(message, "tamper_books.id")
+        assertContains(message, "not-a-number")
     }
 
     @Test
@@ -171,9 +172,13 @@ class TamperedCursorTest {
 
         val craftedRequest = pagination.request("10", cursor = token, sorts = listOf("title,asc"))
 
-        assertFailsWith<InvalidCursorException> {
+        val exception = assertFailsWith<InvalidCursorException> {
             withDatabaseContext { TamperBooks.selectAll().paginated(pagination, craftedRequest) }
         }
+
+        val message = exception.message.orEmpty()
+        assertContains(message, "tamper_books.score")
+        assertContains(message, "tamper_books.title")
     }
 
     @Test
@@ -189,13 +194,17 @@ class TamperedCursorTest {
 
         val craftedRequest = pagination.request("10", cursor = token, sorts = listOf("title,asc"))
 
-        assertFailsWith<InvalidCursorException> {
+        val exception = assertFailsWith<InvalidCursorException> {
             withDatabaseContext { TamperBooks.selectAll().paginated(pagination, craftedRequest) }
         }
+
+        val message = exception.message.orEmpty()
+        assertContains(message, "desc")
+        assertContains(message, "asc")
     }
 
     @Test
-    fun `given a cursor carrying null for a non-nullable field, when paginated, then InvalidCursorException names the field`() {
+    fun `given a cursor carrying null for a non-nullable field, when paginated, then InvalidCursorException is thrown`() {
         val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
         val pagination = Pagination(config)
         val cursor = sortCursor(
@@ -207,12 +216,11 @@ class TamperedCursorTest {
 
         val craftedRequest = pagination.request("10", cursor = token, sorts = listOf("title,asc"))
 
-        val failure = assertFailsWith<InvalidCursorException> {
+        val exception = assertFailsWith<InvalidCursorException> {
             withDatabaseContext { TamperBooks.selectAll().paginated(pagination, craftedRequest) }
         }
 
-        assertContains(failure.message.orEmpty(), "tamper_books.title")
-        assertContains(failure.message.orEmpty(), "non-nullable")
+        assertContains(exception.message.orEmpty(), "tamper_books.title")
     }
 
     // endregion

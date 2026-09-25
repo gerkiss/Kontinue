@@ -30,8 +30,8 @@ public object DefaultSortParser : SortParser {
             val parts = raw.split(",").map { it.trim() }
             val field = parts[0]
 
-            if (parts.size > 2) throw InvalidSortException("Sort must be 'field' or 'field,direction', got: '$raw'")
-            if (field.isEmpty()) throw InvalidSortException("Sort field name must not be empty, got: '$raw'")
+            if (parts.size > 2) throw InvalidSortException("Sort must be 'field' or 'field,direction', got: '$raw'.")
+            if (field.isEmpty()) throw InvalidSortException("Sort field name must not be empty, got: '$raw'.")
 
             val direction = parts.getOrNull(1)
                 ?.toSortDirection()

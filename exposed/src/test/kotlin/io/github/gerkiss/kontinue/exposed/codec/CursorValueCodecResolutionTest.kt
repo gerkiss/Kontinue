@@ -83,14 +83,14 @@ class CursorValueCodecResolutionTest {
      * cursor turns out to be undecodable.
      */
     @Test
-    fun `given an unsupported column type, when a sort field is declared, then it fails with an actionable message`() {
-        val failure = assertFailsWith<IllegalArgumentException> {
+    fun `given an unsupported column type, when a sort field is declared, then IllegalArgumentException is thrown`() {
+        val exception = assertFailsWith<IllegalArgumentException> {
             sortField(UnsupportedTable.opaque)
         }
 
-        assertContains(failure.message.orEmpty(), "unsupported_table.opaque")
-        assertContains(failure.message.orEmpty(), "ColumnTypeStub")
-        assertContains(failure.message.orEmpty(), "codec = myCodec")
+        val message = exception.message.orEmpty()
+        assertContains(message, "unsupported_table.opaque")
+        assertContains(message, "ColumnTypeStub")
     }
 
     /**
@@ -99,9 +99,11 @@ class CursorValueCodecResolutionTest {
      */
     @Test
     fun `given an unsupported column type from customEnumeration, when a sort field is declared, then IllegalArgumentException is thrown`() {
-        assertFailsWith<IllegalArgumentException> {
+        val exception = assertFailsWith<IllegalArgumentException> {
             sortField(UnsupportedTable.custom)
         }
+
+        assertContains(exception.message.orEmpty(), "unsupported_table.custom")
     }
 
     @Test

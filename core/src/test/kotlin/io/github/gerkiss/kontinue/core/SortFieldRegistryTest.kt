@@ -5,6 +5,7 @@ import io.github.gerkiss.kontinue.core.helpers.assertTable
 import io.github.gerkiss.kontinue.core.stubs.SortFieldReferenceStub
 import io.github.gerkiss.kontinue.core.stubs.sortFieldStub
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -14,7 +15,7 @@ class SortFieldRegistryTest {
     // region Construction
 
     @Test
-    fun `given no fields, when registry is created, then throws`() {
+    fun `given no fields, when registry is created, then IllegalArgumentException is thrown`() {
         assertFailsWith<IllegalArgumentException> {
             SortFieldRegistry()
         }
@@ -29,13 +30,15 @@ class SortFieldRegistryTest {
     }
 
     @Test
-    fun `given duplicate qualified names, when registry is created, then throws`() {
-        assertFailsWith<IllegalArgumentException> {
+    fun `given duplicate qualified names, when registry is created, then IllegalArgumentException is thrown`() {
+        val exception = assertFailsWith<IllegalArgumentException> {
             SortFieldRegistry(
                 sortFieldStub<Int>(name = "id", table = "test"),
                 sortFieldStub<Int>(name = "id", table = "test")
             )
         }
+
+        assertContains(exception.message.orEmpty(), "test.id")
     }
 
     @Test
@@ -83,33 +86,39 @@ class SortFieldRegistryTest {
     }
 
     @Test
-    fun `given tie-breaker naming the same field twice, when registry is created, then throws`() {
-        assertFailsWith<IllegalArgumentException> {
+    fun `given tie-breaker naming the same field twice, when registry is created, then IllegalArgumentException is thrown`() {
+        val exception = assertFailsWith<IllegalArgumentException> {
             SortFieldRegistry(
                 fields = listOf(sortFieldStub<Int>(name = "id", table = "test_table")),
                 tieBreaker = listOf(TieBreakerField("id"), TieBreakerField("id"))
             )
         }
+
+        assertContains(exception.message.orEmpty(), "test_table.id")
     }
 
     @Test
-    fun `given tie-breaker naming the same field by simple and qualified name, when registry is created, then throws`() {
-        assertFailsWith<IllegalArgumentException> {
+    fun `given tie-breaker naming the same field by simple and qualified name, when registry is created, then IllegalArgumentException is thrown`() {
+        val exception = assertFailsWith<IllegalArgumentException> {
             SortFieldRegistry(
                 fields = listOf(sortFieldStub<Int>(name = "id", table = "test_table")),
                 tieBreaker = listOf(TieBreakerField("id"), TieBreakerField("test_table.id"))
             )
         }
+
+        assertContains(exception.message.orEmpty(), "test_table.id")
     }
 
     @Test
-    fun `given tie-breaker referring to an unregistered field, when registry is created, then throws`() {
-        assertFailsWith<IllegalArgumentException> {
+    fun `given tie-breaker referring to an unregistered field, when registry is created, then IllegalArgumentException is thrown`() {
+        val exception = assertFailsWith<IllegalArgumentException> {
             SortFieldRegistry(
                 fields = listOf(sortFieldStub<Int>(name = "id", table = "test_table")),
                 tieBreaker = listOf(TieBreakerField("nonexistent"))
             )
         }
+
+        assertContains(exception.message.orEmpty(), "nonexistent")
     }
 
     /**
@@ -118,8 +127,8 @@ class SortFieldRegistryTest {
      * them and the next page starts from a position that does not identify a row.
      */
     @Test
-    fun `given tie-breaker naming a nullable field, when registry is created, then throws`() {
-        assertFailsWith<IllegalArgumentException> {
+    fun `given tie-breaker naming a nullable field, when registry is created, then IllegalArgumentException is thrown`() {
+        val exception = assertFailsWith<IllegalArgumentException> {
             SortFieldRegistry(
                 fields = listOf(
                     sortFieldStub<Int>(
@@ -131,16 +140,20 @@ class SortFieldRegistryTest {
                 tieBreaker = listOf(TieBreakerField("archived_at"))
             )
         }
+
+        assertContains(exception.message.orEmpty(), "test_table.archived_at")
     }
 
     @Test
-    fun `given tie-breaker referring to a field of another table, when registry is created, then throws`() {
-        assertFailsWith<IllegalArgumentException> {
+    fun `given tie-breaker referring to a field of another table, when registry is created, then IllegalArgumentException is thrown`() {
+        val exception = assertFailsWith<IllegalArgumentException> {
             SortFieldRegistry(
                 fields = listOf(sortFieldStub<Int>(name = "id", table = "test_table")),
                 tieBreaker = listOf(TieBreakerField("another_table.id"))
             )
         }
+
+        assertContains(exception.message.orEmpty(), "another_table.id")
     }
 
     // endregion

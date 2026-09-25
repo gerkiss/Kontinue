@@ -1,6 +1,7 @@
 package io.github.gerkiss.kontinue.core
 
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
@@ -34,24 +35,34 @@ class PaginationConfigTest {
     // region maxPageSize
 
     @Test
-    fun `given maxPageSize of zero, when config created, then throws`() {
-        assertFailsWith<IllegalArgumentException> {
+    fun `given maxPageSize of zero, when config created, then IllegalArgumentException is thrown`() {
+        val exception = assertFailsWith<IllegalArgumentException> {
             PaginationConfig(maxPageSize = 0)
         }
+
+        val message = exception.message.orEmpty()
+        assertContains(message, "maxPageSize")
+        assertContains(message, "0")
     }
 
     @Test
-    fun `given negative maxPageSize, when config created, then throws`() {
-        assertFailsWith<IllegalArgumentException> {
+    fun `given negative maxPageSize, when config created, then IllegalArgumentException is thrown`() {
+        val exception = assertFailsWith<IllegalArgumentException> {
             PaginationConfig(maxPageSize = -1)
         }
+
+        val message = exception.message.orEmpty()
+        assertContains(message, "maxPageSize")
+        assertContains(message, "-1")
     }
 
     @Test
-    fun `given maxPageSize of Int MAX_VALUE, when config created, then throws`() {
-        assertFailsWith<IllegalArgumentException> {
+    fun `given maxPageSize of Int MAX_VALUE, when config created, then IllegalArgumentException is thrown`() {
+        val exception = assertFailsWith<IllegalArgumentException> {
             PaginationConfig(maxPageSize = Int.MAX_VALUE)
         }
+
+        assertContains(exception.message.orEmpty(), "maxPageSize")
     }
 
     @Test
@@ -64,24 +75,38 @@ class PaginationConfigTest {
     // region defaultPageSize
 
     @Test
-    fun `given defaultPageSize of zero, when config created, then throws`() {
-        assertFailsWith<IllegalArgumentException> {
+    fun `given defaultPageSize of zero, when config created, then IllegalArgumentException is thrown`() {
+        val exception = assertFailsWith<IllegalArgumentException> {
             PaginationConfig(defaultPageSize = 0, maxPageSize = 100)
         }
+
+        val message = exception.message.orEmpty()
+        assertContains(message, "defaultPageSize")
+        assertContains(message, "0")
     }
 
     @Test
-    fun `given negative defaultPageSize, when config created, then throws`() {
-        assertFailsWith<IllegalArgumentException> {
+    fun `given negative defaultPageSize, when config created, then IllegalArgumentException is thrown`() {
+        val exception = assertFailsWith<IllegalArgumentException> {
             PaginationConfig(defaultPageSize = -1, maxPageSize = 100)
         }
+
+        val message = exception.message.orEmpty()
+        assertContains(message, "defaultPageSize")
+        assertContains(message, "-1")
     }
 
     @Test
-    fun `given defaultPageSize greater than maxPageSize, when config created, then throws`() {
-        assertFailsWith<IllegalArgumentException> {
+    fun `given defaultPageSize greater than maxPageSize, when config created, then IllegalArgumentException is thrown`() {
+        val exception = assertFailsWith<IllegalArgumentException> {
             PaginationConfig(defaultPageSize = 200, maxPageSize = 100)
         }
+
+        val message = exception.message.orEmpty()
+        assertContains(message, "defaultPageSize")
+        assertContains(message, "maxPageSize")
+        assertContains(message, "200")
+        assertContains(message, "100")
     }
 
     @Test

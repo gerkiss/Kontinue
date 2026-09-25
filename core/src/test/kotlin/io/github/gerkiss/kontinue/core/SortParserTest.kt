@@ -6,6 +6,7 @@ import io.github.gerkiss.kontinue.core.helpers.assertSortAt
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.core.helpers.sort
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertFailsWith
 
 class SortParserTest {
@@ -50,8 +51,10 @@ class SortParserTest {
     }
 
     @Test
-    fun `given sort with invalid direction, when parsed, then throws`() {
-        assertFailsWith<InvalidSortException> { parse("name,up") }
+    fun `given sort with invalid direction, when parsed, then InvalidSortException is thrown`() {
+        val exception = assertFailsWith<InvalidSortException> { parse("name,up") }
+
+        assertContains(exception.message.orEmpty(), "up")
     }
 
     // endregion
@@ -66,23 +69,33 @@ class SortParserTest {
     }
 
     @Test
-    fun `given sort with empty field name, when parsed, then throws`() {
-        assertFailsWith<InvalidSortException> { parse(",asc") }
+    fun `given sort with empty field name, when parsed, then InvalidSortException is thrown`() {
+        val exception = assertFailsWith<InvalidSortException> { parse(",asc") }
+
+        assertContains(exception.message.orEmpty(), ",asc")
     }
 
     @Test
-    fun `given sort with blank field name and a direction, when parsed, then throws`() {
-        assertFailsWith<InvalidSortException> { parse("  ,desc") }
+    fun `given sort with blank field name and a direction, when parsed, then InvalidSortException is thrown`() {
+        val exception = assertFailsWith<InvalidSortException> { parse("  ,desc") }
+
+        assertContains(exception.message.orEmpty(), ",desc")
     }
 
     @Test
-    fun `given sort with more parts than field and direction, when parsed, then throws`() {
-        assertFailsWith<InvalidSortException> { parse("name,asc,desc") }
+    fun `given sort with more parts than field and direction, when parsed, then InvalidSortException is thrown`() {
+        val exception = assertFailsWith<InvalidSortException> { parse("name,asc,desc") }
+
+        assertContains(exception.message.orEmpty(), "name,asc,desc")
     }
 
     @Test
-    fun `given sort with a separator but no direction, when parsed, then throws`() {
-        assertFailsWith<InvalidSortException> { parse("name,") }
+    fun `given sort with a separator but no direction, when parsed, then InvalidSortException is thrown`() {
+        val exception = assertFailsWith<InvalidSortException> { parse("name,") }
+
+        val message = exception.message.orEmpty()
+        assertContains(message, "asc")
+        assertContains(message, "desc")
     }
 
     // endregion

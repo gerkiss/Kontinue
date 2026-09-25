@@ -3,6 +3,7 @@ package io.github.gerkiss.kontinue.core.utils
 import io.github.gerkiss.kontinue.core.InvalidSortException
 import io.github.gerkiss.kontinue.core.SortDirection
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
@@ -34,12 +35,21 @@ class DirectionExtTest {
 
     @Test
     fun `given text that names no direction, when converted, then InvalidSortException is thrown`() {
-        assertFailsWith<InvalidSortException> { "up".toSortDirection() }
+        val exception = assertFailsWith<InvalidSortException> { "up".toSortDirection() }
+
+        val message = exception.message.orEmpty()
+        assertContains(message, "up")
+        assertContains(message, "asc")
+        assertContains(message, "desc")
     }
 
     @Test
     fun `given empty text, when converted, then InvalidSortException is thrown`() {
-        assertFailsWith<InvalidSortException> { "".toSortDirection() }
+        val exception = assertFailsWith<InvalidSortException> { "".toSortDirection() }
+
+        val message = exception.message.orEmpty()
+        assertContains(message, "asc")
+        assertContains(message, "desc")
     }
 
     // endregion
