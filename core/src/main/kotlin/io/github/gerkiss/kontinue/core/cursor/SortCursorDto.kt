@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 internal data class SortCursorDto(
-    val version: Int = 1,
+    val version: Int,
     val anchors: List<SortCursorAnchorDto>
 )
 

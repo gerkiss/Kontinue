@@ -107,6 +107,15 @@ class SortCursorSerializerTest {
     }
 
     @Test
+    fun `given a token without a version field, when deserialized, then null is returned`() {
+        val json = """{"anchors":[{"field":"id","direction":"asc","value":"42"}]}"""
+
+        val result = serializer.deserialize(encodeBase64(json))
+
+        assertNull(result)
+    }
+
+    @Test
     fun `given a token naming a direction that does not exist, when deserialized, then null is returned`() {
         val json = """{"version":1,"anchors":[{"field":"id","direction":"sideways","value":"42"}]}"""
 

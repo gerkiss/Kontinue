@@ -10,7 +10,7 @@ package io.github.gerkiss.kontinue.core
  * that made them unreadable, such as a different anchor set or value encoding.
  */
 public data class SortCursor(
-    val version: Int = 1,
+    val version: Int,
     val anchors: List<SortCursorAnchor>
 )
 

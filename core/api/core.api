@@ -238,7 +238,6 @@ public final class io/github/gerkiss/kontinue/core/ScreenedSorts {
 
 public final class io/github/gerkiss/kontinue/core/SortCursor {
 	public fun <init> (ILjava/util/List;)V
-	public synthetic fun <init> (ILjava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()I
 	public final fun component2 ()Ljava/util/List;
 	public final fun copy (ILjava/util/List;)Lio/github/gerkiss/kontinue/core/SortCursor;

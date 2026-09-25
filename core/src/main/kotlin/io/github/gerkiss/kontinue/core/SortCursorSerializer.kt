@@ -29,10 +29,7 @@ public interface SortCursorSerializer {
 
 /** JSON, then URL-safe Base64. Opaque to a client, but neither signed nor encrypted. */
 public object DefaultSortCursorSerializer : SortCursorSerializer {
-    private val json: Json = Json {
-        encodeDefaults = true
-        ignoreUnknownKeys = true
-    }
+    private val json: Json = Json { ignoreUnknownKeys = true }
 
     override fun serialize(cursor: SortCursor): String {
         val cursorDto = cursor.toSortCursorDto()
