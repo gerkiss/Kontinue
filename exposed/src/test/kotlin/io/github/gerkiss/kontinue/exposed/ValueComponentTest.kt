@@ -21,7 +21,7 @@ class ValueComponentTest {
     @Test
     fun `given ValueComponent with non-null pivot, when eq, then column equals pivotValue`() {
         val field = BoundSortField(
-            sort = sort(field = "score", pivotValue = "3.14"),
+            sort = sort("score", pivotValue = "3.14"),
             field = sortField(ComponentTable.score)
         )
         val component = ValueComponent(field)
@@ -35,7 +35,7 @@ class ValueComponentTest {
     @Test
     fun `given ValueComponent with null pivot, when eq, then column isNull`() {
         val field = BoundSortField(
-            sort = sort(field = "score"),
+            sort = sort("score"),
             field = sortField(ComponentTable.score)
         )
         val component = ValueComponent(field)
@@ -53,7 +53,7 @@ class ValueComponentTest {
     @Test
     fun `given ValueComponent with ASC direction and non-null pivot, when after, then column is greater than pivot`() {
         val field = BoundSortField(
-            sort = sort(field = "score", direction = SortDirection.ASC, pivotValue = "3.14"),
+            sort = sort("score", SortDirection.ASC, pivotValue = "3.14"),
             field = sortField(ComponentTable.score)
         )
         val component = ValueComponent(field)
@@ -67,7 +67,7 @@ class ValueComponentTest {
     @Test
     fun `given ValueComponent with DESC direction and non-null pivot, when after, then column is less than pivot`() {
         val field = BoundSortField(
-            sort = sort(field = "score", direction = SortDirection.DESC, pivotValue = "3.14"),
+            sort = sort("score", SortDirection.DESC, pivotValue = "3.14"),
             field = sortField(ComponentTable.score)
         )
         val component = ValueComponent(field)
@@ -81,7 +81,7 @@ class ValueComponentTest {
     @Test
     fun `given ValueComponent with null pivot, when after, then no comparison is produced`() {
         val field = BoundSortField(
-            sort = sort(field = "score"),
+            sort = sort("score"),
             field = sortField(ComponentTable.score)
         )
         val component = ValueComponent(field)

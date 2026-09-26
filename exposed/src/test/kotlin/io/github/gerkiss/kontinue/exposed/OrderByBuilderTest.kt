@@ -103,7 +103,7 @@ class OrderByBuilderTest {
                 }
             }
         )
-        val bound = BoundSortField(sort("score", SortDirection.ASC, "3.14"), sortField(OrderByTable.score))
+        val bound = BoundSortField(sort("score", SortDirection.ASC, pivotValue = "3.14"), sortField(OrderByTable.score))
         val config = paginationConfig { nullSortOrder = NullSortOrder.NULLS_FIRST }
 
         builder.build(config, boundPlan(bound))

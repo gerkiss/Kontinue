@@ -110,8 +110,8 @@ class WhereClauseBuilderTest {
     @Test
     fun `given two non-nullable sorts, when built, then two ValueComponents are passed in order`() {
         val config = paginationConfig()
-        val bound1 = BoundSortField(sort("id", SortDirection.ASC, "1"), sortField(WhereClauseTable.id))
-        val bound2 = BoundSortField(sort("id", SortDirection.DESC, "2"), sortField(WhereClauseTable.id))
+        val bound1 = BoundSortField(sort("id", SortDirection.ASC, pivotValue = "1"), sortField(WhereClauseTable.id))
+        val bound2 = BoundSortField(sort("id", SortDirection.DESC, pivotValue = "2"), sortField(WhereClauseTable.id))
 
         builder().build(config, boundPlan(bound1, bound2))
 
@@ -189,7 +189,7 @@ class WhereClauseBuilderTest {
                 NullFlagSpec(intLiteral(0), SortDirection.DESC, intLiteral(1))
             }
         }
-        val bound = BoundSortField(sort("score", SortDirection.ASC, "1.0"), sortField(WhereClauseTable.score))
+        val bound = BoundSortField(sort("score", SortDirection.ASC, pivotValue = "1.0"), sortField(WhereClauseTable.score))
 
         builder(nullFlagSpecBuilder).build(config, boundPlan(bound))
 

@@ -14,7 +14,7 @@ class BoundSortFieldTest {
     @Test
     fun `given sort with non-null pivot value, when pivotValue is accessed, then decoded value is returned`() {
         val bound = BoundSortField(
-            sort = sort(field = "score", pivotValue = "3.14"),
+            sort = sort("score", pivotValue = "3.14"),
             field = sortField(valueMapper = toStringValueMapper { it.toDouble() })
         )
 
@@ -24,7 +24,7 @@ class BoundSortFieldTest {
     @Test
     fun `given sort with null pivot value, when pivotValue is accessed, then null is returned`() {
         val bound = BoundSortField(
-            sort = sort(field = "score", pivotValue = null),
+            sort = sort("score", pivotValue = null),
             field = sortField(valueMapper = toStringValueMapper { it.toDouble() })
         )
 

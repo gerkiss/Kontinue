@@ -165,7 +165,7 @@ class QueryExtTest {
         val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
 
         val expected = cursor(
-            anchor(field = "query_books.id", direction = SortDirection.ASC, value = "2"),
+            anchor("query_books.id", SortDirection.ASC, value = "2"),
             version = config.cursorVersion
         )
         assertEquals(expected, capturedCursor)

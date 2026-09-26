@@ -186,7 +186,7 @@ class TamperedCursorTest {
         val config = paginationConfig()
         val pagination = Pagination(config)
         val cursor = cursor(
-            anchor("tamper_books.title", SortDirection.DESC, "Alpha"),
+            anchor("tamper_books.title", SortDirection.DESC, value = "Alpha"),
             anchor("tamper_books.id", value = "1"),
             version = config.cursorVersion
         )
