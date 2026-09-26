@@ -24,16 +24,22 @@ private object WhereClauseTable : Table("where_clause_table") {
 
 class WhereClauseBuilderTest {
 
-    private lateinit var capturedComponents: List<ExposedComponent>
-
-    private fun builder(
+    /** The components the builder hands to the predicate builder for [plan]. */
+    private fun componentsFor(
+        plan: BoundSortPlan,
+        config: PaginationConfig = paginationConfig(),
         nullFlagSpecBuilder: NullFlagSpecBuilder = nullFlagSpecBuilderStub()
-    ) = DefaultWhereClauseBuilder(
-        predicateBuilder = lexicographicPredicateBuilderStub {
-            onBuild = { capturedComponents = it; Op.TRUE }
-        },
-        nullFlagSpecBuilder = nullFlagSpecBuilder
-    )
+    ): List<ExposedComponent> {
+        var components: List<ExposedComponent> = emptyList()
+        val builder = DefaultWhereClauseBuilder(
+            predicateBuilder = lexicographicPredicateBuilderStub { onBuild = { components = it; Op.TRUE } },
+            nullFlagSpecBuilder = nullFlagSpecBuilder
+        )
+
+        builder.build(config, plan)
+
+        return components
+    }
 
     private fun nullFlagSpecBuilder(spec: NullFlagSpec) =
         nullFlagSpecBuilderStub { onBuild = { _, _, _ -> spec } }
@@ -42,9 +48,9 @@ class WhereClauseBuilderTest {
 
     @Test
     fun `given no bound fields, when built, then empty component list is passed to predicate builder`() {
-        builder().build(paginationConfig(), boundPlan())
+        val components = componentsFor(boundPlan())
 
-        assertEquals(emptyList(), capturedComponents)
+        assertEquals(emptyList(), components)
     }
 
     // endregion
@@ -53,22 +59,20 @@ class WhereClauseBuilderTest {
 
     @Test
     fun `given non-nullable column with non-null pivot, when built, then single ValueComponent is passed`() {
-        val config = paginationConfig()
         val bound = BoundSortField(sort("id", pivotValue = "42"), sortField(WhereClauseTable.id))
 
-        builder().build(config, boundPlan(bound))
+        val components = componentsFor(boundPlan(bound))
 
-        assertEquals(1, capturedComponents.size)
-        assertIs<ValueComponent<*>>(capturedComponents[0])
+        assertEquals(1, components.size)
+        assertIs<ValueComponent<*>>(components[0])
     }
 
     @Test
     fun `given non-nullable column with null pivot, when built, then InvalidCursorException is thrown`() {
-        val config = paginationConfig()
         val bound = BoundSortField(sort("id", pivotValue = null), sortField(WhereClauseTable.id))
 
         val exception = assertFailsWith<InvalidCursorException> {
-            builder().build(config, boundPlan(bound))
+            componentsFor(boundPlan(bound))
         }
 
         assertContains(exception.message.orEmpty(), "where_clause_table.id")
@@ -80,27 +84,25 @@ class WhereClauseBuilderTest {
 
     @Test
     fun `given nullable column with non-null pivot, when built, then NullComponent followed by ValueComponent is passed`() {
-        val config = paginationConfig()
         val bound = BoundSortField(sort("score", pivotValue = "3.14"), sortField(WhereClauseTable.score))
         val nullFlagSpecBuilder = nullFlagSpecBuilder(NullFlagSpec(intLiteral(1), SortDirection.ASC, intLiteral(0)))
 
-        builder(nullFlagSpecBuilder).build(config, boundPlan(bound))
+        val components = componentsFor(boundPlan(bound), nullFlagSpecBuilder = nullFlagSpecBuilder)
 
-        assertEquals(2, capturedComponents.size)
-        assertIs<NullComponent>(capturedComponents[0])
-        assertIs<ValueComponent<*>>(capturedComponents[1])
+        assertEquals(2, components.size)
+        assertIs<NullComponent>(components[0])
+        assertIs<ValueComponent<*>>(components[1])
     }
 
     @Test
     fun `given nullable column with null pivot, when built, then only NullComponent is passed`() {
-        val config = paginationConfig()
         val bound = BoundSortField(sort("score", pivotValue = null), sortField(WhereClauseTable.score))
         val nullFlagSpecBuilder = nullFlagSpecBuilder(NullFlagSpec(intLiteral(1), SortDirection.ASC, intLiteral(0)))
 
-        builder(nullFlagSpecBuilder).build(config, boundPlan(bound))
+        val components = componentsFor(boundPlan(bound), nullFlagSpecBuilder = nullFlagSpecBuilder)
 
-        assertEquals(1, capturedComponents.size)
-        assertIs<NullComponent>(capturedComponents[0])
+        assertEquals(1, components.size)
+        assertIs<NullComponent>(components[0])
     }
 
     // endregion
@@ -109,44 +111,41 @@ class WhereClauseBuilderTest {
 
     @Test
     fun `given two non-nullable sorts, when built, then two ValueComponents are passed in order`() {
-        val config = paginationConfig()
         val bound1 = BoundSortField(sort("id", SortDirection.ASC, pivotValue = "1"), sortField(WhereClauseTable.id))
         val bound2 = BoundSortField(sort("id", SortDirection.DESC, pivotValue = "2"), sortField(WhereClauseTable.id))
 
-        builder().build(config, boundPlan(bound1, bound2))
+        val components = componentsFor(boundPlan(bound1, bound2))
 
-        assertEquals(2, capturedComponents.size)
-        assertIs<ValueComponent<*>>(capturedComponents[0])
-        assertIs<ValueComponent<*>>(capturedComponents[1])
+        assertEquals(2, components.size)
+        assertIs<ValueComponent<*>>(components[0])
+        assertIs<ValueComponent<*>>(components[1])
     }
 
     @Test
     fun `given non-nullable then nullable sort with non-null pivot, when built, then ValueComponent then NullComponent+ValueComponent are passed`() {
-        val config = paginationConfig()
         val bound1 = BoundSortField(sort("id", pivotValue = "1"), sortField(WhereClauseTable.id))
         val bound2 = BoundSortField(sort("score", pivotValue = "3.14"), sortField(WhereClauseTable.score))
         val nullFlagSpecBuilder = nullFlagSpecBuilder(NullFlagSpec(intLiteral(1), SortDirection.ASC, intLiteral(0)))
 
-        builder(nullFlagSpecBuilder).build(config, boundPlan(bound1, bound2))
+        val components = componentsFor(boundPlan(bound1, bound2), nullFlagSpecBuilder = nullFlagSpecBuilder)
 
-        assertEquals(3, capturedComponents.size)
-        assertIs<ValueComponent<*>>(capturedComponents[0])
-        assertIs<NullComponent>(capturedComponents[1])
-        assertIs<ValueComponent<*>>(capturedComponents[2])
+        assertEquals(3, components.size)
+        assertIs<ValueComponent<*>>(components[0])
+        assertIs<NullComponent>(components[1])
+        assertIs<ValueComponent<*>>(components[2])
     }
 
     @Test
     fun `given non-nullable then nullable sort with null pivot, when built, then ValueComponent then only NullComponent are passed`() {
-        val config = paginationConfig()
         val bound1 = BoundSortField(sort("id", pivotValue = "1"), sortField(WhereClauseTable.id))
         val bound2 = BoundSortField(sort("score", pivotValue = null), sortField(WhereClauseTable.score))
         val nullFlagSpecBuilder = nullFlagSpecBuilder(NullFlagSpec(intLiteral(1), SortDirection.ASC, intLiteral(1)))
 
-        builder(nullFlagSpecBuilder).build(config, boundPlan(bound1, bound2))
+        val components = componentsFor(boundPlan(bound1, bound2), nullFlagSpecBuilder = nullFlagSpecBuilder)
 
-        assertEquals(2, capturedComponents.size)
-        assertIs<ValueComponent<*>>(capturedComponents[0])
-        assertIs<NullComponent>(capturedComponents[1])
+        assertEquals(2, components.size)
+        assertIs<ValueComponent<*>>(components[0])
+        assertIs<NullComponent>(components[1])
     }
 
     // endregion
@@ -155,25 +154,23 @@ class WhereClauseBuilderTest {
 
     @Test
     fun `given nullable column with non-null pivot, when built, then ValueComponent contains correct data`() {
-        val config = paginationConfig()
         val bound = BoundSortField(sort("score", pivotValue = "3.14"), sortField(WhereClauseTable.score))
         val nullFlagSpecBuilder = nullFlagSpecBuilder(NullFlagSpec(intLiteral(1), SortDirection.ASC, intLiteral(0)))
 
-        builder(nullFlagSpecBuilder).build(config, boundPlan(bound))
+        val components = componentsFor(boundPlan(bound), nullFlagSpecBuilder = nullFlagSpecBuilder)
 
-        val valueComponent = assertIs<ValueComponent<*>>(capturedComponents[1])
+        val valueComponent = assertIs<ValueComponent<*>>(components[1])
         assertBoundSortField(bound, valueComponent.field)
     }
 
     @Test
     fun `given nullable column with null pivot, when built, then NullComponent contains correct data`() {
-        val config = paginationConfig()
         val bound = BoundSortField(sort("score", pivotValue = null), sortField(WhereClauseTable.score))
         val nullFlagSpec = NullFlagSpec(intLiteral(1), SortDirection.ASC, intLiteral(0))
 
-        builder(nullFlagSpecBuilder(nullFlagSpec)).build(config, boundPlan(bound))
+        val components = componentsFor(boundPlan(bound), nullFlagSpecBuilder = nullFlagSpecBuilder(nullFlagSpec))
 
-        val nullComponent = assertIs<NullComponent>(capturedComponents[0])
+        val nullComponent = assertIs<NullComponent>(components[0])
         assertNullFlagSpec(nullFlagSpec, nullComponent.spec)
     }
 
@@ -191,7 +188,7 @@ class WhereClauseBuilderTest {
         }
         val bound = BoundSortField(sort("score", SortDirection.ASC, pivotValue = "1.0"), sortField(WhereClauseTable.score))
 
-        builder(nullFlagSpecBuilder).build(config, boundPlan(bound))
+        componentsFor(boundPlan(bound), config = config, nullFlagSpecBuilder = nullFlagSpecBuilder)
 
         assertEquals(NullSortOrder.NULLS_LAST, capturedSortOrder)
         assertEquals(1.0, capturedPivotValue)
