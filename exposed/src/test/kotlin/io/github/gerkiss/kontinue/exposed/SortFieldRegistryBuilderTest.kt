@@ -107,6 +107,16 @@ private object BuilderSnapshots : LongIdTable("builder_snapshots"), SortableTabl
     }
 }
 
+/** Tie-breakers named rather than derived, and declared without a direction of their own. */
+private object BuilderReceipts : LongIdTable("builder_receipts"), SortableTable {
+    val issuedAt = long("issued_at")
+
+    override val registry = sortFieldRegistry {
+        tieBreaker(issuedAt)
+        tieBreaker(id)
+    }
+}
+
 class SortFieldRegistryBuilderTest {
 
     // region derived tie-breaker
@@ -177,6 +187,15 @@ class SortFieldRegistryBuilderTest {
 
         assertEquals(listOf("builder_snapshots.taken_at"), tieBreaker)
         assertEquals(listOf("id", "taken_at"), fields)
+    }
+
+    @Test
+    fun `given tie-breakers declared without a direction, when the registry is built, then they carry none of their own`() {
+        val tieBreaker = BuilderReceipts.registry.tieBreaker.map { it.name }
+        val directions = BuilderReceipts.registry.tieBreaker.map { it.direction }
+
+        assertEquals(listOf("builder_receipts.issued_at", "builder_receipts.id"), tieBreaker)
+        assertEquals(listOf(null, null), directions)
     }
 
     // endregion

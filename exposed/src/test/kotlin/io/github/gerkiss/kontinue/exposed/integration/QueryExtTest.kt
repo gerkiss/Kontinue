@@ -623,6 +623,32 @@ class QueryExtTest {
 
     // endregion
 
+    // region explicit registries
+
+    /**
+     * The registry exposes the column under a name the table's own registry does not know, so the
+     * page can only come back if the given registries are what resolved the sort.
+     */
+    @Test
+    fun `given registries passed instead of tables, when paginated, then they resolve the requested sorts`() {
+        val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
+        val pagination = Pagination(config)
+        val registry = QueryBooks.sortFieldRegistry {
+            field(QueryBooks.title, name = "caption")
+            tieBreaker(QueryBooks.id)
+        }
+        val request = pagination.request(pageSize = "2", sorts = listOf("caption,desc"))
+
+        val page = withDatabaseContext {
+            QueryBooks.selectAll().paginated(pagination, listOf(registry), request)
+        }
+        val titles = page.items.map { it[QueryBooks.title] }
+
+        assertEquals(listOf("Echo", "Delta"), titles)
+    }
+
+    // endregion
+
     /** Pages under [nullOrder], in pages short enough that a cursor has to cross the null boundary. */
     private fun pageThroughIds(nullOrder: NullSortOrder, sort: String): List<Int> {
         val config = paginationConfig {
