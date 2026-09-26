@@ -325,10 +325,7 @@ class TieBreakerResolverTest {
             }
         ) { it[TieBooks.id] to it[TieReviews.rating] }
 
-        assertEquals(
-            listOf(1 to 1, 1 to 2, 1 to 3, 2 to 4, 2 to 5, 2 to 6),
-            seen.sortedWith(compareBy({ it.first }, { it.second }))
-        )
+        assertEquals(listOf(1 to 1, 1 to 2, 1 to 3, 2 to 4, 2 to 5, 2 to 6), seen.inOrder())
     }
 
     // endregion

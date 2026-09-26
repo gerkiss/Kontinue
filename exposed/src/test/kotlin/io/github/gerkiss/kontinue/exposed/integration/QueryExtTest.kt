@@ -421,22 +421,30 @@ class QueryExtTest {
      */
     @Test
     fun `given NULLS_LAST and score ascending, when paged through, then non-null rows come first and every row is visited once`() {
-        assertEquals(listOf(2, 4, 1, 3, 5), pageThroughIds(NullSortOrder.NULLS_LAST, "score,asc"))
+        val ids = pageThroughIds(NullSortOrder.NULLS_LAST, "score,asc")
+
+        assertEquals(listOf(2, 4, 1, 3, 5), ids)
     }
 
     @Test
     fun `given NULLS_LAST and score descending, when paged through, then non-null rows come first and every row is visited once`() {
-        assertEquals(listOf(1, 4, 2, 3, 5), pageThroughIds(NullSortOrder.NULLS_LAST, "score,desc"))
+        val ids = pageThroughIds(NullSortOrder.NULLS_LAST, "score,desc")
+
+        assertEquals(listOf(1, 4, 2, 3, 5), ids)
     }
 
     @Test
     fun `given NULLS_FIRST and score ascending, when paged through, then null rows come first and every row is visited once`() {
-        assertEquals(listOf(3, 5, 2, 4, 1), pageThroughIds(NullSortOrder.NULLS_FIRST, "score,asc"))
+        val ids = pageThroughIds(NullSortOrder.NULLS_FIRST, "score,asc")
+
+        assertEquals(listOf(3, 5, 2, 4, 1), ids)
     }
 
     @Test
     fun `given NULLS_FIRST and score descending, when paged through, then null rows come first and every row is visited once`() {
-        assertEquals(listOf(3, 5, 1, 4, 2), pageThroughIds(NullSortOrder.NULLS_FIRST, "score,desc"))
+        val ids = pageThroughIds(NullSortOrder.NULLS_FIRST, "score,desc")
+
+        assertEquals(listOf(3, 5, 1, 4, 2), ids)
     }
 
     // endregion
@@ -452,7 +460,7 @@ class QueryExtTest {
         val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
 
         val appliedFields = page.metadata.appliedSorts.map { it.field }
-        assertTrue(appliedFields.contains("query_books.title"))
+        assertContains(appliedFields, "query_books.title")
     }
 
     @Test
@@ -467,7 +475,7 @@ class QueryExtTest {
         val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
 
         val ignoredFields = page.metadata.ignoredSorts.map { it.field }
-        assertTrue(ignoredFields.contains("unknown"))
+        assertContains(ignoredFields, "unknown")
     }
 
     @Test
@@ -536,7 +544,7 @@ class QueryExtTest {
         val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
 
         val addedFields = page.metadata.addedSorts.map { it.field }
-        assertTrue(addedFields.contains("query_books.id"))
+        assertContains(addedFields, "query_books.id")
     }
 
     @Test
@@ -548,7 +556,7 @@ class QueryExtTest {
         val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
 
         val removedFields = page.metadata.removedSorts.map { it.field }
-        assertTrue(removedFields.contains("query_books.title"))
+        assertContains(removedFields, "query_books.title")
     }
 
     /**

@@ -53,7 +53,9 @@ class ExposedPredicateAlgebraTest {
         withDatabaseContext {
             val expected = (a.after()!! or (a.eq() and b.after()!!)).toString()
 
-            assertEquals(expected, build(a, b).toString())
+            val predicate = build(a, b).toString()
+
+            assertEquals(expected, predicate)
         }
     }
 
@@ -79,7 +81,9 @@ class ExposedPredicateAlgebraTest {
                     or (name.eq() and (scoreFlag.eq() and scoreValue.after()!!))
                 ).toString()
 
-            assertEquals(expected, build(name, scoreFlag, scoreValue).toString())
+            val predicate = build(name, scoreFlag, scoreValue).toString()
+
+            assertEquals(expected, predicate)
         }
     }
 

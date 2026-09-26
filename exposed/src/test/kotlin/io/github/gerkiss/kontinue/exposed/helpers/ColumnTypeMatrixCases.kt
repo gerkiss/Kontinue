@@ -44,7 +44,8 @@ class ColumnTypeCase<T : Comparable<T>>(
     }
 
     fun assertRoundTrips() {
-        assertEquals(value, field.decodeValue(field.encodeValue(value)), "$label did not round-trip")
+        val roundTripped = field.decodeValue(field.encodeValue(value))
+        assertEquals(value, roundTripped, "$label did not round-trip")
     }
 
     fun assertNullRoundTrips() {
