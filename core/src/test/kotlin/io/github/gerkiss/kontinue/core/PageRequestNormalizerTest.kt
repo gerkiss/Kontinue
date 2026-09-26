@@ -11,7 +11,7 @@ import kotlin.test.*
 
 class PageRequestNormalizerTest {
 
-    private fun testNormalizer(
+    private fun normalizer(
         config: PaginationConfig = paginationConfig(),
         decodedCursor: SortCursor? = null,
         sortParser: SortParser = DefaultSortParser,
@@ -30,7 +30,7 @@ class PageRequestNormalizerTest {
             defaultPageSize = null
             maxPageSize = 40
         }
-        val normalizer = testNormalizer(config = config)
+        val normalizer = normalizer(config = config)
 
         val result = normalizer.normalize(rawRequest(pageSize = null))
 
@@ -40,7 +40,7 @@ class PageRequestNormalizerTest {
     @Test
     fun `given null page size and default configured, when normalized, then default page size is used`() {
         val config = paginationConfig { defaultPageSize = 20 }
-        val normalizer = testNormalizer(config = config)
+        val normalizer = normalizer(config = config)
 
         val result = normalizer.normalize(rawRequest(pageSize = null))
 
@@ -53,7 +53,7 @@ class PageRequestNormalizerTest {
             defaultPageSize = null
             maxPageSize = 100
         }
-        val normalizer = testNormalizer(config = config)
+        val normalizer = normalizer(config = config)
 
         val result = normalizer.normalize(rawRequest(pageSize = "50"))
 
@@ -66,7 +66,7 @@ class PageRequestNormalizerTest {
             defaultPageSize = null
             maxPageSize = 50
         }
-        val normalizer = testNormalizer(config = config)
+        val normalizer = normalizer(config = config)
 
         val result = normalizer.normalize(rawRequest(pageSize = "200"))
 
@@ -75,7 +75,7 @@ class PageRequestNormalizerTest {
 
     @Test
     fun `given non-numeric page size, when normalized, then InvalidPageSizeException is thrown`() {
-        val normalizer = testNormalizer()
+        val normalizer = normalizer()
 
         val exception = assertFailsWith<InvalidPageSizeException> {
             normalizer.normalize(rawRequest(pageSize = "abc"))
@@ -89,7 +89,7 @@ class PageRequestNormalizerTest {
     @Test
     fun `given page size of zero and the ERROR policy, when normalized, then InvalidPageSizeException is thrown`() {
         val config = paginationConfig { unlimitedPageSizePolicy = UnlimitedPageSizePolicy.ERROR }
-        val normalizer = testNormalizer(config = config)
+        val normalizer = normalizer(config = config)
 
         val exception = assertFailsWith<InvalidPageSizeException> {
             normalizer.normalize(rawRequest(pageSize = "0"))
@@ -103,7 +103,7 @@ class PageRequestNormalizerTest {
     @Test
     fun `given page size of zero and the ALLOW policy, when normalized, then page size is zero`() {
         val config = paginationConfig { unlimitedPageSizePolicy = UnlimitedPageSizePolicy.ALLOW }
-        val normalizer = testNormalizer(config = config)
+        val normalizer = normalizer(config = config)
 
         val result = normalizer.normalize(rawRequest(pageSize = "0"))
 
@@ -112,7 +112,7 @@ class PageRequestNormalizerTest {
 
     @Test
     fun `given negative page size, when normalized, then InvalidPageSizeException is thrown`() {
-        val normalizer = testNormalizer()
+        val normalizer = normalizer()
 
         val exception = assertFailsWith<InvalidPageSizeException> {
             normalizer.normalize(rawRequest(pageSize = "-1"))
@@ -132,7 +132,7 @@ class PageRequestNormalizerTest {
         var capturedConfig: PaginationConfig? = null
         var capturedRawSorts: List<String>? = null
         val config = paginationConfig()
-        val normalizer = testNormalizer(
+        val normalizer = normalizer(
             config = config,
             sortParser = sortParserStub {
                 onParse = { parserConfig, rawSorts ->
@@ -152,7 +152,7 @@ class PageRequestNormalizerTest {
     @Test
     fun `given a sort parser, when a request is normalized, then what it returns becomes the request's sorts`() {
         val parsed = listOf(sort("read-by-the-parser", SortDirection.DESC))
-        val normalizer = testNormalizer(sortParser = sortParserStub { onParse = { _, _ -> parsed } })
+        val normalizer = normalizer(sortParser = sortParserStub { onParse = { _, _ -> parsed } })
 
         val result = normalizer.normalize(rawRequest(sorts = listOf("anything")))
 
@@ -165,7 +165,7 @@ class PageRequestNormalizerTest {
 
     @Test
     fun `given null cursor, when normalized, then cursor is null`() {
-        val normalizer = testNormalizer()
+        val normalizer = normalizer()
 
         val result = normalizer.normalize(rawRequest(cursor = null))
 
@@ -174,7 +174,7 @@ class PageRequestNormalizerTest {
 
     @Test
     fun `given blank cursor token, when normalized, then cursor is null`() {
-        val normalizer = testNormalizer()
+        val normalizer = normalizer()
 
         val result = normalizer.normalize(rawRequest(cursor = "   "))
 
@@ -185,7 +185,7 @@ class PageRequestNormalizerTest {
     fun `given decodable cursor token, when normalized, then decoded cursor is carried through`() {
         val config = paginationConfig()
         val cursor = cursor(anchor("name", value = "Alice"), version = config.cursorVersion)
-        val normalizer = testNormalizer(config = config, decodedCursor = cursor)
+        val normalizer = normalizer(config = config, decodedCursor = cursor)
 
         val result = normalizer.normalize(rawRequest(cursor = "token"))
 
@@ -194,7 +194,7 @@ class PageRequestNormalizerTest {
 
     @Test
     fun `given invalid cursor token, when normalized, then InvalidCursorException is thrown`() {
-        val normalizer = testNormalizer(decodedCursor = null)
+        val normalizer = normalizer(decodedCursor = null)
 
         assertFailsWith<InvalidCursorException> {
             normalizer.normalize(rawRequest(cursor = "invalid"))
@@ -204,7 +204,7 @@ class PageRequestNormalizerTest {
     @Test
     fun `given a serializer that throws, when normalized, then InvalidCursorException is thrown`() {
         val raised = IllegalStateException("a failure of the serializer's own")
-        val normalizer = testNormalizer(
+        val normalizer = normalizer(
             cursorSerializer = sortCursorSerializerStub { onDeserialize = { throw raised } }
         )
 
@@ -218,7 +218,7 @@ class PageRequestNormalizerTest {
     @Test
     fun `given cursor with configured version, when normalized, then decoded cursor is carried through`() {
         val cursor = cursor(anchor("name", value = "Alice"), version = 3)
-        val normalizer = testNormalizer(
+        val normalizer = normalizer(
             config = paginationConfig { cursorVersion = 3 },
             decodedCursor = cursor
         )
@@ -231,7 +231,7 @@ class PageRequestNormalizerTest {
     @Test
     fun `given cursor from an older version, when normalized, then InvalidCursorException is thrown`() {
         val cursor = cursor(anchor("name", value = "Alice"), version = 1)
-        val normalizer = testNormalizer(
+        val normalizer = normalizer(
             config = paginationConfig { cursorVersion = 2 },
             decodedCursor = cursor
         )
@@ -249,7 +249,7 @@ class PageRequestNormalizerTest {
     fun `given cursor from an unknown newer version, when normalized, then InvalidCursorException is thrown`() {
         val config = paginationConfig { cursorVersion = 2 }
         val cursor = cursor(anchor("name", value = "Alice"), version = 9)
-        val normalizer = testNormalizer(config = config, decodedCursor = cursor)
+        val normalizer = normalizer(config = config, decodedCursor = cursor)
 
         val exception = assertFailsWith<InvalidCursorException> {
             normalizer.normalize(rawRequest(cursor = "token"))

@@ -4,6 +4,19 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
+private object TextAlgebra : PredicateAlgebra<String> {
+    override fun and(left: String, right: String): String = "($left AND $right)"
+    override fun or(left: String, right: String): String = "($left OR $right)"
+}
+
+private class Component(
+    private val name: String,
+    private val ordersRows: Boolean = true
+) : ComparableComponent<String> {
+    override fun eq(): String = "$name="
+    override fun after(): String? = if (ordersRows) "$name>" else null
+}
+
 /**
  * The shape of the predicate, over a symbolic algebra rather than a framework's own one.
  *
@@ -12,19 +25,6 @@ import kotlin.test.assertNull
  * nested and associated the terms, which is what a framework integration ends up rendering.
  */
 class LexicographicPredicateBuilderTest {
-
-    private object TextAlgebra : PredicateAlgebra<String> {
-        override fun and(left: String, right: String): String = "($left AND $right)"
-        override fun or(left: String, right: String): String = "($left OR $right)"
-    }
-
-    private class Component(
-        private val name: String,
-        private val ordersRows: Boolean = true
-    ) : ComparableComponent<String> {
-        override fun eq(): String = "$name="
-        override fun after(): String? = if (ordersRows) "$name>" else null
-    }
 
     private val builder = DefaultLexicographicPredicateBuilder(TextAlgebra)
 
