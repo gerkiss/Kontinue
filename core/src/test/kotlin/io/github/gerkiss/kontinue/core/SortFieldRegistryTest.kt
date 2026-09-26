@@ -3,7 +3,7 @@ package io.github.gerkiss.kontinue.core
 import io.github.gerkiss.kontinue.core.helpers.assertName
 import io.github.gerkiss.kontinue.core.helpers.assertTable
 import io.github.gerkiss.kontinue.core.stubs.SortFieldReferenceStub
-import io.github.gerkiss.kontinue.core.stubs.sortFieldStub
+import io.github.gerkiss.kontinue.core.helpers.sortField
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertFailsWith
@@ -24,8 +24,8 @@ class SortFieldRegistryTest {
     @Test
     fun `given unique qualified names, when registry is created, then no exception is thrown`() {
         SortFieldRegistry(
-            sortFieldStub<Int>(name = "id", table = "test_table"),
-            sortFieldStub<Int>(name = "name", table = "test_table")
+            sortField<Int>(name = "id", table = "test_table"),
+            sortField<Int>(name = "name", table = "test_table")
         )
     }
 
@@ -33,8 +33,8 @@ class SortFieldRegistryTest {
     fun `given duplicate qualified names, when registry is created, then IllegalArgumentException is thrown`() {
         val exception = assertFailsWith<IllegalArgumentException> {
             SortFieldRegistry(
-                sortFieldStub<Int>(name = "id", table = "test"),
-                sortFieldStub<Int>(name = "id", table = "test")
+                sortField<Int>(name = "id", table = "test"),
+                sortField<Int>(name = "id", table = "test")
             )
         }
 
@@ -44,8 +44,8 @@ class SortFieldRegistryTest {
     @Test
     fun `given same simple name but different tables, when registry is created, then no exception is thrown`() {
         SortFieldRegistry(
-            sortFieldStub<Int>(name = "id", table = "test"),
-            sortFieldStub<Int>(name = "id", table = "another")
+            sortField<Int>(name = "id", table = "test"),
+            sortField<Int>(name = "id", table = "another")
         )
     }
 
@@ -55,13 +55,13 @@ class SortFieldRegistryTest {
 
     @Test
     fun `given no tie-breaker, when registry is created, then no exception is thrown`() {
-        SortFieldRegistry(fields = listOf(sortFieldStub<Int>(name = "id", table = "test_table")))
+        SortFieldRegistry(fields = listOf(sortField<Int>(name = "id", table = "test_table")))
     }
 
     @Test
     fun `given tie-breaker referring to a field by simple name, when registry is created, then no exception is thrown`() {
         SortFieldRegistry(
-            fields = listOf(sortFieldStub<Int>(name = "id", table = "test_table")),
+            fields = listOf(sortField<Int>(name = "id", table = "test_table")),
             tieBreaker = listOf(TieBreakerField("id"))
         )
     }
@@ -69,7 +69,7 @@ class SortFieldRegistryTest {
     @Test
     fun `given tie-breaker referring to a field by qualified name, when registry is created, then no exception is thrown`() {
         SortFieldRegistry(
-            fields = listOf(sortFieldStub<Int>(name = "id", table = "test_table")),
+            fields = listOf(sortField<Int>(name = "id", table = "test_table")),
             tieBreaker = listOf(TieBreakerField("test_table.id"))
         )
     }
@@ -78,8 +78,8 @@ class SortFieldRegistryTest {
     fun `given composite tie-breaker of distinct fields, when registry is created, then no exception is thrown`() {
         SortFieldRegistry(
             fields = listOf(
-                sortFieldStub<Int>(name = "org_id", table = "test_table"),
-                sortFieldStub<Int>(name = "user_id", table = "test_table")
+                sortField<Int>(name = "org_id", table = "test_table"),
+                sortField<Int>(name = "user_id", table = "test_table")
             ),
             tieBreaker = listOf(TieBreakerField("org_id"), TieBreakerField("user_id"))
         )
@@ -89,7 +89,7 @@ class SortFieldRegistryTest {
     fun `given tie-breaker naming the same field twice, when registry is created, then IllegalArgumentException is thrown`() {
         val exception = assertFailsWith<IllegalArgumentException> {
             SortFieldRegistry(
-                fields = listOf(sortFieldStub<Int>(name = "id", table = "test_table")),
+                fields = listOf(sortField<Int>(name = "id", table = "test_table")),
                 tieBreaker = listOf(TieBreakerField("id"), TieBreakerField("id"))
             )
         }
@@ -101,7 +101,7 @@ class SortFieldRegistryTest {
     fun `given tie-breaker naming the same field by simple and qualified name, when registry is created, then IllegalArgumentException is thrown`() {
         val exception = assertFailsWith<IllegalArgumentException> {
             SortFieldRegistry(
-                fields = listOf(sortFieldStub<Int>(name = "id", table = "test_table")),
+                fields = listOf(sortField<Int>(name = "id", table = "test_table")),
                 tieBreaker = listOf(TieBreakerField("id"), TieBreakerField("test_table.id"))
             )
         }
@@ -113,7 +113,7 @@ class SortFieldRegistryTest {
     fun `given tie-breaker referring to an unregistered field, when registry is created, then IllegalArgumentException is thrown`() {
         val exception = assertFailsWith<IllegalArgumentException> {
             SortFieldRegistry(
-                fields = listOf(sortFieldStub<Int>(name = "id", table = "test_table")),
+                fields = listOf(sortField<Int>(name = "id", table = "test_table")),
                 tieBreaker = listOf(TieBreakerField("nonexistent"))
             )
         }
@@ -131,7 +131,7 @@ class SortFieldRegistryTest {
         val exception = assertFailsWith<IllegalArgumentException> {
             SortFieldRegistry(
                 fields = listOf(
-                    sortFieldStub<Int>(
+                    sortField<Int>(
                         reference = SortFieldReferenceStub(isNullable = true),
                         name = "archived_at",
                         table = "test_table"
@@ -148,7 +148,7 @@ class SortFieldRegistryTest {
     fun `given tie-breaker referring to a field of another table, when registry is created, then IllegalArgumentException is thrown`() {
         val exception = assertFailsWith<IllegalArgumentException> {
             SortFieldRegistry(
-                fields = listOf(sortFieldStub<Int>(name = "id", table = "test_table")),
+                fields = listOf(sortField<Int>(name = "id", table = "test_table")),
                 tieBreaker = listOf(TieBreakerField("another_table.id"))
             )
         }
@@ -163,8 +163,8 @@ class SortFieldRegistryTest {
     @Test
     fun `given qualified name, when looked up, then exact field is returned`() {
         val registry = SortFieldRegistry(
-            sortFieldStub<Int>(name = "id", table = "test_table"),
-            sortFieldStub<Int>(name = "name", table = "test_table")
+            sortField<Int>(name = "id", table = "test_table"),
+            sortField<Int>(name = "name", table = "test_table")
         )
 
         val result = registry.lookupField("test_table.name")
@@ -177,8 +177,8 @@ class SortFieldRegistryTest {
     @Test
     fun `given simple name, when looked up, then exact field is returned`() {
         val registry = SortFieldRegistry(
-            sortFieldStub<Int>(name = "id", table = "test_table"),
-            sortFieldStub<Int>(name = "name", table = "test_table")
+            sortField<Int>(name = "id", table = "test_table"),
+            sortField<Int>(name = "name", table = "test_table")
         )
 
         val result = registry.lookupField("name")
@@ -191,8 +191,8 @@ class SortFieldRegistryTest {
     @Test
     fun `given ambiguous simple name, when looked up by simple name, then first matching field is returned`() {
         val registry = SortFieldRegistry(
-            sortFieldStub<Int>(name = "id", table = "test"),
-            sortFieldStub<Int>(name = "id", table = "another")
+            sortField<Int>(name = "id", table = "test"),
+            sortField<Int>(name = "id", table = "another")
         )
 
         val result = registry.lookupField("id")
@@ -205,8 +205,8 @@ class SortFieldRegistryTest {
     @Test
     fun `given ambiguous simple name, when looked up by qualified name, then correct table field is returned`() {
         val registry = SortFieldRegistry(
-            sortFieldStub<Int>(name = "id", table = "test"),
-            sortFieldStub<Int>(name = "id", table = "another")
+            sortField<Int>(name = "id", table = "test"),
+            sortField<Int>(name = "id", table = "another")
         )
 
         val result = registry.lookupField("another.id")
@@ -219,7 +219,7 @@ class SortFieldRegistryTest {
     @Test
     fun `given unknown name, when looked up, then null is returned`() {
         val registry = SortFieldRegistry(
-            sortFieldStub<Int>(name = "id", table = "test_table")
+            sortField<Int>(name = "id", table = "test_table")
         )
 
         assertNull(registry.lookupField("nonexistent"))

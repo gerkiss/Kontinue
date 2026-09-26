@@ -1,7 +1,7 @@
 package io.github.gerkiss.kontinue.core
 
 import io.github.gerkiss.kontinue.core.helpers.sort
-import io.github.gerkiss.kontinue.core.stubs.sortFieldStub
+import io.github.gerkiss.kontinue.core.helpers.sortField
 import io.github.gerkiss.kontinue.core.stubs.toStringValueMapper
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -15,7 +15,7 @@ class BoundSortFieldTest {
     fun `given sort with non-null pivot value, when pivotValue is accessed, then decoded value is returned`() {
         val bound = BoundSortField(
             sort = sort(field = "score", pivotValue = "3.14"),
-            field = sortFieldStub(valueMapper = toStringValueMapper { it.toDouble() })
+            field = sortField(valueMapper = toStringValueMapper { it.toDouble() })
         )
 
         assertEquals(3.14, bound.pivotValue)
@@ -25,7 +25,7 @@ class BoundSortFieldTest {
     fun `given sort with null pivot value, when pivotValue is accessed, then null is returned`() {
         val bound = BoundSortField(
             sort = sort(field = "score", pivotValue = null),
-            field = sortFieldStub(valueMapper = toStringValueMapper { it.toDouble() })
+            field = sortField(valueMapper = toStringValueMapper { it.toDouble() })
         )
 
         assertNull(bound.pivotValue)

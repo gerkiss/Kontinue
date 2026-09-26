@@ -3,7 +3,7 @@ package io.github.gerkiss.kontinue.core
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.core.helpers.sort
 import io.github.gerkiss.kontinue.core.stubs.SortFieldReferenceStub
-import io.github.gerkiss.kontinue.core.stubs.sortFieldStub
+import io.github.gerkiss.kontinue.core.helpers.sortField
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -14,9 +14,9 @@ class SortFieldScreenerTest {
     private val screener = DefaultSortFieldScreener
 
     private val registry = SortFieldRegistry(
-        sortFieldStub<Int>(name = "id", table = "books"),
-        sortFieldStub<String>(name = "name", table = "books"),
-        sortFieldStub<Double>(
+        sortField<Int>(name = "id", table = "books"),
+        sortField<String>(name = "name", table = "books"),
+        sortField<Double>(
             reference = SortFieldReferenceStub(isNullable = true),
             name = "score",
             table = "books"
@@ -24,8 +24,8 @@ class SortFieldScreenerTest {
     )
 
     private val otherRegistry = SortFieldRegistry(
-        sortFieldStub<Int>(name = "id", table = "authors"),
-        sortFieldStub<String>(name = "pen_name", table = "authors")
+        sortField<Int>(name = "id", table = "authors"),
+        sortField<String>(name = "pen_name", table = "authors")
     )
 
     private fun screen(
