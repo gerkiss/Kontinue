@@ -3,7 +3,6 @@ package io.github.gerkiss.kontinue.exposed
 import io.github.gerkiss.kontinue.core.InvalidSortException
 import io.github.gerkiss.kontinue.core.SortField
 import io.github.gerkiss.kontinue.core.SortFieldRegistry
-import io.github.gerkiss.kontinue.core.SortSpec
 import io.github.gerkiss.kontinue.core.TieBreakerField
 import io.github.gerkiss.kontinue.exposed.utils.qualifiedName
 import org.jetbrains.exposed.v1.core.Column
@@ -148,7 +147,6 @@ private fun Query.requireProjected(field: SortField<*>) {
             "tie-breaker to paginated(tieBreaker = ...)."
     )
 }
-
 
 /** Null for references that are not backed by a column, which cannot come from this module. */
 private val SortField<*>.column: Column<*>?

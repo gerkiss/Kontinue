@@ -2,7 +2,10 @@ package io.github.gerkiss.kontinue.exposed
 
 import io.github.gerkiss.kontinue.core.SortDirection
 import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
-import org.jetbrains.exposed.v1.core.*
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.greater
+import org.jetbrains.exposed.v1.core.intLiteral
+import org.jetbrains.exposed.v1.core.less
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -51,5 +54,4 @@ class NullComponentTest {
     }
 
     // endregion
-
 }

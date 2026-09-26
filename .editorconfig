@@ -1,0 +1,35 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+indent_size = 4
+indent_style = space
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{kt,kts}]
+ktlint_code_style = intellij_idea
+max_line_length = 120
+
+# Whether a constructor is written on one line or on several is a readability call the author
+# makes — a short declaration stays on one line, a documented one goes one parameter per line.
+ktlint_standard_class-signature = disabled
+
+# A body expression starts on its own line, so that the signature reads as the signature.
+ktlint_standard_function-signature = disabled
+
+# An if/else used as an expression body reads better without braces around each one-line branch.
+ktlint_standard_multiline-if-else = disabled
+
+# No trailing commas: a parameter list ends at its last parameter.
+ij_kotlin_allow_trailing_comma = false
+ij_kotlin_allow_trailing_comma_on_call_site = false
+
+# A test function names are sentences in backticks, and a name cannot be wrapped. Only the line
+# length rule is lifted; everything else applies to the tests as it does to the library.
+[**/src/{test,testFixtures}/**/*.kt]
+ktlint_standard_max-line-length = disabled
+
+[*.{yml,yaml,json,toml}]
+indent_size = 2

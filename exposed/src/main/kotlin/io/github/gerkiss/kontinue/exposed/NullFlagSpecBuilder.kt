@@ -2,7 +2,11 @@ package io.github.gerkiss.kontinue.exposed
 
 import io.github.gerkiss.kontinue.core.NullSortOrder
 import io.github.gerkiss.kontinue.core.SortDirection
-import org.jetbrains.exposed.v1.core.*
+import org.jetbrains.exposed.v1.core.Case
+import org.jetbrains.exposed.v1.core.Column
+import org.jetbrains.exposed.v1.core.Expression
+import org.jetbrains.exposed.v1.core.intLiteral
+import org.jetbrains.exposed.v1.core.isNull
 
 /**
  * Builds the [NullFlagSpec] that both the ORDER BY and the WHERE clause of a nullable sort field

@@ -3,12 +3,12 @@ package io.github.gerkiss.kontinue.exposed
 import io.github.gerkiss.kontinue.core.NullSortOrder
 import io.github.gerkiss.kontinue.core.SortDirection
 import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
-import kotlin.test.Test
-import kotlin.test.assertEquals
 import org.jetbrains.exposed.v1.core.Case
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.intLiteral
 import org.jetbrains.exposed.v1.core.isNull
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 private object NullFlagTable : Table("null_flag_table") {
     val score = double("score").nullable()

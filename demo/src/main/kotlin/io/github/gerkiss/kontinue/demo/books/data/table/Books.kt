@@ -12,7 +12,8 @@ object Books : LongIdTable("books"), SortableTable {
     val publishedDate = date("published_date")
     val price = double("price").nullable()
     val pageCount = integer("page_count")
-    val authorId = reference("author_id", Authors, onDelete = ReferenceOption.CASCADE, onUpdate = ReferenceOption.CASCADE)
+    val authorId =
+        reference("author_id", Authors, onDelete = ReferenceOption.CASCADE, onUpdate = ReferenceOption.CASCADE)
 
     override val registry = sortFieldRegistry {
         field(title)

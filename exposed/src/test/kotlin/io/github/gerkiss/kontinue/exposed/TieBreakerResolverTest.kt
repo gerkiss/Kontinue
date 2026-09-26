@@ -8,12 +8,6 @@ import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.core.helpers.request
 import io.github.gerkiss.kontinue.exposed.helpers.pageThrough
 import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertContains
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.ResultRow
@@ -26,6 +20,12 @@ import org.jetbrains.exposed.v1.jdbc.SchemaUtils
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 private object TieBooks : Table("tie_books"), SortableTable {
     val id = integer("id")
@@ -127,30 +127,80 @@ class TieBreakerResolverTest {
     fun setup() {
         withDatabaseContext {
             SchemaUtils.create(
-                TieBooks, TieReviews, TieTags, TieLedger, TieAuthors, TieIsbn, TieSession, TieShelf
+                TieBooks,
+                TieReviews,
+                TieTags,
+                TieLedger,
+                TieAuthors,
+                TieIsbn,
+                TieSession,
+                TieShelf
             )
 
             // Inserted out of key order, so paging can only come out sorted if the key is honoured.
             listOf("978-3" to "Gamma", "978-1" to "Alpha", "978-5" to "Epsilon", "978-2" to "Beta")
-                .forEach { (key, name) -> TieIsbn.insert { it[isbn] = key; it[title] = name } }
+                .forEach { (key, name) ->
+                    TieIsbn.insert {
+                        it[isbn] = key
+                        it[title] = name
+                    }
+                }
 
             listOf("B" to 2L, "A" to 1L, "B" to 1L, "A" to 2L, "A" to 3L)
-                .forEach { (r, p) -> TieShelf.insert { it[room] = r; it[position] = p; it[label] = "$r$p" } }
+                .forEach { (r, p) ->
+                    TieShelf.insert {
+                        it[room] = r
+                        it[position] = p
+                        it[label] = "$r$p"
+                    }
+                }
 
             (1..4).forEach { n -> TieSession.insert { it[label] = "session-$n" } }
 
             // Two authors share a country, so joining on it fans out.
-            TieAuthors.insert { it[name] = "Ann"; it[country] = "HU" }
-            TieAuthors.insert { it[name] = "Bob"; it[country] = "HU" }
-            TieAuthors.insert { it[name] = "Cid"; it[country] = "SK" }
+            TieAuthors.insert {
+                it[name] = "Ann"
+                it[country] = "HU"
+            }
+            TieAuthors.insert {
+                it[name] = "Bob"
+                it[country] = "HU"
+            }
+            TieAuthors.insert {
+                it[name] = "Cid"
+                it[country] = "SK"
+            }
 
-            TieBooks.insert { it[id] = 1; it[title] = "Alpha" }
-            TieBooks.insert { it[id] = 2; it[title] = "Bravo" }
+            TieBooks.insert {
+                it[id] = 1
+                it[title] = "Alpha"
+            }
+            TieBooks.insert {
+                it[id] = 2
+                it[title] = "Bravo"
+            }
 
-            (1..3).forEach { n -> TieReviews.insert { it[id] = n; it[bookId] = 1; it[rating] = n } }
-            (4..6).forEach { n -> TieReviews.insert { it[id] = n; it[bookId] = 2; it[rating] = n } }
+            (1..3).forEach { n ->
+                TieReviews.insert {
+                    it[id] = n
+                    it[bookId] = 1
+                    it[rating] = n
+                }
+            }
+            (4..6).forEach { n ->
+                TieReviews.insert {
+                    it[id] = n
+                    it[bookId] = 2
+                    it[rating] = n
+                }
+            }
 
-            (1..6).forEach { n -> TieLedger.insert { it[entryId] = n; it[category] = if (n <= 3) "food" else "rent" } }
+            (1..6).forEach { n ->
+                TieLedger.insert {
+                    it[entryId] = n
+                    it[category] = if (n <= 3) "food" else "rent"
+                }
+            }
         }
     }
 
@@ -158,7 +208,14 @@ class TieBreakerResolverTest {
     fun teardown() {
         withDatabaseContext {
             SchemaUtils.drop(
-                TieShelf, TieSession, TieIsbn, TieAuthors, TieLedger, TieTags, TieReviews, TieBooks
+                TieShelf,
+                TieSession,
+                TieIsbn,
+                TieAuthors,
+                TieLedger,
+                TieTags,
+                TieReviews,
+                TieBooks
             )
         }
     }

@@ -1,6 +1,11 @@
 package io.github.gerkiss.kontinue.exposed
 
-import io.github.gerkiss.kontinue.core.*
+import io.github.gerkiss.kontinue.core.BoundSortField
+import io.github.gerkiss.kontinue.core.BoundSortPlan
+import io.github.gerkiss.kontinue.core.InvalidCursorException
+import io.github.gerkiss.kontinue.core.NullSortOrder
+import io.github.gerkiss.kontinue.core.PaginationConfig
+import io.github.gerkiss.kontinue.core.SortDirection
 import io.github.gerkiss.kontinue.core.helpers.assertBoundSortField
 import io.github.gerkiss.kontinue.core.helpers.boundPlan
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
@@ -8,15 +13,15 @@ import io.github.gerkiss.kontinue.core.helpers.sort
 import io.github.gerkiss.kontinue.exposed.helpers.assertNullFlagSpec
 import io.github.gerkiss.kontinue.exposed.stubs.lexicographicPredicateBuilderStub
 import io.github.gerkiss.kontinue.exposed.stubs.nullFlagSpecBuilderStub
+import org.jetbrains.exposed.v1.core.Op
+import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.core.intLiteral
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
-import org.jetbrains.exposed.v1.core.Op
-import org.jetbrains.exposed.v1.core.Table
-import org.jetbrains.exposed.v1.core.intLiteral
 
 private object WhereClauseTable : Table("where_clause_table") {
     val id = integer("id")
@@ -33,7 +38,12 @@ class WhereClauseBuilderTest {
     ): List<ExposedComponent> {
         var components: List<ExposedComponent>? = null
         val builder = DefaultWhereClauseBuilder(
-            predicateBuilder = lexicographicPredicateBuilderStub { onBuild = { components = it; Op.TRUE } },
+            predicateBuilder = lexicographicPredicateBuilderStub {
+                onBuild = {
+                    components = it
+                    Op.TRUE
+                }
+            },
             nullFlagSpecBuilder = nullFlagSpecBuilder
         )
 

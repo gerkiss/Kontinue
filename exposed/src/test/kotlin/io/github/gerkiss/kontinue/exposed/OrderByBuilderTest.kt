@@ -1,6 +1,8 @@
 package io.github.gerkiss.kontinue.exposed
 
-import io.github.gerkiss.kontinue.core.*
+import io.github.gerkiss.kontinue.core.BoundSortField
+import io.github.gerkiss.kontinue.core.NullSortOrder
+import io.github.gerkiss.kontinue.core.SortDirection
 import io.github.gerkiss.kontinue.core.helpers.boundPlan
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.core.helpers.sort
@@ -8,12 +10,12 @@ import io.github.gerkiss.kontinue.exposed.helpers.assertHasOnlyOrderBy
 import io.github.gerkiss.kontinue.exposed.helpers.assertHasOnlyOrderByInOrder
 import io.github.gerkiss.kontinue.exposed.helpers.assertOrderByCount
 import io.github.gerkiss.kontinue.exposed.stubs.nullFlagSpecBuilderStub
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.intLiteral
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 private object OrderByTable : Table("order_by_table") {
     val id = integer("id")

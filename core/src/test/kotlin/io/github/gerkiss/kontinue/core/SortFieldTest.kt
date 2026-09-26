@@ -1,9 +1,9 @@
 package io.github.gerkiss.kontinue.core
 
 import io.github.gerkiss.kontinue.core.helpers.assertQualifiedName
+import io.github.gerkiss.kontinue.core.helpers.sortField
 import io.github.gerkiss.kontinue.core.stubs.SortFieldReferenceStub
 import io.github.gerkiss.kontinue.core.stubs.sortFieldReferenceResolverStub
-import io.github.gerkiss.kontinue.core.helpers.sortField
 import io.github.gerkiss.kontinue.core.stubs.toStringValueMapper
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -85,7 +85,10 @@ class SortFieldTest {
         )
         var capturedReference: SortFieldReference<*>? = null
         val resolver = sortFieldReferenceResolverStub {
-            onResolve = { ref -> capturedReference = ref; null }
+            onResolve = { ref ->
+                capturedReference = ref
+                null
+            }
         }
 
         field.resolveReference(resolver)

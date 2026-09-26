@@ -1,6 +1,5 @@
 package io.github.gerkiss.kontinue.core
 
-
 /**
  * The policies one set of paginated queries runs under: how a request is read, and what a cursor
  * token looks like.

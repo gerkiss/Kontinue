@@ -3,12 +3,12 @@ package io.github.gerkiss.kontinue.exposed
 import io.github.gerkiss.kontinue.core.InvalidCursorException
 import io.github.gerkiss.kontinue.core.stubs.sortFieldValueMapperStub
 import io.github.gerkiss.kontinue.exposed.stubs.cursorValueCodecStub
+import org.jetbrains.exposed.v1.core.Table
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
-import org.jetbrains.exposed.v1.core.Table
 
 private object MapperTable : Table("mapper_table") {
     val score = double("score").nullable()
@@ -30,7 +30,12 @@ class ColumnBoundValueMapperTest {
         var captured: String? = null
         val mapper = ColumnBoundValueMapper(
             MapperTable.score,
-            cursorValueCodecStub<Double> { onDecode = { captured = it; 99.0 } }
+            cursorValueCodecStub<Double> {
+                onDecode = {
+                    captured = it
+                    99.0
+                }
+            }
         )
 
         val result = mapper.fromString("anything")
@@ -72,7 +77,12 @@ class ColumnBoundValueMapperTest {
         var captured: Double? = null
         val mapper = ColumnBoundValueMapper(
             MapperTable.score,
-            cursorValueCodecStub<Double> { onEncode = { captured = it; "42" } }
+            cursorValueCodecStub<Double> {
+                onEncode = {
+                    captured = it
+                    "42"
+                }
+            }
         )
 
         val result = mapper.toString(1.0)

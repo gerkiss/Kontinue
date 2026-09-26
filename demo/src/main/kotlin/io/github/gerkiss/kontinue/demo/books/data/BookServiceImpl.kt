@@ -13,7 +13,11 @@ import io.github.gerkiss.kontinue.demo.books.domain.BookService
 import io.github.gerkiss.kontinue.demo.books.domain.model.Book
 import io.github.gerkiss.kontinue.demo.books.domain.model.BookPair
 import io.github.gerkiss.kontinue.exposed.paginated
-import org.jetbrains.exposed.v1.core.*
+import org.jetbrains.exposed.v1.core.JoinType
+import org.jetbrains.exposed.v1.core.alias
+import org.jetbrains.exposed.v1.core.avg
+import org.jetbrains.exposed.v1.core.count
+import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.jdbc.Query
 import org.jetbrains.exposed.v1.jdbc.andWhere
 import org.jetbrains.exposed.v1.jdbc.select

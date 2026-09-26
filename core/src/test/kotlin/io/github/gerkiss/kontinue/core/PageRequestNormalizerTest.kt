@@ -1,13 +1,18 @@
 package io.github.gerkiss.kontinue.core
 
 import io.github.gerkiss.kontinue.core.helpers.anchor
+import io.github.gerkiss.kontinue.core.helpers.cursor
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.core.helpers.rawRequest
 import io.github.gerkiss.kontinue.core.helpers.sort
-import io.github.gerkiss.kontinue.core.helpers.cursor
 import io.github.gerkiss.kontinue.core.stubs.sortCursorSerializerStub
 import io.github.gerkiss.kontinue.core.stubs.sortParserStub
-import kotlin.test.*
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+import kotlin.test.assertSame
 
 class PageRequestNormalizerTest {
 

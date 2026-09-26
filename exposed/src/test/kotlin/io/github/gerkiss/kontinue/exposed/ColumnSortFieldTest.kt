@@ -4,11 +4,11 @@ import io.github.gerkiss.kontinue.core.helpers.assertName
 import io.github.gerkiss.kontinue.core.helpers.assertReference
 import io.github.gerkiss.kontinue.core.helpers.assertTable
 import io.github.gerkiss.kontinue.exposed.stubs.cursorValueCodecStub
+import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.core.dao.id.IntIdTable
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import org.jetbrains.exposed.v1.core.Table
-import org.jetbrains.exposed.v1.core.dao.id.IntIdTable
 
 private object SortFieldTable : Table("sort_field_table") {
     val id = integer("id")

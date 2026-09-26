@@ -8,9 +8,9 @@ import io.github.gerkiss.kontinue.core.helpers.assertVersion
 import io.github.gerkiss.kontinue.core.helpers.boundPlan
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.core.helpers.sort
+import io.github.gerkiss.kontinue.core.helpers.sortField
 import io.github.gerkiss.kontinue.core.stubs.SortFieldReferenceStub
 import io.github.gerkiss.kontinue.core.stubs.sortFieldReferenceResolverStub
-import io.github.gerkiss.kontinue.core.helpers.sortField
 import io.github.gerkiss.kontinue.core.stubs.toStringValueMapper
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -127,7 +127,10 @@ class SortCursorBuilderTest {
         val plan = boundPlan(bound)
         var capturedReference: SortFieldReference<*>? = null
         val referenceResolver = sortFieldReferenceResolverStub {
-            onResolve = { ref -> capturedReference = ref; null }
+            onResolve = { ref ->
+                capturedReference = ref
+                null
+            }
         }
 
         builder.build(config, plan, referenceResolver)

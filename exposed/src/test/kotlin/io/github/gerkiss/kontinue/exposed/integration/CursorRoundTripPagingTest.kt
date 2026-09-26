@@ -8,6 +8,13 @@ import io.github.gerkiss.kontinue.exposed.helpers.Priority
 import io.github.gerkiss.kontinue.exposed.helpers.pageThrough
 import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
 import io.github.gerkiss.kontinue.exposed.sortFieldRegistry
+import org.jetbrains.exposed.v1.core.Column
+import org.jetbrains.exposed.v1.core.SortOrder
+import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.datetime.duration
+import org.jetbrains.exposed.v1.jdbc.SchemaUtils
+import org.jetbrains.exposed.v1.jdbc.insert
+import org.jetbrains.exposed.v1.jdbc.selectAll
 import java.math.BigDecimal
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -16,13 +23,6 @@ import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.days
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
-import org.jetbrains.exposed.v1.core.Column
-import org.jetbrains.exposed.v1.core.SortOrder
-import org.jetbrains.exposed.v1.core.Table
-import org.jetbrains.exposed.v1.datetime.duration
-import org.jetbrains.exposed.v1.jdbc.SchemaUtils
-import org.jetbrains.exposed.v1.jdbc.insert
-import org.jetbrains.exposed.v1.jdbc.selectAll
 
 @OptIn(ExperimentalUuidApi::class)
 private object RoundTripProducts : Table("round_trip_products"), SortableTable {

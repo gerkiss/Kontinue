@@ -6,10 +6,13 @@ import io.github.gerkiss.kontinue.demo.books.presentation.mappers.toBookPairResp
 import io.github.gerkiss.kontinue.demo.books.presentation.mappers.toBookResponse
 import io.github.gerkiss.kontinue.demo.books.presentation.mappers.toPageResponse
 import io.github.gerkiss.kontinue.ktor.pageRequest
-import io.ktor.http.*
-import io.ktor.server.application.*
-import io.ktor.server.response.*
-import io.ktor.server.routing.*
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.application.Application
+import io.ktor.server.application.call
+import io.ktor.server.response.respond
+import io.ktor.server.routing.Route
+import io.ktor.server.routing.get
+import io.ktor.server.routing.routing
 import org.koin.ktor.ext.inject
 
 fun Application.bookRoutes() {

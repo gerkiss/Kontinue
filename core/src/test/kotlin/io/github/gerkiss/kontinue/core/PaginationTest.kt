@@ -3,10 +3,10 @@ package io.github.gerkiss.kontinue.core
 import io.github.gerkiss.kontinue.core.helpers.anchor
 import io.github.gerkiss.kontinue.core.helpers.assertHasOnlyAnchors
 import io.github.gerkiss.kontinue.core.helpers.assertHasOnlySorts
+import io.github.gerkiss.kontinue.core.helpers.cursor
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.core.helpers.request
 import io.github.gerkiss.kontinue.core.helpers.sort
-import io.github.gerkiss.kontinue.core.helpers.cursor
 import io.github.gerkiss.kontinue.core.stubs.sortCursorSerializerStub
 import io.github.gerkiss.kontinue.core.stubs.sortParserStub
 import kotlin.test.Test

@@ -1,6 +1,10 @@
 package io.github.gerkiss.kontinue.core.stubs
 
-import io.github.gerkiss.kontinue.core.*
+import io.github.gerkiss.kontinue.core.PaginationConfig
+import io.github.gerkiss.kontinue.core.ScreenedSorts
+import io.github.gerkiss.kontinue.core.SortFieldRegistry
+import io.github.gerkiss.kontinue.core.SortFieldScreener
+import io.github.gerkiss.kontinue.core.SortSpec
 
 fun sortFieldScreenerStub(
     block: SortFieldScreenerStub.() -> Unit = {}

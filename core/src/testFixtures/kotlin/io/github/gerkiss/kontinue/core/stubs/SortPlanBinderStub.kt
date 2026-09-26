@@ -1,6 +1,9 @@
 package io.github.gerkiss.kontinue.core.stubs
 
-import io.github.gerkiss.kontinue.core.*
+import io.github.gerkiss.kontinue.core.BoundSortPlan
+import io.github.gerkiss.kontinue.core.SortFieldRegistry
+import io.github.gerkiss.kontinue.core.SortPlanBinder
+import io.github.gerkiss.kontinue.core.SortSpec
 
 fun sortPlanBinderStub(
     block: SortPlanBinderStub.() -> Unit = {}

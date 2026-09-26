@@ -1,11 +1,11 @@
 package io.github.gerkiss.kontinue.exposed
 
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.dao.id.IntIdTable
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 private object ResolverTable : Table("resolver_table") {
     val id = integer("id")
@@ -60,6 +60,4 @@ class ResultRowReferenceResolverTest {
     }
 
     // endregion
-
 }
-

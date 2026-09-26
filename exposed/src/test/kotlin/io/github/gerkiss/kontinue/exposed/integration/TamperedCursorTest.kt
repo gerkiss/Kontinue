@@ -5,23 +5,23 @@ import io.github.gerkiss.kontinue.core.InvalidCursorException
 import io.github.gerkiss.kontinue.core.Pagination
 import io.github.gerkiss.kontinue.core.SortDirection
 import io.github.gerkiss.kontinue.core.helpers.anchor
+import io.github.gerkiss.kontinue.core.helpers.cursor
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.core.helpers.request
-import io.github.gerkiss.kontinue.core.helpers.cursor
 import io.github.gerkiss.kontinue.exposed.SortableTable
 import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
 import io.github.gerkiss.kontinue.exposed.paginated
 import io.github.gerkiss.kontinue.exposed.sortFieldRegistry
+import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.jdbc.SchemaUtils
+import org.jetbrains.exposed.v1.jdbc.insert
+import org.jetbrains.exposed.v1.jdbc.selectAll
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import org.jetbrains.exposed.v1.core.Table
-import org.jetbrains.exposed.v1.jdbc.SchemaUtils
-import org.jetbrains.exposed.v1.jdbc.insert
-import org.jetbrains.exposed.v1.jdbc.selectAll
 
 private object TamperBooks : Table("tamper_books"), SortableTable {
     val id = integer("id")
@@ -56,7 +56,12 @@ class TamperedCursorTest {
 
             // "O'Brien" carries an apostrophe of its own, so escaping has to work for honest data too.
             listOf(1 to "Alpha", 2 to "Bravo", 3 to "Charlie", 4 to "Delta", 5 to "O'Brien")
-                .forEach { (key, name) -> TamperBooks.insert { it[id] = key; it[title] = name } }
+                .forEach { (key, name) ->
+                    TamperBooks.insert {
+                        it[id] = key
+                        it[title] = name
+                    }
+                }
         }
     }
 

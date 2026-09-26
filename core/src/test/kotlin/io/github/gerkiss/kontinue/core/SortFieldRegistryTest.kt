@@ -2,8 +2,8 @@ package io.github.gerkiss.kontinue.core
 
 import io.github.gerkiss.kontinue.core.helpers.assertName
 import io.github.gerkiss.kontinue.core.helpers.assertTable
-import io.github.gerkiss.kontinue.core.stubs.SortFieldReferenceStub
 import io.github.gerkiss.kontinue.core.helpers.sortField
+import io.github.gerkiss.kontinue.core.stubs.SortFieldReferenceStub
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertFailsWith
@@ -227,5 +227,4 @@ class SortFieldRegistryTest {
     }
 
     // endregion
-
 }

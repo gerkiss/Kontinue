@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.jvm)
     alias(libs.plugins.maven.publish)
     alias(libs.plugins.kover)
+    alias(libs.plugins.ktlint)
 }
 
 kotlin {

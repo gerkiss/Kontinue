@@ -1,23 +1,39 @@
 package io.github.gerkiss.kontinue.exposed.integration
 
-import io.github.gerkiss.kontinue.core.*
+import io.github.gerkiss.kontinue.core.DuplicateSortPolicy
+import io.github.gerkiss.kontinue.core.InvalidCursorException
+import io.github.gerkiss.kontinue.core.InvalidSortException
+import io.github.gerkiss.kontinue.core.NullSortOrder
+import io.github.gerkiss.kontinue.core.NullableSortFieldPolicy
+import io.github.gerkiss.kontinue.core.Pagination
+import io.github.gerkiss.kontinue.core.SortCursor
+import io.github.gerkiss.kontinue.core.SortDirection
+import io.github.gerkiss.kontinue.core.UnlimitedPageSizePolicy
+import io.github.gerkiss.kontinue.core.UnsupportedSortFieldPolicy
 import io.github.gerkiss.kontinue.core.helpers.anchor
+import io.github.gerkiss.kontinue.core.helpers.cursor
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.core.helpers.rawRequest
 import io.github.gerkiss.kontinue.core.helpers.request
-import io.github.gerkiss.kontinue.core.helpers.cursor
 import io.github.gerkiss.kontinue.core.stubs.sortCursorSerializerStub
 import io.github.gerkiss.kontinue.exposed.SortableTable
 import io.github.gerkiss.kontinue.exposed.helpers.pageThrough
 import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
 import io.github.gerkiss.kontinue.exposed.paginated
 import io.github.gerkiss.kontinue.exposed.sortFieldRegistry
-import kotlin.test.*
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.jdbc.SchemaUtils
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 private object QueryBooks : Table("query_books"), SortableTable {
     val id = integer("id")
@@ -51,15 +67,47 @@ class QueryExtTest {
         withDatabaseContext {
             SchemaUtils.create(QueryBooks, QueryAuthors)
 
-            QueryBooks.insert { it[id] = 1; it[title] = "Alpha"; it[score] = 9.0 }
-            QueryBooks.insert { it[id] = 2; it[title] = "Bravo"; it[score] = 7.0 }
-            QueryBooks.insert { it[id] = 3; it[title] = "Charlie"; it[score] = null }
-            QueryBooks.insert { it[id] = 4; it[title] = "Delta"; it[score] = 8.0 }
-            QueryBooks.insert { it[id] = 5; it[title] = "Echo"; it[score] = null }
+            QueryBooks.insert {
+                it[id] = 1
+                it[title] = "Alpha"
+                it[score] = 9.0
+            }
+            QueryBooks.insert {
+                it[id] = 2
+                it[title] = "Bravo"
+                it[score] = 7.0
+            }
+            QueryBooks.insert {
+                it[id] = 3
+                it[title] = "Charlie"
+                it[score] = null
+            }
+            QueryBooks.insert {
+                it[id] = 4
+                it[title] = "Delta"
+                it[score] = 8.0
+            }
+            QueryBooks.insert {
+                it[id] = 5
+                it[title] = "Echo"
+                it[score] = null
+            }
 
-            QueryAuthors.insert { it[id] = 1; it[name] = "AuthorA"; it[bookId] = 1 }
-            QueryAuthors.insert { it[id] = 2; it[name] = "AuthorB"; it[bookId] = 2 }
-            QueryAuthors.insert { it[id] = 3; it[name] = "AuthorC"; it[bookId] = 3 }
+            QueryAuthors.insert {
+                it[id] = 1
+                it[name] = "AuthorA"
+                it[bookId] = 1
+            }
+            QueryAuthors.insert {
+                it[id] = 2
+                it[name] = "AuthorB"
+                it[bookId] = 2
+            }
+            QueryAuthors.insert {
+                it[id] = 3
+                it[name] = "AuthorC"
+                it[bookId] = 3
+            }
         }
     }
 
@@ -159,7 +207,12 @@ class QueryExtTest {
     fun `given page size smaller than total rows, when first page fetched, then nextCursor is not null`() {
         val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
         var capturedCursor: SortCursor? = null
-        val serializer = sortCursorSerializerStub { onSerialize = { capturedCursor = it; "token" } }
+        val serializer = sortCursorSerializerStub {
+            onSerialize = {
+                capturedCursor = it
+                "token"
+            }
+        }
         val pagination = Pagination(config, cursorSerializer = serializer)
         val request = pagination.request(pageSize = "2", sorts = listOf("id,asc"))
 
@@ -223,7 +276,10 @@ class QueryExtTest {
      */
     @Test
     fun `given cursor issued under an earlier cursor version, when read back by a newer config, then InvalidCursorException is thrown`() {
-        val issuingConfig = paginationConfig { defaultSortDirection = SortDirection.ASC; cursorVersion = 1 }
+        val issuingConfig = paginationConfig {
+            defaultSortDirection = SortDirection.ASC
+            cursorVersion = 1
+        }
         val issuing = Pagination(issuingConfig)
         val rawRequest = rawRequest(pageSize = "2", sorts = listOf("id,asc"))
         val firstPage = withDatabaseContext {
@@ -231,7 +287,10 @@ class QueryExtTest {
         }
         assertNotNull(firstPage.nextCursor)
 
-        val readingConfig = paginationConfig { defaultSortDirection = SortDirection.ASC; cursorVersion = 2 }
+        val readingConfig = paginationConfig {
+            defaultSortDirection = SortDirection.ASC
+            cursorVersion = 2
+        }
         val reading = Pagination(readingConfig)
 
         val exception = assertFailsWith<InvalidCursorException> {

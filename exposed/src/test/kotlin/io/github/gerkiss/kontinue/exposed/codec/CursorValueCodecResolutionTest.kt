@@ -5,12 +5,12 @@ import io.github.gerkiss.kontinue.exposed.helpers.Priority
 import io.github.gerkiss.kontinue.exposed.sortField
 import io.github.gerkiss.kontinue.exposed.stubs.columnTypeStub
 import io.github.gerkiss.kontinue.exposed.stubs.stub
+import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.core.dao.id.IntIdTable
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import org.jetbrains.exposed.v1.core.Table
-import org.jetbrains.exposed.v1.core.dao.id.IntIdTable
 
 /** An auto-increment entity id, the shape `IntIdTable` gives its primary key. */
 private object EntityIdTable : IntIdTable("entity_id_table")

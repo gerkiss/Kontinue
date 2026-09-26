@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.ktor)
     alias(libs.plugins.kotlinx.serialization)
     alias(libs.plugins.koin.compiler)
+    alias(libs.plugins.ktlint)
 }
 
 koinCompiler {

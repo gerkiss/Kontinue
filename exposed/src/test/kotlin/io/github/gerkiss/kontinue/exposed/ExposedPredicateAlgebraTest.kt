@@ -6,12 +6,12 @@ import io.github.gerkiss.kontinue.core.SortDirection
 import io.github.gerkiss.kontinue.core.SortField
 import io.github.gerkiss.kontinue.core.helpers.sort
 import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
-import kotlin.test.Test
-import kotlin.test.assertEquals
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.intLiteral
 import org.jetbrains.exposed.v1.core.or
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 private object AlgebraTable : Table("algebra_table") {
     val name = varchar("name", 255)

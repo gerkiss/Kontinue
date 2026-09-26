@@ -18,4 +18,3 @@ internal class NullFlagSpecBuilderStub(
     override fun build(column: Column<*>, sortOrder: NullSortOrder, pivotValue: Any?): NullFlagSpec =
         onBuild(column, sortOrder, pivotValue)
 }
-

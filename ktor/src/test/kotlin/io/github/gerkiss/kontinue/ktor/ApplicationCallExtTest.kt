@@ -1,13 +1,19 @@
 package io.github.gerkiss.kontinue.ktor
 
-import io.github.gerkiss.kontinue.core.*
+import io.github.gerkiss.kontinue.core.DefaultSortCursorSerializer
+import io.github.gerkiss.kontinue.core.InvalidPageSizeException
+import io.github.gerkiss.kontinue.core.PageRequest
+import io.github.gerkiss.kontinue.core.Pagination
+import io.github.gerkiss.kontinue.core.RawPageRequest
+import io.github.gerkiss.kontinue.core.SortDirection
 import io.github.gerkiss.kontinue.core.helpers.anchor
+import io.github.gerkiss.kontinue.core.helpers.cursor
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.core.helpers.request
-import io.github.gerkiss.kontinue.core.helpers.cursor
-import io.ktor.client.request.*
-import io.ktor.server.routing.*
-import io.ktor.server.testing.*
+import io.ktor.client.request.get
+import io.ktor.server.routing.get
+import io.ktor.server.routing.routing
+import io.ktor.server.testing.testApplication
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -122,7 +128,10 @@ class ApplicationCallExtTest {
 
     @Test
     fun `given query params, when pageRequest is called with a pagination, then the result is what that pagination makes of them`() {
-        val config = paginationConfig { defaultPageSize = 20; maxPageSize = 50 }
+        val config = paginationConfig {
+            defaultPageSize = 20
+            maxPageSize = 50
+        }
         val pagination = Pagination(config)
         // The anchor matches the requested direction, as a real second page would. Normalizing does
         // not check that agreement; SortPlanBuilder.bindCursor does, under paginated().

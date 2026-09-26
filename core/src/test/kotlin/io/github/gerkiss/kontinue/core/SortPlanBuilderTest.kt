@@ -1,9 +1,18 @@
 package io.github.gerkiss.kontinue.core
 
-import io.github.gerkiss.kontinue.core.helpers.*
 import io.github.gerkiss.kontinue.core.helpers.anchor
-import io.github.gerkiss.kontinue.core.helpers.sort
+import io.github.gerkiss.kontinue.core.helpers.assertAddedCount
+import io.github.gerkiss.kontinue.core.helpers.assertHasAdded
+import io.github.gerkiss.kontinue.core.helpers.assertHasApplied
+import io.github.gerkiss.kontinue.core.helpers.assertHasOnlyAddedInOrder
+import io.github.gerkiss.kontinue.core.helpers.assertHasOnlyApplied
+import io.github.gerkiss.kontinue.core.helpers.assertHasOnlyAppliedInOrder
+import io.github.gerkiss.kontinue.core.helpers.assertHasOnlyRemovedInOrder
+import io.github.gerkiss.kontinue.core.helpers.assertHasRemoved
+import io.github.gerkiss.kontinue.core.helpers.assertRemovedCount
 import io.github.gerkiss.kontinue.core.helpers.cursor
+import io.github.gerkiss.kontinue.core.helpers.paginationConfig
+import io.github.gerkiss.kontinue.core.helpers.sort
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertFailsWith

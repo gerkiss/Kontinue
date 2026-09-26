@@ -1,9 +1,9 @@
 package io.github.gerkiss.kontinue.ktor
 
-import io.ktor.server.application.*
 import io.github.gerkiss.kontinue.core.PageRequest
 import io.github.gerkiss.kontinue.core.Pagination
 import io.github.gerkiss.kontinue.core.RawPageRequest
+import io.ktor.server.application.ApplicationCall
 
 /**
  * Reads this call's query parameters into a page request [pagination] has validated.

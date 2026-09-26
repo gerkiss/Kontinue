@@ -19,16 +19,12 @@ internal data class ColumnReference<T : Comparable<T>> private constructor(
         @Suppress("UNCHECKED_CAST")
         fun <T : Comparable<T>> from(
             column: Column<T>
-        ): ColumnReference<T> {
-            return ColumnReference(column as Column<T?>)
-        }
+        ): ColumnReference<T> = ColumnReference(column as Column<T?>)
 
         @JvmName("fromNullableColumn")
         fun <T : Comparable<T>> from(
             column: Column<T?>
-        ): ColumnReference<T> {
-            return ColumnReference(column)
-        }
+        ): ColumnReference<T> = ColumnReference(column)
 
         @JvmName("fromEntityIdColumn")
         @Suppress("UNCHECKED_CAST")

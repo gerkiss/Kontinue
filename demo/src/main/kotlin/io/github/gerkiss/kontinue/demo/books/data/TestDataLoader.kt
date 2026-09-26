@@ -18,11 +18,9 @@ object TestDataLoader {
         }
     }
 
-    private fun readResource(path: String): String {
-        return this::class.java.classLoader
-            .getResourceAsStream(path)
-            ?.bufferedReader()
-            ?.use { it.readText() }
-            ?: error("SQL resource not found: $path")
-    }
+    private fun readResource(path: String): String = this::class.java.classLoader
+        .getResourceAsStream(path)
+        ?.bufferedReader()
+        ?.use { it.readText() }
+        ?: error("SQL resource not found: $path")
 }

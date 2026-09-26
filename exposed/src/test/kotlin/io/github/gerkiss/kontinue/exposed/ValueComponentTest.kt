@@ -4,11 +4,14 @@ import io.github.gerkiss.kontinue.core.BoundSortField
 import io.github.gerkiss.kontinue.core.SortDirection
 import io.github.gerkiss.kontinue.core.helpers.sort
 import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
+import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.greater
+import org.jetbrains.exposed.v1.core.isNull
+import org.jetbrains.exposed.v1.core.less
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import org.jetbrains.exposed.v1.core.*
-import org.jetbrains.exposed.v1.core.Table
 
 private object ComponentTable : Table("component_table") {
     val score = double("score").nullable()
@@ -90,5 +93,4 @@ class ValueComponentTest {
     }
 
     // endregion
-
 }
