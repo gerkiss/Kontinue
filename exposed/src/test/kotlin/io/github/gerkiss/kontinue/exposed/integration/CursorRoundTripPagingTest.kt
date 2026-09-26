@@ -72,6 +72,8 @@ class CursorRoundTripPagingTest {
         withDatabaseContext { SchemaUtils.drop(RoundTripProducts) }
     }
 
+    // region column types
+
     @Test
     fun `given a decimal sort column, when paging past the first page, then every row is visited in order`() {
         assertPagingMatchesOrdering("price", RoundTripProducts.price)
@@ -91,6 +93,8 @@ class CursorRoundTripPagingTest {
     fun `given a duration sort column, when paging past the first page, then every row is visited in order`() {
         assertPagingMatchesOrdering("warranty", RoundTripProducts.warranty)
     }
+
+    // endregion
 
     private fun assertPagingMatchesOrdering(sortName: String, column: Column<*>) {
         val expected = withDatabaseContext {

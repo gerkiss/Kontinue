@@ -16,6 +16,8 @@ private object ComponentTable : Table("component_table") {
 
 class ValueComponentTest {
 
+    // region eq
+
     @Test
     fun `given ValueComponent with non-null pivot, when eq, then column equals pivotValue`() {
         val field = BoundSortField(
@@ -43,6 +45,10 @@ class ValueComponentTest {
             assertEquals(expected, component.eq().toString())
         }
     }
+
+    // endregion
+
+    // region after
 
     @Test
     fun `given ValueComponent with ASC direction and non-null pivot, when after, then column is greater than pivot`() {
@@ -82,4 +88,7 @@ class ValueComponentTest {
 
         assertNull(component.after())
     }
+
+    // endregion
+
 }

@@ -17,6 +17,8 @@ private object ResolverIdTable : IntIdTable("resolver_id_table")
 
 class ResultRowReferenceResolverTest {
 
+    // region resolve
+
     @Test
     fun `given int column, when resolved, then returns int value from row`() {
         val row = ResultRow.createAndFillValues(mapOf(ResolverTable.id to 42))
@@ -56,5 +58,8 @@ class ResultRowReferenceResolverTest {
 
         assertNull(result)
     }
+
+    // endregion
+
 }
 

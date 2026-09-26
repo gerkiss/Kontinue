@@ -8,6 +8,8 @@ import kotlin.test.assertEquals
 
 class NullComponentTest {
 
+    // region eq
+
     @Test
     fun `given NullComponent, when eq, then expression equals pivotExpression`() {
         val expression = intLiteral(0)
@@ -19,6 +21,10 @@ class NullComponentTest {
             assertEquals(expected, component.eq().toString())
         }
     }
+
+    // endregion
+
+    // region after
 
     @Test
     fun `given NullComponent with ASC direction, when after, then expression is greater than pivotExpression`() {
@@ -43,4 +49,7 @@ class NullComponentTest {
             assertEquals(expected, component.after().toString())
         }
     }
+
+    // endregion
+
 }
