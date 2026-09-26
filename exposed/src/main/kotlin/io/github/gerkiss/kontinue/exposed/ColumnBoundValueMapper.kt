@@ -27,3 +27,11 @@ internal class ColumnBoundValueMapper<T : Comparable<T>>(
 
     override fun toString(value: T?): String? = value?.let { codec.encode(it) }
 }
+
+@Suppress("UNCHECKED_CAST")
+internal fun <T : Comparable<T>> SortFieldValueMapper<T>.exposedColumnBoundValueMapper(): ColumnBoundValueMapper<T> =
+    this as? ColumnBoundValueMapper<T>
+        ?: throw IllegalArgumentException(
+            "Sort field value mapper of type '${this::class.simpleName ?: this::class.java.name}' " +
+                "is not bound to an Exposed column. Declare sort fields through the Exposed registry builder."
+        )

@@ -55,7 +55,7 @@ private fun SortFieldRegistry.rebasedOn(alias: Alias<*>): SortFieldRegistry {
 private fun <T : Comparable<T>> SortField<T>.rebase(alias: Alias<*>): SortField<T> {
     val column = reference.exposedColumnReference().column
     val aliased = Column(alias, column.name, column.columnType) as Column<T?>
-    val codec = (valueMapper as ColumnBoundValueMapper<T>).codec
+    val codec = valueMapper.exposedColumnBoundValueMapper().codec
 
     return copy(
         reference = ColumnReference.from(aliased),

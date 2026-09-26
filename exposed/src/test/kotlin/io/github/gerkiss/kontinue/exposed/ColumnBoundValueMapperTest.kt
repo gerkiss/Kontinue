@@ -1,6 +1,7 @@
 package io.github.gerkiss.kontinue.exposed
 
 import io.github.gerkiss.kontinue.core.InvalidCursorException
+import io.github.gerkiss.kontinue.core.stubs.sortFieldValueMapperStub
 import io.github.gerkiss.kontinue.exposed.stubs.cursorValueCodecStub
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -78,6 +79,28 @@ class ColumnBoundValueMapperTest {
 
         assertEquals(1.0, captured)
         assertEquals("42", result)
+    }
+
+    // endregion
+
+    // region exposedColumnBoundValueMapper
+
+    @Test
+    fun `given ColumnBoundValueMapper, when exposedColumnBoundValueMapper is called, then same mapper is returned`() {
+        val mapper = ColumnBoundValueMapper(MapperTable.score, cursorValueCodecStub<Double>())
+
+        assertEquals(mapper, mapper.exposedColumnBoundValueMapper())
+    }
+
+    @Test
+    fun `given a mapper of another port, when exposedColumnBoundValueMapper is called, then IllegalArgumentException is thrown`() {
+        val foreign = sortFieldValueMapperStub<Double>()
+
+        val exception = assertFailsWith<IllegalArgumentException> {
+            foreign.exposedColumnBoundValueMapper()
+        }
+
+        assertContains(exception.message.orEmpty(), "SortFieldValueMapperStub")
     }
 
     // endregion
