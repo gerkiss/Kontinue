@@ -10,7 +10,7 @@ fun rawRequest(
     sorts: List<String> = emptyList()
 ): RawPageRequest = RawPageRequest(pageSize = pageSize, cursor = cursor, sorts = sorts)
 
-/** The raw request this pagination makes of the given query parameters. */
+/** The page request this pagination reads out of the given query parameters. */
 fun Pagination.request(
     pageSize: String? = null,
     cursor: String? = null,
