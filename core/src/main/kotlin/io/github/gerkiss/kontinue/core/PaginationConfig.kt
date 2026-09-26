@@ -8,10 +8,24 @@ package io.github.gerkiss.kontinue.core
  * @param maxPageSize The largest page a client may ask for. It stays below [Int.MAX_VALUE]
  * because a page is fetched with room for one row beyond it, which is what reveals whether a
  * next page exists.
+ * @param defaultSortDirection The direction for a sort that names none — a request of "title"
+ * rather than "title,desc" — and for a [TieBreakerField] declared without one.
  * @param nullableSortFieldPolicy Whether a client may sort by a field that is nullable. Rejecting
  * one is a request failure, not a declaration failure: registering a nullable field stays legal,
  * and only a request that asks to order by it is turned away. When they are allowed,
  * [nullSortOrder] decides where their null rows land.
+ * @param nullSortOrder Where the null rows of a nullable sort field land: before every value or
+ * after every value. SQL leaves this to the dialect, so it is decided here and written into the
+ * ordering explicitly, which is also what lets a cursor page across the null boundary.
+ * @param duplicateSortPolicy What to do when a request names one field twice, which it can do
+ * under two spellings — "title" and "books.title" are the same field once resolved. Rejected by
+ * default; [DuplicateSortPolicy.FIRST_WINS] and [DuplicateSortPolicy.LAST_WINS] keep one of them
+ * and report the rest in [PageMetadata.duplicateSorts].
+ * @param unsupportedSortFieldPolicy Whether a client may name a field no registry knows. Rejected
+ * by default, because the alternative is a page ordered differently from what was asked for, with
+ * nothing in the response saying so except [PageMetadata.ignoredSorts]. Set it to
+ * [UnsupportedSortFieldPolicy.IGNORE] where a client is expected to send sorts the schema may not
+ * have.
  * @param unlimitedPageSizePolicy What a requested page size of 0 means, which is a request for
  * every row at once. Rejected by default, so the page cap cannot be lifted from outside; an
  * application that wants the whole result builds its own [PageRequest] instead.
@@ -26,7 +40,7 @@ public data class PaginationConfig(
     val nullableSortFieldPolicy: NullableSortFieldPolicy = NullableSortFieldPolicy.ALLOW,
     val nullSortOrder: NullSortOrder = NullSortOrder.NULLS_LAST,
     val duplicateSortPolicy: DuplicateSortPolicy = DuplicateSortPolicy.ERROR,
-    val unsupportedSortFieldPolicy: UnsupportedSortFieldPolicy = UnsupportedSortFieldPolicy.IGNORE,
+    val unsupportedSortFieldPolicy: UnsupportedSortFieldPolicy = UnsupportedSortFieldPolicy.ERROR,
     val unlimitedPageSizePolicy: UnlimitedPageSizePolicy = UnlimitedPageSizePolicy.ERROR,
     val cursorVersion: Int = 1
 ) {
