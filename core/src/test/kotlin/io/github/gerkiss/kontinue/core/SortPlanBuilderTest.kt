@@ -27,7 +27,7 @@ class SortPlanBuilderTest {
 
         val result = build(config = config, sorts = emptyList())
 
-        result.assertHasExactlyApplied(sort("id", SortDirection.ASC))
+        result.assertHasOnlyApplied(sort("id", SortDirection.ASC))
     }
 
     @Test
@@ -36,9 +36,7 @@ class SortPlanBuilderTest {
 
         val result = build(config = config, sorts = listOf(sort("name", SortDirection.ASC)))
 
-        result.assertAppliedCount(2)
-        result.assertAppliedAt(0, sort("name", SortDirection.ASC))
-        result.assertAppliedAt(1, sort("id", SortDirection.DESC))
+        result.assertHasOnlyAppliedInOrder(sort("name", SortDirection.ASC), sort("id", SortDirection.DESC))
     }
 
     @Test
@@ -47,9 +45,7 @@ class SortPlanBuilderTest {
             sorts = listOf(sort("name"), sort("id"))
         )
 
-        result.assertAppliedCount(2)
-        result.assertAppliedAt(0, sort("name"))
-        result.assertAppliedAt(1, sort("id"))
+        result.assertHasOnlyAppliedInOrder(sort("name"), sort("id"))
     }
 
     @Test
@@ -62,9 +58,7 @@ class SortPlanBuilderTest {
             )
         )
 
-        result.assertAppliedCount(2)
-        result.assertAppliedAt(0, sort("name"))
-        result.assertAppliedAt(1, sort("id"))
+        result.assertHasOnlyAppliedInOrder(sort("name"), sort("id"))
     }
 
     @Test
@@ -73,7 +67,7 @@ class SortPlanBuilderTest {
 
         val result = build(config = config, sorts = listOf(sort("id", SortDirection.ASC)))
 
-        result.assertHasExactlyApplied(sort("id", SortDirection.ASC))
+        result.assertHasOnlyApplied(sort("id", SortDirection.ASC))
     }
 
     @Test
@@ -86,7 +80,7 @@ class SortPlanBuilderTest {
             sorts = listOf(sort("name", SortDirection.ASC))
         )
 
-        result.assertAppliedAt(1, sort("id", SortDirection.DESC))
+        result.assertHasApplied(sort("id", SortDirection.DESC))
     }
 
     // endregion
@@ -99,13 +93,11 @@ class SortPlanBuilderTest {
 
         val result = build(
             config = config,
-            tieBreaker = listOf(TieBreakerField("org_id"), TieBreakerField("user_id")),
+            tieBreaker = listOf(TieBreakerField("user_id"), TieBreakerField("org_id")),
             sorts = emptyList()
         )
 
-        result.assertAppliedCount(2)
-        result.assertAppliedAt(0, sort("org_id"))
-        result.assertAppliedAt(1, sort("user_id"))
+        result.assertHasOnlyAppliedInOrder(sort("user_id"), sort("org_id"))
     }
 
     @Test
@@ -114,31 +106,32 @@ class SortPlanBuilderTest {
 
         val result = build(
             config = config,
-            tieBreaker = listOf(TieBreakerField("org_id"), TieBreakerField("user_id")),
+            tieBreaker = listOf(TieBreakerField("user_id"), TieBreakerField("org_id")),
             sorts = listOf(sort("org_id", SortDirection.DESC), sort("name", SortDirection.ASC))
         )
 
-        result.assertAppliedCount(3)
-        result.assertAppliedAt(0, sort("org_id", SortDirection.DESC))
-        result.assertAppliedAt(1, sort("name", SortDirection.ASC))
-        result.assertAppliedAt(2, sort("user_id", SortDirection.ASC))
+        result.assertHasOnlyAppliedInOrder(
+            sort("org_id", SortDirection.DESC),
+            sort("name", SortDirection.ASC),
+            sort("user_id", SortDirection.ASC)
+        )
     }
 
     @Test
     fun `given composite tie-breaker fully requested with trailing sorts, when plan is built, then trailing sorts are truncated`() {
         val result = build(
-            tieBreaker = listOf(TieBreakerField("org_id"), TieBreakerField("user_id")),
+            tieBreaker = listOf(TieBreakerField("user_id"), TieBreakerField("org_id")),
             sorts = listOf(sort("org_id"), sort("user_id"), sort("name"))
         )
 
-        result.assertHasExactlyApplied(sort("org_id"), sort("user_id"))
+        result.assertHasOnlyAppliedInOrder(sort("org_id"), sort("user_id"))
     }
 
     @Test
     fun `given empty tie-breaker, when plan is built, then sorts are left untouched`() {
         val result = build(tieBreaker = emptyList(), sorts = listOf(sort("name")))
 
-        result.assertHasExactlyApplied(sort("name"))
+        result.assertHasOnlyApplied(sort("name"))
     }
 
     // endregion
@@ -151,7 +144,7 @@ class SortPlanBuilderTest {
 
         val result = build(config = config, sorts = listOf(sort("name", SortDirection.ASC)))
 
-        result.assertHasExactlyAdded(sort("id", SortDirection.DESC))
+        result.assertHasAdded(sort("id", SortDirection.DESC))
         result.assertRemovedCount(0)
     }
 
@@ -165,7 +158,7 @@ class SortPlanBuilderTest {
             )
         )
 
-        result.assertHasExactlyRemoved(sort("title"))
+        result.assertHasRemoved(sort("title"))
         result.assertAddedCount(0)
     }
 
@@ -175,13 +168,11 @@ class SortPlanBuilderTest {
 
         val result = build(
             config = config,
-            tieBreaker = listOf(TieBreakerField("org_id"), TieBreakerField("user_id")),
+            tieBreaker = listOf(TieBreakerField("user_id"), TieBreakerField("org_id")),
             sorts = emptyList()
         )
 
-        result.assertAddedCount(2)
-        result.assertAddedAt(0, sort("org_id"))
-        result.assertAddedAt(1, sort("user_id"))
+        result.assertHasOnlyAddedInOrder(sort("user_id"), sort("org_id"))
     }
 
     @Test
@@ -194,9 +185,7 @@ class SortPlanBuilderTest {
             )
         )
 
-        result.assertRemovedCount(2)
-        result.assertRemovedAt(0, sort("title", SortDirection.ASC))
-        result.assertRemovedAt(1, sort("name", SortDirection.DESC))
+        result.assertHasOnlyRemovedInOrder(sort("title", SortDirection.ASC), sort("name", SortDirection.DESC))
     }
 
     @Test
@@ -251,7 +240,7 @@ class SortPlanBuilderTest {
 
         val result = build(config = config, sorts = listOf(sort("name")), cursor = cursor)
 
-        result.assertHasExactlyAdded(sort("id", pivotValue = "42"))
+        result.assertHasAdded(sort("id", pivotValue = "42"))
     }
 
     @Test

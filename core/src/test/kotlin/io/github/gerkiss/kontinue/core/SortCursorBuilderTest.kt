@@ -1,6 +1,10 @@
 package io.github.gerkiss.kontinue.core
 
 import io.github.gerkiss.kontinue.core.helpers.anchor
+import io.github.gerkiss.kontinue.core.helpers.assertAnchorCount
+import io.github.gerkiss.kontinue.core.helpers.assertHasOnlyAnchors
+import io.github.gerkiss.kontinue.core.helpers.assertHasOnlyAnchorsInOrder
+import io.github.gerkiss.kontinue.core.helpers.assertVersion
 import io.github.gerkiss.kontinue.core.helpers.boundPlan
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.core.helpers.sort
@@ -25,7 +29,7 @@ class SortCursorBuilderTest {
 
         val cursor = builder.build(config, plan, referenceResolver)
 
-        assertEquals(emptyList(), cursor.anchors)
+        cursor.assertAnchorCount(0)
     }
 
     @Test
@@ -40,9 +44,7 @@ class SortCursorBuilderTest {
 
         val cursor = builder.build(config, plan, referenceResolver)
 
-        val expected = anchor("id", SortDirection.ASC, value = "1")
-        assertEquals(1, cursor.anchors.size)
-        assertEquals(expected, cursor.anchors[0])
+        cursor.assertHasOnlyAnchors(anchor("id", SortDirection.ASC, value = "1"))
     }
 
     @Test
@@ -61,9 +63,7 @@ class SortCursorBuilderTest {
 
         val cursor = builder.build(config, plan, referenceResolver)
 
-        val expected = anchor("score", SortDirection.DESC, value = null)
-        assertEquals(1, cursor.anchors.size)
-        assertEquals(expected, cursor.anchors[0])
+        cursor.assertHasOnlyAnchors(anchor("score", SortDirection.DESC, value = null))
     }
 
     @Test
@@ -80,7 +80,7 @@ class SortCursorBuilderTest {
             sort = sort2,
             field = sortField(reference = nameRef, name = "name", valueMapper = toStringValueMapper { it })
         )
-        val plan = boundPlan(bound1, bound2)
+        val plan = boundPlan(bound2, bound1)
         val referenceResolver = sortFieldReferenceResolverStub {
             onResolve = { ref ->
                 when {
@@ -93,11 +93,10 @@ class SortCursorBuilderTest {
 
         val cursor = builder.build(config, plan, referenceResolver)
 
-        val expectedFirst = anchor("id", SortDirection.ASC, value = "1")
-        val expectedSecond = anchor("name", SortDirection.DESC, value = "foo")
-        assertEquals(2, cursor.anchors.size)
-        assertEquals(expectedFirst, cursor.anchors[0])
-        assertEquals(expectedSecond, cursor.anchors[1])
+        cursor.assertHasOnlyAnchorsInOrder(
+            anchor("name", SortDirection.DESC, value = "foo"),
+            anchor("id", SortDirection.ASC, value = "1")
+        )
     }
 
     // endregion
@@ -111,7 +110,7 @@ class SortCursorBuilderTest {
 
         val cursor = builder.build(paginationConfig { cursorVersion = 7 }, plan, referenceResolver)
 
-        assertEquals(7, cursor.version)
+        cursor.assertVersion(7)
     }
 
     // endregion

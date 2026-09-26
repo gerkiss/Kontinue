@@ -1,8 +1,6 @@
 package io.github.gerkiss.kontinue.exposed.helpers
 
 import io.github.gerkiss.kontinue.exposed.OrderByEntry
-import org.jetbrains.exposed.v1.core.Expression
-import org.jetbrains.exposed.v1.core.SortOrder
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
@@ -18,18 +16,23 @@ private fun assertOrderByEntry(expected: OrderByEntry, actual: OrderByEntry?) {
 
 // region orderBy
 
-internal fun List<OrderByEntry>.assertHasOrderBy(expected: OrderByEntry) =
-    assertOrderByEntry(expected, firstOrNull { it.expression == expected.expression })
+internal fun List<OrderByEntry>.assertHasOrderBy(vararg entries: OrderByEntry) =
+    entries.forEach { assertOrderByEntry(it, firstOrNull { e -> e.expression == it.expression }) }
 
-internal fun List<OrderByEntry>.assertHasExactlyOrderBy(vararg expected: OrderByEntry) {
-    assertOrderByCount(expected.size)
-    expected.forEach { assertHasOrderBy(it) }
+internal fun List<OrderByEntry>.assertHasOnlyOrderBy(vararg entries: OrderByEntry) {
+    assertOrderByCount(entries.size)
+    assertHasOrderBy(*entries)
 }
 
-internal fun List<OrderByEntry>.assertOrderByAt(index: Int, expression: Expression<*>, sortOrder: SortOrder) {
-    val entry = getOrNull(index)
-    assertNotNull(entry, "Expected an orderBy entry at index $index, but list has only $size element(s)")
-    assertOrderByEntry(OrderByEntry(expression, sortOrder), entry)
+internal fun List<OrderByEntry>.assertHasOnlyOrderByInOrder(vararg entries: OrderByEntry) {
+    assertOrderByCount(entries.size)
+    entries.forEachIndexed { index, entry -> assertOrderByAt(index, entry) }
+}
+
+internal fun List<OrderByEntry>.assertOrderByAt(index: Int, entry: OrderByEntry) {
+    val actual = getOrNull(index)
+    assertNotNull(actual, "Expected an orderBy entry at index $index, but list has only $size element(s)")
+    assertOrderByEntry(entry, actual)
 }
 
 internal fun List<OrderByEntry>.assertOrderByCount(count: Int) =

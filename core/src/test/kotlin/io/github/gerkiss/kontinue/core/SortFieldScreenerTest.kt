@@ -1,12 +1,21 @@
 package io.github.gerkiss.kontinue.core
 
+import io.github.gerkiss.kontinue.core.helpers.assertDuplicatesCount
+import io.github.gerkiss.kontinue.core.helpers.assertHasOnlyDuplicates
+import io.github.gerkiss.kontinue.core.helpers.assertHasOnlyDuplicatesInOrder
+import io.github.gerkiss.kontinue.core.helpers.assertHasOnlyIgnored
+import io.github.gerkiss.kontinue.core.helpers.assertHasOnlyIgnoredInOrder
+import io.github.gerkiss.kontinue.core.helpers.assertHasOnlySupported
+import io.github.gerkiss.kontinue.core.helpers.assertHasOnlySupportedInOrder
+import io.github.gerkiss.kontinue.core.helpers.assertHasSupported
+import io.github.gerkiss.kontinue.core.helpers.assertIgnoredCount
+import io.github.gerkiss.kontinue.core.helpers.assertSupportedCount
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.core.helpers.sort
-import io.github.gerkiss.kontinue.core.stubs.SortFieldReferenceStub
 import io.github.gerkiss.kontinue.core.helpers.sortField
+import io.github.gerkiss.kontinue.core.stubs.SortFieldReferenceStub
 import kotlin.test.Test
 import kotlin.test.assertContains
-import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class SortFieldScreenerTest {
@@ -40,30 +49,30 @@ class SortFieldScreenerTest {
     fun `given no sorts, when screened, then every list is empty`() {
         val result = screen(paginationConfig())
 
-        assertEquals(emptyList(), result.supported)
-        assertEquals(emptyList(), result.ignored)
-        assertEquals(emptyList(), result.duplicates)
+        result.assertSupportedCount(0)
+        result.assertIgnoredCount(0)
+        result.assertDuplicatesCount(0)
     }
 
     @Test
     fun `given a simple name, when screened, then it is qualified with the table it resolved to`() {
         val result = screen(paginationConfig(), sort("name"))
 
-        assertEquals(listOf(sort("books.name")), result.supported)
+        result.assertHasSupported(sort("books.name"))
     }
 
     @Test
     fun `given an already qualified name, when screened, then it is left as it is`() {
         val result = screen(paginationConfig(), sort("books.name"))
 
-        assertEquals(listOf(sort("books.name")), result.supported)
+        result.assertHasSupported(sort("books.name"))
     }
 
     @Test
     fun `given sorts naming registered fields, when screened, then all are supported in request order`() {
         val result = screen(paginationConfig(), sort("name"), sort("id"))
 
-        assertEquals(listOf(sort("books.name"), sort("books.id")), result.supported)
+        result.assertHasOnlySupportedInOrder(sort("books.name"), sort("books.id"))
     }
 
     @Test
@@ -72,7 +81,7 @@ class SortFieldScreenerTest {
 
         val result = screen(paginationConfig(), sort("id"), registries = registries)
 
-        assertEquals(listOf(sort("books.id")), result.supported)
+        result.assertHasOnlySupported(sort("books.id"))
     }
 
     @Test
@@ -81,7 +90,7 @@ class SortFieldScreenerTest {
 
         val result = screen(paginationConfig(), sort("authors.id"), registries = registries)
 
-        assertEquals(listOf(sort("authors.id")), result.supported)
+        result.assertHasOnlySupported(sort("authors.id"))
     }
 
     // endregion
@@ -94,8 +103,8 @@ class SortFieldScreenerTest {
 
         val result = screen(config, sort("unknown"), sort("name"))
 
-        assertEquals(listOf(sort("books.name")), result.supported)
-        assertEquals(listOf(sort("unknown")), result.ignored)
+        result.assertHasOnlySupported(sort("books.name"))
+        result.assertHasOnlyIgnored(sort("unknown"))
     }
 
     @Test
@@ -104,7 +113,7 @@ class SortFieldScreenerTest {
 
         val result = screen(config, sort("unknown"), sort("name"), sort("other"))
 
-        assertEquals(listOf(sort("unknown"), sort("other")), result.ignored)
+        result.assertHasOnlyIgnoredInOrder(sort("unknown"), sort("other"))
     }
 
     @Test
@@ -156,7 +165,7 @@ class SortFieldScreenerTest {
 
         val result = screen(config, sort("score"))
 
-        assertEquals(listOf(sort("books.score")), result.supported)
+        result.assertHasSupported(sort("books.score"))
     }
 
     // endregion
@@ -199,7 +208,7 @@ class SortFieldScreenerTest {
 
         val result = screen(config, sort("name"), sort("name", SortDirection.DESC))
 
-        assertEquals(listOf(sort("books.name")), result.supported)
+        result.assertHasOnlySupported(sort("books.name"))
     }
 
     @Test
@@ -208,7 +217,7 @@ class SortFieldScreenerTest {
 
         val result = screen(config, sort("name"), sort("name", SortDirection.DESC))
 
-        assertEquals(listOf(sort("books.name", SortDirection.DESC)), result.duplicates)
+        result.assertHasOnlyDuplicates(sort("books.name", SortDirection.DESC))
     }
 
     @Test
@@ -217,7 +226,40 @@ class SortFieldScreenerTest {
 
         val result = screen(config, sort("name"), sort("name", SortDirection.DESC))
 
-        assertEquals(listOf(sort("books.name", SortDirection.DESC)), result.supported)
+        result.assertHasOnlySupported(sort("books.name", SortDirection.DESC))
+    }
+
+    @Test
+    fun `given several duplicate sort fields and the FIRST_WINS policy, when screened, then duplicate sorts keep request order`() {
+        val config = paginationConfig { duplicateSortPolicy = DuplicateSortPolicy.FIRST_WINS }
+
+        val result = screen(
+            config,
+            sort("name"),
+            sort("id"),
+            sort("name", SortDirection.DESC),
+            sort("id", SortDirection.DESC)
+        )
+
+        result.assertHasOnlyDuplicatesInOrder(
+            sort("books.name", SortDirection.DESC),
+            sort("books.id", SortDirection.DESC)
+        )
+    }
+
+    @Test
+    fun `given several duplicate sort fields and the LAST_WINS policy, when screened, then duplicate sorts keep request order`() {
+        val config = paginationConfig { duplicateSortPolicy = DuplicateSortPolicy.LAST_WINS }
+
+        val result = screen(
+            config,
+            sort("name"),
+            sort("id"),
+            sort("name", SortDirection.DESC),
+            sort("id", SortDirection.DESC)
+        )
+
+        result.assertHasOnlyDuplicatesInOrder(sort("books.name"), sort("books.id"))
     }
 
     @Test
@@ -226,7 +268,7 @@ class SortFieldScreenerTest {
 
         val result = screen(config, sort("name"), sort("name", SortDirection.DESC))
 
-        assertEquals(listOf(sort("books.name")), result.duplicates)
+        result.assertHasOnlyDuplicates(sort("books.name"))
     }
 
     @Test
@@ -236,7 +278,7 @@ class SortFieldScreenerTest {
 
             val result = screen(config, sort("name"), sort("id", SortDirection.DESC))
 
-            assertEquals(listOf(sort("books.name"), sort("books.id", SortDirection.DESC)), result.supported)
+            result.assertHasOnlySupported(sort("books.name"), sort("books.id", SortDirection.DESC))
         }
     }
 
@@ -247,7 +289,7 @@ class SortFieldScreenerTest {
 
             val result = screen(config, sort("name"), sort("id"))
 
-            assertEquals(emptyList(), result.duplicates)
+            result.assertDuplicatesCount(0)
         }
     }
 
@@ -257,7 +299,7 @@ class SortFieldScreenerTest {
 
         val result = screen(config, sort("name"), sort("name"))
 
-        assertEquals(listOf(sort("books.name")), result.supported)
+        result.assertHasOnlySupported(sort("books.name"))
     }
 
     // endregion

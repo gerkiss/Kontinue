@@ -4,8 +4,8 @@ import io.github.gerkiss.kontinue.core.*
 import io.github.gerkiss.kontinue.core.helpers.boundPlan
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.core.helpers.sort
-import io.github.gerkiss.kontinue.exposed.helpers.assertHasExactlyOrderBy
-import io.github.gerkiss.kontinue.exposed.helpers.assertOrderByAt
+import io.github.gerkiss.kontinue.exposed.helpers.assertHasOnlyOrderBy
+import io.github.gerkiss.kontinue.exposed.helpers.assertHasOnlyOrderByInOrder
 import io.github.gerkiss.kontinue.exposed.helpers.assertOrderByCount
 import io.github.gerkiss.kontinue.exposed.stubs.nullFlagSpecBuilderStub
 import kotlin.test.Test
@@ -42,7 +42,7 @@ class OrderByBuilderTest {
 
         val result = builder.build(paginationConfig(), boundPlan(bound))
 
-        result.assertHasExactlyOrderBy(OrderByEntry(OrderByTable.id, SortOrder.DESC))
+        result.assertHasOnlyOrderBy(OrderByEntry(OrderByTable.id, SortOrder.DESC))
     }
 
     @Test
@@ -57,7 +57,7 @@ class OrderByBuilderTest {
 
         val result = builder.build(paginationConfig(), boundPlan(bound))
 
-        result.assertHasExactlyOrderBy(OrderByEntry(OrderByTable.id, SortOrder.ASC))
+        result.assertHasOnlyOrderBy(OrderByEntry(OrderByTable.id, SortOrder.ASC))
     }
 
     @Test
@@ -80,10 +80,11 @@ class OrderByBuilderTest {
 
         val result = builder.build(config, boundPlan(boundName, boundScore))
 
-        result.assertOrderByCount(3)
-        result.assertOrderByAt(0, OrderByTable.name, SortOrder.DESC)
-        result.assertOrderByAt(1, nullFlagExpression, SortOrder.ASC)
-        result.assertOrderByAt(2, OrderByTable.score, SortOrder.ASC)
+        result.assertHasOnlyOrderByInOrder(
+            OrderByEntry(OrderByTable.name, SortOrder.DESC),
+            OrderByEntry(nullFlagExpression, SortOrder.ASC),
+            OrderByEntry(OrderByTable.score, SortOrder.ASC)
+        )
     }
 
     // endregion

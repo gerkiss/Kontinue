@@ -15,15 +15,15 @@ fun assertBoundSortField(expected: BoundSortField<*>, actual: BoundSortField<*>?
     assertSortField(expected.field, actual.field)
 }
 
+fun BoundSortPlan.assertHasOnlyBoundInOrder(vararg entries: Pair<SortSpec, SortField<*>>) {
+    assertBoundCount(entries.size)
+    entries.forEachIndexed { index, (sort, field) -> assertBoundAt(index, sort, field) }
+}
+
 fun BoundSortPlan.assertBoundAt(index: Int, sort: SortSpec, field: SortField<*>) {
     val entry = fields.getOrNull(index)
     assertNotNull(entry, "Expected a bound field at index $index, but the plan holds only ${fields.size}")
     assertBoundSortField(BoundSortField(sort = sort, field = field), entry)
-}
-
-fun BoundSortPlan.assertHasExactlyBound(vararg entries: Pair<SortSpec, SortField<*>>) {
-    assertBoundCount(entries.size)
-    entries.forEachIndexed { index, (sort, field) -> assertBoundAt(index, sort, field) }
 }
 
 fun BoundSortPlan.assertBoundCount(count: Int) =

@@ -7,8 +7,11 @@ import io.github.gerkiss.kontinue.core.SortSpec
 
 fun SortPlan.assertHasApplied(vararg sorts: SortSpec) = applied.assertHasSorts(*sorts)
 
-fun SortPlan.assertHasExactlyApplied(vararg sorts: SortSpec) =
-    applied.assertHasExactlySorts(*sorts, label = "applied sort")
+fun SortPlan.assertHasOnlyApplied(vararg sorts: SortSpec) =
+    applied.assertHasOnlySorts(*sorts, label = "applied sort")
+
+fun SortPlan.assertHasOnlyAppliedInOrder(vararg sorts: SortSpec) =
+    applied.assertHasOnlySortsInOrder(*sorts, label = "applied sort")
 
 fun SortPlan.assertAppliedAt(index: Int, sort: SortSpec) = applied.assertSortAt(index, sort)
 
@@ -18,8 +21,13 @@ fun SortPlan.assertAppliedCount(count: Int) = applied.assertSortCount(count, "ap
 
 // region added
 
-fun SortPlan.assertHasExactlyAdded(vararg sorts: SortSpec) =
-    added.assertHasExactlySorts(*sorts, label = "added sort")
+fun SortPlan.assertHasAdded(vararg sorts: SortSpec) = added.assertHasSorts(*sorts)
+
+fun SortPlan.assertHasOnlyAdded(vararg sorts: SortSpec) =
+    added.assertHasOnlySorts(*sorts, label = "added sort")
+
+fun SortPlan.assertHasOnlyAddedInOrder(vararg sorts: SortSpec) =
+    added.assertHasOnlySortsInOrder(*sorts, label = "added sort")
 
 fun SortPlan.assertAddedAt(index: Int, sort: SortSpec) = added.assertSortAt(index, sort)
 
@@ -29,8 +37,13 @@ fun SortPlan.assertAddedCount(count: Int) = added.assertSortCount(count, "added 
 
 // region removed
 
-fun SortPlan.assertHasExactlyRemoved(vararg sorts: SortSpec) =
-    removed.assertHasExactlySorts(*sorts, label = "removed sort")
+fun SortPlan.assertHasRemoved(vararg sorts: SortSpec) = removed.assertHasSorts(*sorts)
+
+fun SortPlan.assertHasOnlyRemoved(vararg sorts: SortSpec) =
+    removed.assertHasOnlySorts(*sorts, label = "removed sort")
+
+fun SortPlan.assertHasOnlyRemovedInOrder(vararg sorts: SortSpec) =
+    removed.assertHasOnlySortsInOrder(*sorts, label = "removed sort")
 
 fun SortPlan.assertRemovedAt(index: Int, sort: SortSpec) = removed.assertSortAt(index, sort)
 

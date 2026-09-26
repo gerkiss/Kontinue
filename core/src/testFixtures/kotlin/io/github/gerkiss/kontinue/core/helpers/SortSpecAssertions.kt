@@ -14,15 +14,20 @@ fun assertSort(expected: SortSpec, actual: SortSpec?) {
 fun List<SortSpec>.assertHasSorts(vararg sorts: SortSpec) =
     sorts.forEach { assertSort(it, firstOrNull { s -> s.field == it.field }) }
 
-fun List<SortSpec>.assertHasExactlySorts(vararg sorts: SortSpec, label: String = "sort") {
+fun List<SortSpec>.assertHasOnlySorts(vararg sorts: SortSpec, label: String = "sort") {
     assertSortCount(sorts.size, label)
     assertHasSorts(*sorts)
 }
 
+fun List<SortSpec>.assertHasOnlySortsInOrder(vararg sorts: SortSpec, label: String = "sort") {
+    assertSortCount(sorts.size, label)
+    sorts.forEachIndexed { index, sort -> assertSortAt(index, sort) }
+}
+
 fun List<SortSpec>.assertSortAt(index: Int, sort: SortSpec) {
-    val entry = getOrNull(index)
-    assertNotNull(entry, "Expected sort at index $index, but list has only $size element(s)")
-    assertSort(sort, entry)
+    val actual = getOrNull(index)
+    assertNotNull(actual, "Expected sort at index $index, but list has only $size element(s)")
+    assertSort(sort, actual)
 }
 
 fun List<SortSpec>.assertSortCount(count: Int, label: String = "sort") =

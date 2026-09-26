@@ -34,7 +34,7 @@ class SortPlanBinderTest {
 
         val result = binder.bind(listOf(registry1, registry2), listOf(sort))
 
-        result.assertHasExactlyBound(sort to registry2.fields[0])
+        result.assertHasOnlyBoundInOrder(sort to registry2.fields[0])
     }
 
     @Test
@@ -45,7 +45,7 @@ class SortPlanBinderTest {
 
         val result = binder.bind(listOf(registry1, registry2), listOf(sort))
 
-        result.assertHasExactlyBound(sort to registry1.fields[0])
+        result.assertHasOnlyBoundInOrder(sort to registry1.fields[0])
     }
 
     @Test
@@ -56,7 +56,7 @@ class SortPlanBinderTest {
 
         val result = binder.bind(listOf(registry1, registry2), listOf(sort))
 
-        result.assertHasExactlyBound(sort to registry2.fields[0])
+        result.assertHasOnlyBoundInOrder(sort to registry2.fields[0])
     }
 
     @Test
@@ -66,15 +66,15 @@ class SortPlanBinderTest {
             sortField<String>(name = "name", table = "test_table")
         )
         val sorts = listOf(
-            sort("id", SortDirection.ASC),
-            sort("name", SortDirection.DESC)
+            sort("name", SortDirection.DESC),
+            sort("id", SortDirection.ASC)
         )
 
         val result = binder.bind(listOf(registry), sorts)
 
-        result.assertHasExactlyBound(
-            sorts[0] to registry.fields[0],
-            sorts[1] to registry.fields[1]
+        result.assertHasOnlyBoundInOrder(
+            sorts[0] to registry.fields[1],
+            sorts[1] to registry.fields[0]
         )
     }
 

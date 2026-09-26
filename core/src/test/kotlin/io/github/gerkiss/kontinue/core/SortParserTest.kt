@@ -1,8 +1,8 @@
 package io.github.gerkiss.kontinue.core
 
-import io.github.gerkiss.kontinue.core.helpers.assertHasExactlySorts
+import io.github.gerkiss.kontinue.core.helpers.assertHasOnlySorts
+import io.github.gerkiss.kontinue.core.helpers.assertHasOnlySortsInOrder
 import io.github.gerkiss.kontinue.core.helpers.assertHasSorts
-import io.github.gerkiss.kontinue.core.helpers.assertSortAt
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.core.helpers.sort
 import kotlin.test.Test
@@ -65,7 +65,7 @@ class SortParserTest {
     fun `given blank sort entry, when parsed, then entry is ignored`() {
         val result = parse("  ", "name,asc")
 
-        result.assertHasExactlySorts(sort("name", SortDirection.ASC))
+        result.assertHasOnlySorts(sort("name", SortDirection.ASC))
     }
 
     @Test
@@ -103,12 +103,14 @@ class SortParserTest {
     // region several sorts
 
     @Test
-    fun `given several sorts with different directions, when parsed, then each keeps its field, direction and place`() {
+    fun `given several sorts with different directions, when parsed, then exactly those sorts are produced in request order`() {
         val result = parse("name,asc", "title,desc", "score,asc")
 
-        result.assertSortAt(0, sort("name", SortDirection.ASC))
-        result.assertSortAt(1, sort("title", SortDirection.DESC))
-        result.assertSortAt(2, sort("score", SortDirection.ASC))
+        result.assertHasOnlySortsInOrder(
+            sort("name", SortDirection.ASC),
+            sort("title", SortDirection.DESC),
+            sort("score", SortDirection.ASC)
+        )
     }
 
     // endregion
