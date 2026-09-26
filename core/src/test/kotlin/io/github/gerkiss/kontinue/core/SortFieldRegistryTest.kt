@@ -12,7 +12,7 @@ import kotlin.test.assertNull
 
 class SortFieldRegistryTest {
 
-    // region Construction
+    // region construction
 
     @Test
     fun `given no fields, when registry is created, then IllegalArgumentException is thrown`() {
@@ -51,7 +51,7 @@ class SortFieldRegistryTest {
 
     // endregion
 
-    // region Tie-breaker
+    // region tie-breaker
 
     @Test
     fun `given no tie-breaker, when registry is created, then no exception is thrown`() {
@@ -158,7 +158,7 @@ class SortFieldRegistryTest {
 
     // endregion
 
-    // region Lookup
+    // region lookup
 
     @Test
     fun `given qualified name, when looked up, then exact field is returned`() {

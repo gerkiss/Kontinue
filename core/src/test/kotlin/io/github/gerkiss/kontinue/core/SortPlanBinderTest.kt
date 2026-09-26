@@ -11,7 +11,7 @@ class SortPlanBinderTest {
 
     private val binder = DefaultSortPlanBinder
 
-    // region empty
+    // region empty plan
 
     @Test
     fun `given no sorts, when bound, then the plan holds no fields`() {

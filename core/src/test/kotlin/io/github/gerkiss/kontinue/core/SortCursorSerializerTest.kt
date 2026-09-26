@@ -14,7 +14,7 @@ class SortCursorSerializerTest {
     private fun encodeBase64(json: String) = Base64.UrlSafe.encode(json.toByteArray(Charsets.UTF_8))
     private fun decodeBase64(token: String) = Base64.UrlSafe.decode(token).toString(Charsets.UTF_8)
 
-    // region Serialize
+    // region serialize
 
     @Test
     fun `given a cursor, when serialized, then token is the expected base64 and decodes to expected json`() {
@@ -30,7 +30,7 @@ class SortCursorSerializerTest {
 
     // endregion
 
-    // region Deserialize
+    // region deserialize
 
     @Test
     fun `given a valid token, when deserialized, then correct cursor is returned`() {
@@ -55,7 +55,7 @@ class SortCursorSerializerTest {
 
     // endregion
 
-    // region Round-trip
+    // region round-trip
 
     @Test
     fun `given a cursor with a single anchor, when serialized then deserialized, then original cursor is returned`() {
@@ -90,7 +90,7 @@ class SortCursorSerializerTest {
 
     // endregion
 
-    // region Error handling
+    // region error handling
 
     @Test
     fun `given an invalid base64 token, when deserialized, then null is returned`() {

@@ -19,7 +19,7 @@ class SortPlanBuilderTest {
         cursor: SortCursor? = null
     ) = builder.build(config, tieBreaker, sorts, cursor)
 
-    // region Tie-breaker application
+    // region tie-breaker application
 
     @Test
     fun `given no sorts, when plan is built, then only tie-breaker is present`() {
@@ -91,7 +91,7 @@ class SortPlanBuilderTest {
 
     // endregion
 
-    // region Composite tie-breaker
+    // region composite tie-breaker
 
     @Test
     fun `given composite tie-breaker and no sorts, when plan is built, then all components are present in order`() {
@@ -143,7 +143,7 @@ class SortPlanBuilderTest {
 
     // endregion
 
-    // region removedSorts / addedSorts
+    // region removed and added sorts
 
     @Test
     fun `given tie-breaker not in requested sorts, when plan is built, then tie-breaker appears in added sorts`() {
@@ -211,7 +211,7 @@ class SortPlanBuilderTest {
 
     // endregion
 
-    // region Cursor binding
+    // region cursor binding
 
     @Test
     fun `given null cursor, when plan is built, then no pivot values are applied`() {

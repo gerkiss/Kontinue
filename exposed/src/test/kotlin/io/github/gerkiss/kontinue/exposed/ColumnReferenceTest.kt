@@ -21,7 +21,7 @@ private object ReferenceIdTable : IntIdTable("reference_id_table")
 
 class ColumnReferenceTest {
 
-    // region from
+    // region isNullable
 
     @Test
     fun `given nullable column, when isNullable is accessed, then it returns true`() {
@@ -36,6 +36,10 @@ class ColumnReferenceTest {
 
         assertFalse(reference.isNullable)
     }
+
+    // endregion
+
+    // region from
 
     @Test
     fun `given non-nullable column, when from is called, then column is stored as nullable type`() {

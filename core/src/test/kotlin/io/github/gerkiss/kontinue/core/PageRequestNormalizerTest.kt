@@ -22,7 +22,7 @@ class PageRequestNormalizerTest {
         cursorSerializer = cursorSerializer
     )
 
-    // region Page size
+    // region page size
 
     @Test
     fun `given null page size and no default configured, when normalized, then the maximum page size is used`() {
@@ -125,7 +125,7 @@ class PageRequestNormalizerTest {
 
     // endregion
 
-    // region Sort parser
+    // region sort parser
 
     @Test
     fun `given a sort parser, when a request is normalized, then it is asked to read the raw sorts`() {
@@ -161,7 +161,7 @@ class PageRequestNormalizerTest {
 
     // endregion
 
-    // region Cursor
+    // region cursor
 
     @Test
     fun `given null cursor, when normalized, then cursor is null`() {

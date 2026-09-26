@@ -105,7 +105,7 @@ class ApplicationCallExtTest {
 
     // endregion
 
-    // region combined
+    // region all params
 
     @Test
     fun `given all query params present, when rawPageRequest is called, then every value is taken from them`() {

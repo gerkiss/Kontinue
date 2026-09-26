@@ -42,7 +42,7 @@ class LexicographicPredicateBuilderTest {
      */
     private fun prefixOnly(name: String) = Component(name, ordersRows = false)
 
-    // region no surviving term
+    // region no ordering components
 
     @Test
     fun `given no components, when built, then no predicate is produced`() {
@@ -66,7 +66,7 @@ class LexicographicPredicateBuilderTest {
 
     // endregion
 
-    // region every component contributes
+    // region ordering components only
 
     @Test
     fun `given one component, when built, then the predicate is its after term alone`() {
@@ -87,7 +87,7 @@ class LexicographicPredicateBuilderTest {
 
     // endregion
 
-    // region prefix-only components
+    // region mixed components
 
     @Test
     fun `given a prefix-only first component, when built, then it contributes no term but still prefixes the next`() {

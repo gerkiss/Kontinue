@@ -61,7 +61,7 @@ class SortFieldTest {
     // region resolveReference
 
     @Test
-    fun `resolveReference returns encoded value resolved from reference`() {
+    fun `given a resolver that returns a value, when resolveReference is called, then encoded value is returned`() {
         val field = sortFieldStub(valueMapper = toStringValueMapper { it.toInt() })
         val resolver = sortFieldReferenceResolverStub { onResolve = { 99 } }
 
@@ -69,7 +69,7 @@ class SortFieldTest {
     }
 
     @Test
-    fun `resolveReference returns null when resolver returns null`() {
+    fun `given a resolver that returns null, when resolveReference is called, then null is returned`() {
         val field = sortFieldStub(valueMapper = toStringValueMapper { it.toInt() })
         val resolver = sortFieldReferenceResolverStub { onResolve = { null } }
 
@@ -77,7 +77,7 @@ class SortFieldTest {
     }
 
     @Test
-    fun `resolveReference passes the correct reference to the resolver`() {
+    fun `given a field with a reference, when resolveReference is called, then the resolver receives that reference`() {
         val reference = SortFieldReferenceStub<Int>()
         val field = sortFieldStub(
             reference = reference,

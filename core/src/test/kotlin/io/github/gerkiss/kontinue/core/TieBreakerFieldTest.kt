@@ -7,7 +7,7 @@ import kotlin.test.assertNull
 
 class TieBreakerFieldTest {
 
-    // region Construction
+    // region construction
 
     @Test
     fun `given a field name, when created, then the name is kept`() {
@@ -39,7 +39,7 @@ class TieBreakerFieldTest {
 
     // endregion
 
-    // region Direction
+    // region direction
 
     @Test
     fun `given no direction, when created, then direction is null so the configured default applies`() {
