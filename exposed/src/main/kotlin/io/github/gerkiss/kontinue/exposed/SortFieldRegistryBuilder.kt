@@ -40,18 +40,32 @@ import org.jetbrains.exposed.v1.core.dao.id.EntityID
  * }
  * ```
  *
+ * A tie-breaker derived from the primary key registers that key's columns as sort fields too, so a
+ * client may order by them as well as page along them.
+ *
  * The registry reads the table's columns and primary key while it is being built, so declare it
  * after them.
  */
 public fun Table.sortFieldRegistry(block: SortFieldRegistryBuilder.() -> Unit): SortFieldRegistry =
     SortFieldRegistryBuilder(this).apply(block).build()
 
+/** Collects a table's sort fields and its tie-breaker. Obtained from [sortFieldRegistry]. */
 @SortFieldRegistryDsl
 public class SortFieldRegistryBuilder internal constructor(private val table: Table) {
 
     private val entries = mutableListOf<Entry>()
 
-    /** Registers a column as sortable by clients. */
+    /**
+     * Registers a column as sortable by clients.
+     *
+     * The field is named after the column unless [name] says otherwise, and the column's own type
+     * decides how its values are written into a cursor. Pass a [codec] for a column type this
+     * module ships no built-in one for — registering such a column without one fails as the
+     * registry is built, naming the column.
+     *
+     * @param name The name clients sort by, or null to use the column's own
+     * @param codec How this column's values travel in a cursor, or null for the built-in one
+     */
     @JvmName("fieldNonNullableColumn")
     public fun <T : Comparable<T>> field(
         column: Column<T>,
@@ -59,6 +73,14 @@ public class SortFieldRegistryBuilder internal constructor(private val table: Ta
         codec: CursorValueCodec<T>? = null
     ): Unit = add(column, sortField(column, name, codec = codec), tieBreakerDirection = null)
 
+    /**
+     * Registers a nullable column as sortable by clients.
+     *
+     * Whether such a sort is served at all is [io.github.gerkiss.kontinue.core.PaginationConfig]'s
+     * decision, and where the null rows land is
+     * [io.github.gerkiss.kontinue.core.PaginationConfig.nullSortOrder]'s. A nullable column cannot
+     * be part of the tie-breaker.
+     */
     @JvmName("fieldNullableColumn")
     public fun <T : Comparable<T>> field(
         column: Column<T?>,
@@ -66,6 +88,7 @@ public class SortFieldRegistryBuilder internal constructor(private val table: Ta
         codec: CursorValueCodec<T>? = null
     ): Unit = add(column, sortField(column, name, codec = codec), tieBreakerDirection = null)
 
+    /** Registers an id column, which clients sort by the wrapped value rather than the `EntityID`. */
     @JvmName("fieldEntityIdColumn")
     public fun <T : Comparable<T>> field(
         column: Column<EntityID<T>>,
@@ -92,6 +115,7 @@ public class SortFieldRegistryBuilder internal constructor(private val table: Ta
         codec: CursorValueCodec<T>? = null
     ): Unit = add(column, sortField(column, name, codec = codec), tieBreakerDirection = Given(direction))
 
+    /** As above, for an id column. */
     @JvmName("tieBreakerEntityIdColumn")
     public fun <T : Comparable<T>> tieBreaker(
         column: Column<EntityID<T>>,
@@ -121,8 +145,8 @@ public class SortFieldRegistryBuilder internal constructor(private val table: Ta
                 "declared after the primaryKey property."
         }
 
-        // DECISION: primary key columns are registered as client-sortable. Make this
-        // configurable once there is a use case for a tie-breaker that stays hidden.
+        // A key column that is not already a field becomes one, because the next page continues
+        // from its value and only a registered field can carry a value through a cursor.
         return primaryKeyColumns.map { column ->
             val existing = entries.firstOrNull { it.column == column }
                 ?: Entry(column, sortFieldForErasedColumn(column), null).also { entries += it }
@@ -156,5 +180,6 @@ public class SortFieldRegistryBuilder internal constructor(private val table: Ta
     private class Given(val direction: SortDirection?)
 }
 
+/** The DSL scope of [SortFieldRegistryBuilder]. */
 @DslMarker
 public annotation class SortFieldRegistryDsl

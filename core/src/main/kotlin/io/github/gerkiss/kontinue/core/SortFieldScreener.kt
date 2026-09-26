@@ -34,6 +34,10 @@ public interface SortFieldScreener {
     ): ScreenedSorts
 }
 
+/**
+ * Resolves each sort against the registries in order, applying the configured policies to the ones
+ * that resolve to nothing, to a nullable field, or to a field another sort already named.
+ */
 public object DefaultSortFieldScreener : SortFieldScreener {
 
     override fun screen(

@@ -27,48 +27,52 @@ public interface ComparableComponent<P : Any> {
 
 /** How the framework's predicates combine. Nothing else about [P] is assumed. */
 public interface PredicateAlgebra<P : Any> {
+
+    /** Both hold. */
     public fun and(left: P, right: P): P
+
+    /** Either holds. */
     public fun or(left: P, right: P): P
 }
 
 /**
- * Builds a lexicographic "is after" predicate over an ordered list of [ComparableComponent]s.
+ * Builds the "is after the pivot row" predicate that narrows a page to the rows following a cursor.
  *
- * Given components [c₀, c₁, ..., cₙ], the predicate expresses:
- * "the current row comes strictly after the pivot row in the composite sort order."
+ * The components are the composite sort order, outermost first. The predicate they produce holds
+ * for exactly the rows that come strictly after the pivot row in that order: a disjunction with one
+ * term per component, each saying that everything before it matches the pivot exactly and that it
+ * is the one that breaks the tie.
  *
- * The formula is a disjunction of conjunctions, one per component:
+ * ```
+ * c0.after()
+ * OR (c0.eq() AND c1.after())
+ * OR (c0.eq() AND c1.eq() AND c2.after())
+ * OR ...
+ * ```
  *
- *   (c₀.after())
- *   OR (c₀.eq() AND c₁.after())
- *   OR (c₀.eq() AND c₁.eq() AND c₂.after())
- *   OR ...
+ * A component whose [ComparableComponent.after] is null contributes no term of its own, but its
+ * [ComparableComponent.eq] still prefixes every term after it: rows tied on it are still ordered by
+ * what follows.
  *
- * Each term reads as: "all preceding columns match the pivot exactly, and this column is strictly
- * after."
+ * When no term survives, [build] returns null rather than a predicate that is always true. There is
+ * nothing to narrow by, and the caller is expected to leave its WHERE clause alone rather than add
+ * a tautology to it.
  *
- * **Dropped terms:** if a component's [ComparableComponent.after] is null, its own disjunct is
- * skipped. Its [ComparableComponent.eq] still participates as a prefix in every later term, because
- * rows matching on that column can still be ordered by the ones that follow.
+ * For an ordering of `name ASC` and `score ASC NULLS_LAST`, where `score` is nullable and the pivot
+ * row holds `('Alice', 3.14)`, the components are the name, then the score's null flag, then the
+ * score, and the predicate is:
  *
- * **No predicate:** if no disjunct survives, the result is null rather than a predicate that is
- * always true. There is nothing to narrow the query by, and the caller is expected to leave its
- * WHERE clause alone rather than emit a tautology.
- *
- * Example — two sort fields: `name ASC` (non-nullable), `score ASC NULLS_LAST` (nullable,
- * pivot = 3.14), where the nullable field contributes a null flag and then its value:
- *
- *   Components: [nameValue, scoreNullFlag, scoreValue]
- *
- *   Predicate:
- *     (name > 'Alice')
- *     OR (name = 'Alice' AND scoreNullFlag > 0)
- *     OR (name = 'Alice' AND scoreNullFlag = 0 AND score > 3.14)
+ * ```sql
+ * name > 'Alice'
+ * OR (name = 'Alice' AND scoreNullFlag > 0)
+ * OR (name = 'Alice' AND scoreNullFlag = 0 AND score > 3.14)
+ * ```
  */
 public interface LexicographicPredicateBuilder<P : Any> {
     public fun build(components: List<ComparableComponent<P>>): P?
 }
 
+/** Folds the terms together with [algebra], skipping the components that order nothing. */
 public class DefaultLexicographicPredicateBuilder<P : Any>(
     private val algebra: PredicateAlgebra<P>
 ) : LexicographicPredicateBuilder<P> {

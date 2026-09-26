@@ -59,28 +59,55 @@ public data class PaginationConfig(
     }
 }
 
+/** Where the null rows of a nullable sort field sit relative to the rows that have a value. */
 public enum class NullSortOrder {
+
+    /** Nulls before every value. */
     NULLS_FIRST,
+
+    /** Nulls after every value. */
     NULLS_LAST
 }
 
+/** What to do with a request that names the same sort field more than once. */
 public enum class DuplicateSortPolicy {
+
+    /** Refuse the request with an [InvalidSortException]. */
     ERROR,
+
+    /** Order by the first occurrence, and report the rest in [PageMetadata.duplicateSorts]. */
     FIRST_WINS,
+
+    /** Order by the last occurrence, and report the rest in [PageMetadata.duplicateSorts]. */
     LAST_WINS
 }
 
+/** What a requested page size of 0, which asks for every row at once, is taken to mean. */
 public enum class UnlimitedPageSizePolicy {
+
+    /** Refuse it with an [InvalidPageSizeException], so the page cap cannot be lifted from outside. */
     ERROR,
+
+    /** Serve it, returning the whole result as one page with no cursor after it. */
     ALLOW
 }
 
+/** What to do with a request that sorts by a field none of the query's registries knows. */
 public enum class UnsupportedSortFieldPolicy {
+
+    /** Refuse the request with an [InvalidSortException]. */
     ERROR,
+
+    /** Drop the sort, and report it in [PageMetadata.ignoredSorts]. */
     IGNORE
 }
 
+/** Whether a client may order by a field whose value can be null. */
 public enum class NullableSortFieldPolicy {
+
+    /** Refuse such a request with an [InvalidSortException]. The field stays registered either way. */
     ERROR,
+
+    /** Serve it, placing the null rows where [PaginationConfig.nullSortOrder] says. */
     ALLOW
 }

@@ -15,7 +15,22 @@ public data class SortPlan(
     val added: List<SortSpec>
 )
 
+/**
+ * Turns the sorts a query is willing to serve into the order it will actually run under, and binds
+ * the cursor to that order.
+ *
+ * By the time this runs the sorts have been screened, so every one of them names a field the query
+ * knows. What is left to decide is the tie-breaker — which components to append and which sorts
+ * they make pointless — and whether the cursor in hand belongs to the order that comes out.
+ */
 public interface SortPlanBuilder {
+
+    /**
+     * @param config Supplies the direction for a tie-breaker component declared without one
+     * @param tieBreaker What makes a row of this query unique, in the order it is applied
+     * @param sorts The client's sorts, already screened and qualified
+     * @param cursor The cursor to bind to the resulting order, or null for a first page
+     */
     public fun build(
         config: PaginationConfig,
         tieBreaker: List<TieBreakerField>,
@@ -24,6 +39,7 @@ public interface SortPlanBuilder {
     ): SortPlan
 }
 
+/** Appends the tie-breaker, drops what it makes pointless, and refuses a cursor from another order. */
 public object DefaultSortPlanBuilder : SortPlanBuilder {
 
     override fun build(

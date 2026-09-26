@@ -10,6 +10,9 @@ package io.github.gerkiss.kontinue.core
  *
  * @param pageSize How many rows the page holds, or 0 for no limit. It stays below [Int.MAX_VALUE]
  * because one row beyond the page is fetched to detect whether a next page exists.
+ * @param sorts The sorts the client asked for, in the order it asked for them
+ * @param cursor The cursor to continue from, decoded but not yet bound to [sorts], or null for a
+ * first page
  */
 public data class PageRequest(
     val pageSize: Int,

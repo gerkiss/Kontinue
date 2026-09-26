@@ -1,5 +1,13 @@
 package io.github.gerkiss.kontinue.core
 
+/**
+ * One page of rows, with the token that continues from it.
+ *
+ * @param items The page's rows, in the order the query returned them
+ * @param nextCursor The token a client sends back to ask for the page after this one, or null when
+ * there is no row beyond this page
+ * @param metadata What became of the sorts the request asked for
+ */
 public data class Page<T>(
     val items: List<T>,
     val nextCursor: String?,

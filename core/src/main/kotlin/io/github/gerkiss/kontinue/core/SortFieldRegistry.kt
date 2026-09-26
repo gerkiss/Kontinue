@@ -56,12 +56,11 @@ public data class SortFieldRegistry(
     }
 
     /**
-     * Looks up a registered sort field by name.
+     * The field [name] resolves to, or null if this registry has none.
      *
-     * Supports both simple names ("name") and qualified names ("table.name").
-     *
-     * @param name The field name from the sort request
-     * @return The registered field definition, or null if not found
+     * A qualified name ("books.title") is matched before a bare one ("title"), so a client may
+     * write either, and a query joining two tables that both expose "title" can still address each
+     * side on its own.
      */
     public fun lookupField(name: String): SortField<*>? =
         fields.firstOrNull { it.qualifiedName == name }

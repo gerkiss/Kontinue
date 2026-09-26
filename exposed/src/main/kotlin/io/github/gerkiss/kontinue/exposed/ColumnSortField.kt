@@ -55,7 +55,7 @@ internal fun <T : Comparable<T>> sortField(
  * same. The value is never cast to it, because every step that touches a value is generic and ends
  * up in the column's own [org.jetbrains.exposed.v1.core.ColumnType] — reading the row, encoding
  * into the cursor, and decoding back into the WHERE clause alike. Only the compiler ever sees the
- * placeholder, and `TieBreakerResolverTest` pages through non-integer keys to keep it that way.
+ * placeholder.
  */
 @Suppress("UNCHECKED_CAST")
 internal fun sortFieldForErasedColumn(column: Column<*>): SortField<*> {

@@ -33,6 +33,17 @@ public class Pagination(
         cursorSerializer = cursorSerializer
     )
 
+    /**
+     * Reads a transport's raw request into one that has been validated against [config], with its
+     * sorts parsed and its cursor decoded.
+     *
+     * This is everything that can be decided without a query. Which fields exist, what makes a row
+     * unique, and whether the cursor matches the requested order are settled later, where the query
+     * is known.
+     *
+     * @throws PaginationException if the page size, a sort value or the cursor token cannot be read
+     * as asked for
+     */
     public fun normalizeRequest(request: RawPageRequest): PageRequest =
         normalizer.normalize(request)
 }

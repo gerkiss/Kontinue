@@ -13,12 +13,15 @@ import org.jetbrains.exposed.v1.jdbc.andWhere
  * An aliased table contributes its own copy of the registry, named after the alias, so that both
  * halves of a self-join can be sorted on and told apart.
  *
- * Registry order follows the join order of the query, which determines priority when
- * multiple tables register the same simple field name (e.g. "id").
+ * Registries come in join order, which is what decides the winner when two tables expose the same
+ * bare name: "id" resolves to the first side's, and either side is still reachable by its qualified
+ * name.
  *
- * @param tieBreaker Columns that make this query's row order unique, overriding what the
- * registries would give. Needed when a join fans out in a way the library cannot see, or when
- * the derived tie-breaker is longer than the query needs.
+ * @param pagination The policies this page is read and its cursor written under
+ * @param request The page to serve, as [Pagination.normalizeRequest] read it
+ * @param tieBreaker Columns that make this query's row order unique, in place of what the
+ * registries would give. Needed when a join fans out in a way the library cannot see, and useful
+ * when the derived tie-breaker is longer than this query needs.
  */
 public fun Query.paginated(
     pagination: Pagination,
@@ -32,10 +35,10 @@ public fun Query.paginated(
 )
 
 /**
- * Paginates this query using the sort registries of the provided tables.
+ * Paginates this query against the registries of the given tables, for a query whose tables do not
+ * all implement [SortableTable] or whose registry order should not follow the join order.
  *
- * Registry order follows the order of [tables], which determines priority when
- * multiple tables register the same simple field name (e.g. "id").
+ * @param tables The registries to resolve sorts against, in priority order
  */
 @JvmName("paginatedWithTables")
 public fun Query.paginated(
@@ -51,11 +54,10 @@ public fun Query.paginated(
 )
 
 /**
- * Paginates this query using the provided sort registries.
+ * Paginates this query against registries built elsewhere, for fields that belong to no single
+ * table — a query over an alias or a join whose sortable names are assembled by hand.
  *
- * Prefer the auto-discovery overload when tables implement [SortableTable].
- * Use this overload when you need explicit control over registry ordering or
- * when working with tables that don't implement [SortableTable].
+ * @param registries The registries to resolve sorts against, in priority order
  */
 @JvmName("paginatedWithRegistries")
 public fun Query.paginated(

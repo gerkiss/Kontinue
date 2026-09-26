@@ -15,6 +15,7 @@ public interface SortPlanBinder {
     ): BoundSortPlan
 }
 
+/** Resolves each sort against the registries in order, taking the first that knows the name. */
 public object DefaultSortPlanBinder : SortPlanBinder {
 
     override fun bind(

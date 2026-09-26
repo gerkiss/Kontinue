@@ -1,6 +1,17 @@
 package io.github.gerkiss.kontinue.core
 
+/**
+ * Reads the row a page ended on into the cursor the next page continues from.
+ *
+ * @see SortCursorSerializer for the step that turns the result into the token a client receives
+ */
 public interface SortCursorBuilder {
+
+    /**
+     * @param config Supplies the version to stamp the cursor with
+     * @param plan The ordering the page was fetched under
+     * @param referenceResolver Stands for the last row of the page
+     */
     public fun build(
         config: PaginationConfig,
         plan: BoundSortPlan,
@@ -8,6 +19,7 @@ public interface SortCursorBuilder {
     ): SortCursor
 }
 
+/** One anchor per sort of the plan, in plan order. */
 public object DefaultSortCursorBuilder : SortCursorBuilder {
 
     /**
