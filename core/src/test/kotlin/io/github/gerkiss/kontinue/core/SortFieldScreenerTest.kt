@@ -13,7 +13,7 @@ import io.github.gerkiss.kontinue.core.helpers.assertSupportedCount
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.core.helpers.sort
 import io.github.gerkiss.kontinue.core.helpers.sortField
-import io.github.gerkiss.kontinue.core.stubs.SortFieldReferenceStub
+import io.github.gerkiss.kontinue.core.stubs.sortFieldReferenceStub
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertFailsWith
@@ -26,7 +26,7 @@ class SortFieldScreenerTest {
         sortField<Int>(name = "id", table = "books"),
         sortField<String>(name = "name", table = "books"),
         sortField<Double>(
-            reference = SortFieldReferenceStub(isNullable = true),
+            reference = sortFieldReferenceStub(isNullable = true),
             name = "score",
             table = "books"
         )

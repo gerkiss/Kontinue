@@ -2,8 +2,8 @@ package io.github.gerkiss.kontinue.core
 
 import io.github.gerkiss.kontinue.core.helpers.assertQualifiedName
 import io.github.gerkiss.kontinue.core.helpers.sortField
-import io.github.gerkiss.kontinue.core.stubs.SortFieldReferenceStub
 import io.github.gerkiss.kontinue.core.stubs.sortFieldReferenceResolverStub
+import io.github.gerkiss.kontinue.core.stubs.sortFieldReferenceStub
 import io.github.gerkiss.kontinue.core.stubs.toStringValueMapper
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -78,7 +78,7 @@ class SortFieldTest {
 
     @Test
     fun `given a field with a reference, when resolveReference is called, then the resolver receives that reference`() {
-        val reference = SortFieldReferenceStub<Int>()
+        val reference = sortFieldReferenceStub<Int>()
         val field = sortField(
             reference = reference,
             valueMapper = toStringValueMapper { it.toInt() }

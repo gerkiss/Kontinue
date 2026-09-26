@@ -9,8 +9,8 @@ import io.github.gerkiss.kontinue.core.helpers.boundPlan
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.core.helpers.sort
 import io.github.gerkiss.kontinue.core.helpers.sortField
-import io.github.gerkiss.kontinue.core.stubs.SortFieldReferenceStub
 import io.github.gerkiss.kontinue.core.stubs.sortFieldReferenceResolverStub
+import io.github.gerkiss.kontinue.core.stubs.sortFieldReferenceStub
 import io.github.gerkiss.kontinue.core.stubs.toStringValueMapper
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -53,7 +53,7 @@ class SortCursorBuilderTest {
         val bound = BoundSortField(
             sort = sort,
             field = sortField(
-                reference = SortFieldReferenceStub(isNullable = true),
+                reference = sortFieldReferenceStub(isNullable = true),
                 name = "score",
                 valueMapper = toStringValueMapper { it.toDouble() }
             )
@@ -70,8 +70,8 @@ class SortCursorBuilderTest {
     fun `given two bound fields, when built, then cursor has two anchors in order`() {
         val sort1 = sort("id", SortDirection.ASC, pivotValue = "50")
         val sort2 = sort("name", SortDirection.DESC, pivotValue = "test")
-        val idRef = SortFieldReferenceStub<Int>()
-        val nameRef = SortFieldReferenceStub<String>()
+        val idRef = sortFieldReferenceStub<Int>()
+        val nameRef = sortFieldReferenceStub<String>()
         val bound1 = BoundSortField(
             sort = sort1,
             field = sortField(reference = idRef, name = "id", valueMapper = toStringValueMapper { it.toInt() })
@@ -119,7 +119,7 @@ class SortCursorBuilderTest {
 
     @Test
     fun `given bound field, when built, then reference resolver is called with the field reference`() {
-        val idRef = SortFieldReferenceStub<Int>()
+        val idRef = sortFieldReferenceStub<Int>()
         val bound = BoundSortField(
             sort = sort("id"),
             field = sortField(reference = idRef, name = "id", valueMapper = toStringValueMapper { it.toInt() })

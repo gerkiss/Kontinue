@@ -1,6 +1,6 @@
 package io.github.gerkiss.kontinue.exposed
 
-import io.github.gerkiss.kontinue.core.stubs.SortFieldReferenceStub
+import io.github.gerkiss.kontinue.core.stubs.sortFieldReferenceStub
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.dao.id.IntIdTable
@@ -76,7 +76,7 @@ class ColumnReferenceTest {
 
     @Test
     fun `given non-ColumnReference reference, when exposedColumnReference is called, then IllegalArgumentException is thrown`() {
-        val foreign = SortFieldReferenceStub<Int>()
+        val foreign = sortFieldReferenceStub<Int>()
 
         val exception = assertFailsWith<IllegalArgumentException> {
             foreign.exposedColumnReference()

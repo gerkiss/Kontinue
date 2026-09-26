@@ -3,7 +3,7 @@ package io.github.gerkiss.kontinue.core
 import io.github.gerkiss.kontinue.core.helpers.assertName
 import io.github.gerkiss.kontinue.core.helpers.assertTable
 import io.github.gerkiss.kontinue.core.helpers.sortField
-import io.github.gerkiss.kontinue.core.stubs.SortFieldReferenceStub
+import io.github.gerkiss.kontinue.core.stubs.sortFieldReferenceStub
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertFailsWith
@@ -132,7 +132,7 @@ class SortFieldRegistryTest {
             SortFieldRegistry(
                 fields = listOf(
                     sortField<Int>(
-                        reference = SortFieldReferenceStub(isNullable = true),
+                        reference = sortFieldReferenceStub(isNullable = true),
                         name = "archived_at",
                         table = "test_table"
                     )
