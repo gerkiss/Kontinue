@@ -7,7 +7,7 @@ import io.github.gerkiss.kontinue.core.SortDirection
 import io.github.gerkiss.kontinue.core.helpers.anchor
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.core.helpers.request
-import io.github.gerkiss.kontinue.core.helpers.sortCursor
+import io.github.gerkiss.kontinue.core.helpers.cursor
 import io.github.gerkiss.kontinue.exposed.SortableTable
 import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
 import io.github.gerkiss.kontinue.exposed.paginated
@@ -76,7 +76,7 @@ class TamperedCursorTest {
     fun `given a cursor value crafted to break out of its string literal, when paginated, then it narrows the query as an ordinary value`() {
         val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
         val pagination = Pagination(config)
-        val cursor = sortCursor(
+        val cursor = cursor(
             anchor("tamper_books.title", value = "Alpha' OR '1'='1"),
             anchor("tamper_books.id", value = "1"),
             version = config.cursorVersion
@@ -99,7 +99,7 @@ class TamperedCursorTest {
     fun `given a cursor value carrying a statement terminator, when paginated, then nothing is executed beyond the query`() {
         val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
         val pagination = Pagination(config)
-        val cursor = sortCursor(
+        val cursor = cursor(
             anchor("tamper_books.title", value = "zzz'; DROP TABLE tamper_books; --"),
             anchor("tamper_books.id", value = "5"),
             version = config.cursorVersion
@@ -149,7 +149,7 @@ class TamperedCursorTest {
     fun `given a cursor value the column's type cannot read, when paginated, then InvalidCursorException is thrown`() {
         val config = paginationConfig()
         val pagination = Pagination(config)
-        val cursor = sortCursor(anchor("tamper_books.id", value = "not-a-number"), version = config.cursorVersion)
+        val cursor = cursor(anchor("tamper_books.id", value = "not-a-number"), version = config.cursorVersion)
         val token = cursorSerializer.serialize(cursor)
 
         val craftedRequest = pagination.request("10", cursor = token, sorts = listOf("id,asc"))
@@ -167,7 +167,7 @@ class TamperedCursorTest {
     fun `given a cursor anchored on a field the request does not sort by, when paginated, then InvalidCursorException is thrown`() {
         val config = paginationConfig()
         val pagination = Pagination(config)
-        val cursor = sortCursor(anchor("tamper_books.score", value = "1.0"), version = config.cursorVersion)
+        val cursor = cursor(anchor("tamper_books.score", value = "1.0"), version = config.cursorVersion)
         val token = cursorSerializer.serialize(cursor)
 
         val craftedRequest = pagination.request("10", cursor = token, sorts = listOf("title,asc"))
@@ -185,7 +185,7 @@ class TamperedCursorTest {
     fun `given a cursor anchored with a direction the request does not sort by, when paginated, then InvalidCursorException is thrown`() {
         val config = paginationConfig()
         val pagination = Pagination(config)
-        val cursor = sortCursor(
+        val cursor = cursor(
             anchor("tamper_books.title", SortDirection.DESC, "Alpha"),
             anchor("tamper_books.id", value = "1"),
             version = config.cursorVersion
@@ -207,7 +207,7 @@ class TamperedCursorTest {
     fun `given a cursor carrying null for a non-nullable field, when paginated, then InvalidCursorException is thrown`() {
         val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
         val pagination = Pagination(config)
-        val cursor = sortCursor(
+        val cursor = cursor(
             anchor("tamper_books.title", value = null),
             anchor("tamper_books.id", value = "1"),
             version = config.cursorVersion

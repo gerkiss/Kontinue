@@ -4,7 +4,7 @@ import io.github.gerkiss.kontinue.core.*
 import io.github.gerkiss.kontinue.core.helpers.anchor
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.core.helpers.request
-import io.github.gerkiss.kontinue.core.helpers.sortCursor
+import io.github.gerkiss.kontinue.core.helpers.cursor
 import io.ktor.client.request.*
 import io.ktor.server.routing.*
 import io.ktor.server.testing.*
@@ -127,7 +127,7 @@ class ApplicationCallExtTest {
         // The anchor matches the requested direction, as a real second page would. Normalizing does
         // not check that agreement; SortPlanBuilder.bindCursor does, under paginated().
         val anchor = anchor(field = "name", direction = SortDirection.DESC, value = "Ada")
-        val cursor = sortCursor(anchor, version = config.cursorVersion)
+        val cursor = cursor(anchor, version = config.cursorVersion)
         val token = DefaultSortCursorSerializer.serialize(cursor)
 
         val request = pageRequestFor("/test?limit=200&cursor=$token&sort=name,desc", pagination).getOrThrow()

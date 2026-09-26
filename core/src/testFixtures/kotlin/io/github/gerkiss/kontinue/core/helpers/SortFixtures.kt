@@ -17,7 +17,7 @@ fun anchor(
     value: String? = null
 ): SortCursorAnchor = SortCursorAnchor(field = field, direction = direction, value = value)
 
-fun sortCursor(
+fun cursor(
     vararg anchors: SortCursorAnchor,
     version: Int = 1
 ): SortCursor = SortCursor(version = version, anchors = anchors.toList())

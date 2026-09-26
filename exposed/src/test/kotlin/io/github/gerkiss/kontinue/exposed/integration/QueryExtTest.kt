@@ -5,7 +5,7 @@ import io.github.gerkiss.kontinue.core.helpers.anchor
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.core.helpers.rawRequest
 import io.github.gerkiss.kontinue.core.helpers.request
-import io.github.gerkiss.kontinue.core.helpers.sortCursor
+import io.github.gerkiss.kontinue.core.helpers.cursor
 import io.github.gerkiss.kontinue.core.stubs.sortCursorSerializerStub
 import io.github.gerkiss.kontinue.exposed.SortableTable
 import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
@@ -164,7 +164,7 @@ class QueryExtTest {
 
         val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
 
-        val expected = sortCursor(
+        val expected = cursor(
             anchor(field = "query_books.id", direction = SortDirection.ASC, value = "2"),
             version = config.cursorVersion
         )

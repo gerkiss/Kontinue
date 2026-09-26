@@ -1,7 +1,7 @@
 package io.github.gerkiss.kontinue.core
 
 import io.github.gerkiss.kontinue.core.helpers.anchor
-import io.github.gerkiss.kontinue.core.helpers.sortCursor
+import io.github.gerkiss.kontinue.core.helpers.cursor
 import kotlin.io.encoding.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -18,7 +18,7 @@ class SortCursorSerializerTest {
 
     @Test
     fun `given a cursor, when serialized, then token is the expected base64 and decodes to expected json`() {
-        val cursor = sortCursor(anchor("id", SortDirection.ASC, value = "42"), version = 1)
+        val cursor = cursor(anchor("id", SortDirection.ASC, value = "42"), version = 1)
         val expectedJson = """{"version":1,"anchors":[{"field":"id","direction":"asc","value":"42"}]}"""
         val expectedBase64 = encodeBase64(expectedJson)
 
@@ -38,7 +38,7 @@ class SortCursorSerializerTest {
 
         val result = serializer.deserialize(encodeBase64(json))
 
-        val expected = sortCursor(anchor("id", SortDirection.ASC, value = "42"), version = 1)
+        val expected = cursor(anchor("id", SortDirection.ASC, value = "42"), version = 1)
         assertEquals(expected, result)
     }
 
@@ -49,7 +49,7 @@ class SortCursorSerializerTest {
 
         val result = serializer.deserialize(encodeBase64(json))
 
-        val expected = sortCursor(anchor("id", SortDirection.ASC, value = "1"), version = 2)
+        val expected = cursor(anchor("id", SortDirection.ASC, value = "1"), version = 2)
         assertEquals(expected, result)
     }
 
@@ -59,7 +59,7 @@ class SortCursorSerializerTest {
 
     @Test
     fun `given a cursor with a single anchor, when serialized then deserialized, then original cursor is returned`() {
-        val original = sortCursor(anchor("id", value = "42"))
+        val original = cursor(anchor("id", value = "42"))
 
         val result = serializer.deserialize(serializer.serialize(original))
 
@@ -68,7 +68,7 @@ class SortCursorSerializerTest {
 
     @Test
     fun `given a cursor with multiple anchors, when serialized then deserialized, then original cursor is returned`() {
-        val original = sortCursor(
+        val original = cursor(
             anchor("name", SortDirection.ASC, value = "Alice"),
             anchor("age", SortDirection.DESC, value = "30"),
             anchor("id", SortDirection.ASC, value = "99")
@@ -81,7 +81,7 @@ class SortCursorSerializerTest {
 
     @Test
     fun `given a cursor with a null anchor value, when serialized then deserialized, then null value is preserved`() {
-        val original = sortCursor(anchor("id", value = null))
+        val original = cursor(anchor("id", value = null))
 
         val result = serializer.deserialize(serializer.serialize(original))
 

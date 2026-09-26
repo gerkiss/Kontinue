@@ -4,7 +4,7 @@ import io.github.gerkiss.kontinue.core.helpers.anchor
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.core.helpers.request
 import io.github.gerkiss.kontinue.core.helpers.sort
-import io.github.gerkiss.kontinue.core.helpers.sortCursor
+import io.github.gerkiss.kontinue.core.helpers.cursor
 import io.github.gerkiss.kontinue.core.stubs.sortCursorSerializerStub
 import io.github.gerkiss.kontinue.core.stubs.sortParserStub
 import kotlin.test.Test
@@ -62,7 +62,7 @@ class PaginationTest {
         val serializer = sortCursorSerializerStub {
             onDeserialize = { token ->
                 capturedToken = token
-                sortCursor(anchor, version = config.cursorVersion)
+                cursor(anchor, version = config.cursorVersion)
             }
         }
         val pagination = Pagination(config, cursorSerializer = serializer)
