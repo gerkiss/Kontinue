@@ -108,7 +108,6 @@ class CursorRoundTripPagingTest {
         assertEquals(expected.size, paged.toSet().size, "Paging by '$sortName' repeated or skipped a row")
     }
 
-    /** Walks every page, two rows at a time, so at least two cursors have to decode. */
     private fun pageThroughIds(sort: String): List<Int> {
         val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
         val pagination = Pagination(config)

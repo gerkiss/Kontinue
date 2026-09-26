@@ -4,8 +4,11 @@ import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 
 /**
- * Provides a shared in-memory H2 database connection for tests that require an active
- * Exposed transaction context, such as executing queries or rendering SQL expressions.
+ * The in-memory H2 databases the tests run against, one of each per run.
+ *
+ * `DB_CLOSE_DELAY=-1` is what makes them outlive a transaction. Each [withDatabaseContext] opens
+ * and closes a connection of its own, and without it H2 would drop the database along with the last
+ * one, taking the schema a test created with it.
  */
 object TestDatabase {
     val db: Database by lazy {
@@ -29,9 +32,11 @@ object TestDatabase {
 }
 
 /**
- * Runs [block] inside a transaction context backed by the shared in-memory H2 database.
- * Use this for any test logic that requires an active Exposed transaction, such as executing
- * queries, rendering SQL expressions, or asserting against database results.
+ * Runs [block] in a transaction against the shared database.
+ *
+ * More than running a query needs this. Exposed reads the dialect from the thread-local
+ * transaction, so an expression built over a column cannot be rendered to SQL — nor compared to
+ * another expression for equality, which goes through the same rendering — without one.
  */
 fun <T> withDatabaseContext(block: () -> T): T = transaction(TestDatabase.db) { block() }
 

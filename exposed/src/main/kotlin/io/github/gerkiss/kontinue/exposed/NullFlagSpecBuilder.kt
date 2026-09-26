@@ -4,6 +4,10 @@ import io.github.gerkiss.kontinue.core.NullSortOrder
 import io.github.gerkiss.kontinue.core.SortDirection
 import org.jetbrains.exposed.v1.core.*
 
+/**
+ * Builds the [NullFlagSpec] that both the ORDER BY and the WHERE clause of a nullable sort field
+ * are built from. They have to agree, so they are built from the same place.
+ */
 internal interface NullFlagSpecBuilder {
     fun build(
         column: Column<*>,

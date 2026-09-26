@@ -623,8 +623,8 @@ class QueryExtTest {
 
     // endregion
 
-    /** Walks every page two rows at a time, so the null boundary is crossed by a cursor. */
-    private fun pageThroughIds(nullOrder: NullSortOrder, sort: String, pageSize: Int = 2): List<Int> {
+    /** Pages under [nullOrder], in pages short enough that a cursor has to cross the null boundary. */
+    private fun pageThroughIds(nullOrder: NullSortOrder, sort: String): List<Int> {
         val config = paginationConfig {
             defaultSortDirection = SortDirection.ASC
             nullableSortFieldPolicy = NullableSortFieldPolicy.ALLOW
@@ -635,7 +635,7 @@ class QueryExtTest {
         return pageThrough(
             pagination,
             query = { QueryBooks.selectAll() },
-            pageSize = pageSize,
+            pageSize = 2,
             sorts = listOf(sort)
         ) { it[QueryBooks.id] }
     }
