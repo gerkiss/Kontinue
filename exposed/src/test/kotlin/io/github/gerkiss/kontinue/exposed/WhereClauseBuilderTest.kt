@@ -13,6 +13,7 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.intLiteral
@@ -30,7 +31,7 @@ class WhereClauseBuilderTest {
         config: PaginationConfig = paginationConfig(),
         nullFlagSpecBuilder: NullFlagSpecBuilder = nullFlagSpecBuilderStub()
     ): List<ExposedComponent> {
-        var components: List<ExposedComponent> = emptyList()
+        var components: List<ExposedComponent>? = null
         val builder = DefaultWhereClauseBuilder(
             predicateBuilder = lexicographicPredicateBuilderStub { onBuild = { components = it; Op.TRUE } },
             nullFlagSpecBuilder = nullFlagSpecBuilder
@@ -38,7 +39,7 @@ class WhereClauseBuilderTest {
 
         builder.build(config, plan)
 
-        return components
+        return assertNotNull(components, "The predicate builder was never called")
     }
 
     private fun nullFlagSpecBuilder(spec: NullFlagSpec) =
@@ -178,7 +179,7 @@ class WhereClauseBuilderTest {
     fun `given nullable column, when built, then nullFlagSpecBuilder is called with the configured null sort order and the decoded pivot`() {
         val config = paginationConfig { nullSortOrder = NullSortOrder.NULLS_LAST }
         var capturedSortOrder: NullSortOrder? = null
-        var capturedPivotValue: Any? = "NOT_SET"
+        var capturedPivotValue: Any? = "NOT_CAPTURED"
         val nullFlagSpecBuilder = nullFlagSpecBuilderStub {
             onBuild = { _, sortOrder, pivotValue ->
                 capturedSortOrder = sortOrder

@@ -93,7 +93,7 @@ class OrderByBuilderTest {
     @Test
     fun `given nullable bound field, when built, then nullFlagSpecBuilder is called with the configured null sort order and a null pivot`() {
         var capturedSortOrder: NullSortOrder? = null
-        var capturedPivotValue: Any? = "NOT_SET"
+        var capturedPivotValue: Any? = "NOT_CAPTURED"
         val builder = DefaultOrderByBuilder(
             nullFlagSpecBuilderStub {
                 onBuild = { _, sortOrder, pivotValue ->
