@@ -14,6 +14,7 @@ internal class ColumnBoundValueMapper<T : Comparable<T>>(
     val codec: CursorValueCodec<T>
 ) : SortFieldValueMapper<T> {
 
+    @Suppress("TooGenericExceptionCaught") // A codec may throw anything on bad text; only Error passes.
     override fun fromString(value: String?): T? = value?.let {
         try {
             codec.decode(it)

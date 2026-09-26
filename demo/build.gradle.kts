@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.kotlinx.serialization)
     alias(libs.plugins.koin.compiler)
     alias(libs.plugins.ktlint)
+    alias(libs.plugins.detekt)
 }
 
 koinCompiler {
@@ -23,6 +24,11 @@ kotlin {
 
 application {
     mainClass = "io.ktor.server.netty.EngineMain"
+}
+
+detekt {
+    buildUponDefaultConfig = true
+    config.setFrom(rootProject.files("config/detekt/detekt.yml"))
 }
 
 dependencies {

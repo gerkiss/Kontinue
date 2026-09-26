@@ -33,6 +33,7 @@ internal class PageRequestNormalizer(
      * not match [PaginationConfig.cursorVersion] is rejected outright rather than decoded: its
      * anchors were written under rules this configuration no longer follows.
      */
+    @Suppress("TooGenericExceptionCaught") // A port's serializer may throw anything; only Error passes.
     private fun parseCursor(raw: String?): SortCursor? {
         val token = raw?.takeIf { it.isNotBlank() } ?: return null
         val cursor = try {

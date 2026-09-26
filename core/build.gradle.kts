@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.maven.publish)
     alias(libs.plugins.kover)
     alias(libs.plugins.ktlint)
+    alias(libs.plugins.detekt)
     alias(libs.plugins.java.test.fixtures)
 }
 
@@ -15,6 +16,11 @@ kotlin {
 
     @OptIn(ExperimentalAbiValidation::class)
     abiValidation()
+}
+
+detekt {
+    buildUponDefaultConfig = true
+    config.setFrom(rootProject.files("config/detekt/detekt.yml"))
 }
 
 dependencies {

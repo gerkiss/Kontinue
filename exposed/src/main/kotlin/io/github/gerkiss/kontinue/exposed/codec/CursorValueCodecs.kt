@@ -93,7 +93,10 @@ internal fun <T : Comparable<T>> Column<T?>.requireCursorValueCodec(): CursorVal
  * this module needs none of them on its classpath.
  */
 @OptIn(ExperimentalUuidApi::class, ExperimentalTime::class)
-@Suppress("UNCHECKED_CAST") // The temporal branches narrow an erased column type to its own value type.
+@Suppress(
+    "UNCHECKED_CAST", // The temporal branches narrow an erased column type to its own value type.
+    "CyclomaticComplexMethod" // One branch per supported column type: a table, not a decision tree.
+)
 private fun builtInCodecFor(type: IColumnType<*>): CursorValueCodec<Any>? = when (type) {
     // An auto-increment column stores exactly what its delegate stores; a transformed column stores
     // something else, so its codec is composed rather than substituted.

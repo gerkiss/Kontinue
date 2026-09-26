@@ -1,0 +1,44 @@
+# Only the deviations from detekt's defaults; the rest is inherited through
+# buildUponDefaultConfig. Each entry records a decision this project has made.
+
+style:
+  # Line length is ktlint's job, and ktlint reads the .editorconfig — which lifts the limit for
+  # test sources, where a function name is a sentence in backticks and cannot be wrapped.
+  MaxLineLength:
+    active: false
+
+  # A guard clause that returns early is clearer than one accumulated result, so a few returns in
+  # a short function are the intended shape rather than a smell.
+  ReturnCount:
+    max: 4
+
+  # parseCursor rejects an unreadable token, a token issued under another version, and a blank
+  # one; each is a different answer to the client.
+  ThrowsCount:
+    max: 3
+
+  # A column width or a pool size is the value itself, and naming it would say less.
+  MagicNumber:
+    excludes: ['**/demo/**', '**/test/**', '**/testFixtures/**']
+
+complexity:
+  # The pipeline is composed in one place and every stage arrives as a parameter, which is the
+  # seam that makes the stages substitutable. Test helpers take the same shape.
+  LongParameterList:
+    functionThreshold: 12
+    constructorThreshold: 10
+
+  # A test's setup declares its tables and its rows; splitting it would scatter the fixture.
+  LongMethod:
+    excludes: ['**/test/**', '**/testFixtures/**']
+
+naming:
+  # A file may hold a builder and the types it builds, or a set of cases and the type describing
+  # one; naming it after a single declaration would be arbitrary.
+  MatchingDeclarationName:
+    active: false
+
+performance:
+  # Exposed's orderBy takes a vararg, so the spread is the API's shape, not a choice.
+  SpreadOperator:
+    excludes: ['**/QueryExt.kt']
