@@ -42,6 +42,7 @@ dependencies {
     implementation(libs.ktor.server.netty)
     implementation(libs.ktor.server.callLogging)
     implementation(libs.ktor.server.contentNegotiation)
+    implementation(libs.ktor.server.statusPages)
     implementation(libs.ktor.serialization.kotlinx.json)
 
     // Logback
@@ -62,4 +63,8 @@ dependencies {
 
     // DateTime
     implementation(libs.kotlinx.datetime)
+
+    testImplementation(libs.kotlin.test.junit)
+    testImplementation(libs.ktor.server.test.host)
+    testImplementation(libs.ktor.client.contentNegotiation)
 }

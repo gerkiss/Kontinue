@@ -5,6 +5,7 @@ import io.github.gerkiss.kontinue.demo.plugins.configureDatabase
 import io.github.gerkiss.kontinue.demo.plugins.configureDi
 import io.github.gerkiss.kontinue.demo.plugins.configureMonitoring
 import io.github.gerkiss.kontinue.demo.plugins.configureRouting
+import io.github.gerkiss.kontinue.demo.plugins.configureStatusPages
 import io.ktor.server.application.Application
 import io.ktor.server.netty.EngineMain
 
@@ -18,4 +19,5 @@ fun Application.module() {
     configureRouting()
     configureMonitoring()
     configureContentNegotiation()
+    configureStatusPages()
 }
