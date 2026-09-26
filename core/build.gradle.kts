@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.jvm)
     alias(libs.plugins.kotlinx.serialization)
     alias(libs.plugins.maven.publish)
+    alias(libs.plugins.kover)
     alias(libs.plugins.java.test.fixtures)
 }
 
@@ -20,6 +21,15 @@ dependencies {
 
     testImplementation(libs.kotlin.test.junit)
     testFixturesImplementation(libs.kotlin.test.junit)
+}
+
+// The fixtures are test scaffolding, so their own coverage says nothing about the library.
+kover {
+    currentProject {
+        sources {
+            excludedSourceSets.add("testFixtures")
+        }
+    }
 }
 
 java {

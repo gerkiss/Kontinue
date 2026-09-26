@@ -9,6 +9,7 @@ serialization = "1.11.0"
 datetime = "0.8.0"
 h2 = "2.4.240"
 hikariCP = "7.1.0"
+kover = "0.9.9"
 
 [libraries]
 kotlin-test-junit = { group = "org.jetbrains.kotlin", name = "kotlin-test-junit", version.ref = "kotlin" }
@@ -37,3 +38,4 @@ kotlinx-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", vers
 koin-compiler = { id = "io.insert-koin.compiler.plugin", version.ref = "koin-compiler" }
 maven-publish = { id = "maven-publish" }
 java-test-fixtures = { id = "java-test-fixtures" }
+kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }

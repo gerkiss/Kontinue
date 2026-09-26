@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 plugins {
     alias(libs.plugins.jvm)
     alias(libs.plugins.maven.publish)
+    alias(libs.plugins.kover)
 }
 
 kotlin {
