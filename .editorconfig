@@ -22,11 +22,17 @@ ktlint_standard_function-signature = disabled
 # An if/else used as an expression body reads better without braces around each one-line branch.
 ktlint_standard_multiline-if-else = disabled
 
+# Every import names one symbol. The two counts are what IntelliJ collapses on, and the on-demand
+# list is what made it collapse io.ktor.** whatever the counts said.
+ij_kotlin_name_count_to_use_star_import = 2147483647
+ij_kotlin_name_count_to_use_star_import_for_members = 2147483647
+ij_kotlin_packages_to_use_import_on_demand = unset
+
 # No trailing commas: a parameter list ends at its last parameter.
 ij_kotlin_allow_trailing_comma = false
 ij_kotlin_allow_trailing_comma_on_call_site = false
 
-# A test function names are sentences in backticks, and a name cannot be wrapped. Only the line
+# Test function names are sentences in backticks, and a name cannot be wrapped. Only the line
 # length rule is lifted; everything else applies to the tests as it does to the library.
 [**/src/{test,testFixtures}/**/*.kt]
 ktlint_standard_max-line-length = disabled

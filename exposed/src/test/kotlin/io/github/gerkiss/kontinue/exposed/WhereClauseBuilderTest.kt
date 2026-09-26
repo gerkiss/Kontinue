@@ -197,7 +197,10 @@ class WhereClauseBuilderTest {
                 NullFlagSpec(intLiteral(0), SortDirection.DESC, intLiteral(1))
             }
         }
-        val bound = BoundSortField(sort("score", SortDirection.ASC, pivotValue = "1.0"), sortField(WhereClauseTable.score))
+        val bound = BoundSortField(
+            sort = sort("score", SortDirection.ASC, pivotValue = "1.0"),
+            field = sortField(WhereClauseTable.score)
+        )
 
         componentsFor(boundPlan(bound), config = config, nullFlagSpecBuilder = nullFlagSpecBuilder)
 

@@ -139,18 +139,23 @@ private fun builtInCodecFor(type: IColumnType<*>): CursorValueCodec<Any>? = when
     is LocalDateColumnType<*> -> (type as LocalDateColumnType<Any>).let { t ->
         codec({ t.toLocalDate(it).toString() }, { t.fromLocalDate(LocalDate.parse(it)) })
     }
+
     is LocalDateTimeColumnType<*> -> (type as LocalDateTimeColumnType<Any>).let { t ->
         codec({ t.toLocalDateTime(it).toString() }, { t.fromLocalDateTime(LocalDateTime.parse(it)) })
     }
+
     is LocalTimeColumnType<*> -> (type as LocalTimeColumnType<Any>).let { t ->
         codec({ t.toLocalTime(it).toString() }, { t.fromLocalTime(LocalTime.parse(it)) })
     }
+
     is InstantColumnType<*> -> (type as InstantColumnType<Any>).let { t ->
         codec({ t.toInstant(it).toString() }, { t.fromInstant(Instant.parse(it)) })
     }
+
     is OffsetDateTimeColumnType<*> -> (type as OffsetDateTimeColumnType<Any>).let { t ->
         codec({ t.toOffsetDateTime(it).toString() }, { t.fromOffsetDateTime(OffsetDateTime.parse(it)) })
     }
+
     is DurationColumnType<*> -> (type as DurationColumnType<Any>).let { t ->
         codec({ t.toDuration(it).toIsoString() }, { t.fromDuration(Duration.parseIsoString(it)) })
     }

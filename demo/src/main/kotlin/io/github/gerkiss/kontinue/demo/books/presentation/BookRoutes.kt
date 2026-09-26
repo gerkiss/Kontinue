@@ -8,7 +8,6 @@ import io.github.gerkiss.kontinue.demo.books.presentation.mappers.toPageResponse
 import io.github.gerkiss.kontinue.ktor.pageRequest
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
-import io.ktor.server.application.call
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
