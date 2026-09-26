@@ -3,11 +3,10 @@ package io.github.gerkiss.kontinue.exposed.integration
 import io.github.gerkiss.kontinue.core.Pagination
 import io.github.gerkiss.kontinue.core.SortDirection
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
-import io.github.gerkiss.kontinue.core.helpers.request
 import io.github.gerkiss.kontinue.exposed.SortableTable
 import io.github.gerkiss.kontinue.exposed.helpers.Priority
+import io.github.gerkiss.kontinue.exposed.helpers.pageThrough
 import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
-import io.github.gerkiss.kontinue.exposed.paginated
 import io.github.gerkiss.kontinue.exposed.sortFieldRegistry
 import java.math.BigDecimal
 import kotlin.test.AfterTest
@@ -103,28 +102,22 @@ class CursorRoundTripPagingTest {
                 .map { it[RoundTripProducts.id] }
         }
 
-        val paged = pageThrough("$sortName,asc")
+        val paged = pageThroughIds("$sortName,asc")
 
         assertEquals(expected, paged, "Paging by '$sortName' did not visit the rows in query order")
         assertEquals(expected.size, paged.toSet().size, "Paging by '$sortName' repeated or skipped a row")
     }
 
     /** Walks every page, two rows at a time, so at least two cursors have to decode. */
-    private fun pageThrough(sort: String): List<Int> {
+    private fun pageThroughIds(sort: String): List<Int> {
         val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
         val pagination = Pagination(config)
-        val ids = mutableListOf<Int>()
-        var cursor: String? = null
 
-        do {
-            val request = pagination.request(pageSize = "2", cursor = cursor, sorts = listOf(sort))
-            val page = withDatabaseContext { RoundTripProducts.selectAll().paginated(pagination, request) }
-
-            ids += page.items.map { it[RoundTripProducts.id] }
-            cursor = page.nextCursor
-        } while (cursor != null)
-
-        return ids
+        return pageThrough(
+            pagination,
+            query = { RoundTripProducts.selectAll() },
+            sorts = listOf(sort)
+        ) { it[RoundTripProducts.id] }
     }
 
     private fun insertProduct(id: Int, price: String, sku: String, priority: Priority, warrantyDays: Int) {

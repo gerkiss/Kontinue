@@ -8,6 +8,7 @@ import io.github.gerkiss.kontinue.core.helpers.request
 import io.github.gerkiss.kontinue.core.helpers.cursor
 import io.github.gerkiss.kontinue.core.stubs.sortCursorSerializerStub
 import io.github.gerkiss.kontinue.exposed.SortableTable
+import io.github.gerkiss.kontinue.exposed.helpers.pageThrough
 import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
 import io.github.gerkiss.kontinue.exposed.paginated
 import io.github.gerkiss.kontinue.exposed.sortFieldRegistry
@@ -622,16 +623,12 @@ class QueryExtTest {
             nullSortOrder = nullOrder
         }
         val pagination = Pagination(config)
-        val ids = mutableListOf<Int>()
-        var cursor: String? = null
 
-        do {
-            val request = pagination.request(pageSize = pageSize.toString(), cursor = cursor, sorts = listOf(sort))
-            val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
-            ids += page.items.map { it[QueryBooks.id] }
-            cursor = page.nextCursor
-        } while (cursor != null)
-
-        return ids
+        return pageThrough(
+            pagination,
+            query = { QueryBooks.selectAll() },
+            pageSize = pageSize,
+            sorts = listOf(sort)
+        ) { it[QueryBooks.id] }
     }
 }

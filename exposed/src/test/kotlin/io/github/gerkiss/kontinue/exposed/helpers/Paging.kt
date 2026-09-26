@@ -1,0 +1,36 @@
+package io.github.gerkiss.kontinue.exposed.helpers
+
+import io.github.gerkiss.kontinue.core.Pagination
+import io.github.gerkiss.kontinue.core.helpers.request
+import io.github.gerkiss.kontinue.exposed.paginated
+import org.jetbrains.exposed.v1.core.Column
+import org.jetbrains.exposed.v1.core.ResultRow
+import org.jetbrains.exposed.v1.jdbc.Query
+
+/**
+ * Walks every page of [query], following each cursor into the next request, and returns what [row]
+ * reads from the rows in the order they were visited. Repeating or skipping a row is what the tests
+ * built on this are looking for, so the pages are kept small enough that several cursors have to
+ * decode.
+ */
+internal fun <T> pageThrough(
+    pagination: Pagination,
+    query: () -> Query,
+    pageSize: Int = 2,
+    sorts: List<String> = emptyList(),
+    tieBreaker: List<Column<*>>? = null,
+    row: (ResultRow) -> T
+): List<T> {
+    val seen = mutableListOf<T>()
+    var cursor: String? = null
+
+    do {
+        val request = pagination.request(pageSize = pageSize.toString(), cursor = cursor, sorts = sorts)
+        val page = withDatabaseContext { query().paginated(pagination, request, tieBreaker = tieBreaker) }
+
+        seen += page.items.map(row)
+        cursor = page.nextCursor
+    } while (cursor != null)
+
+    return seen
+}

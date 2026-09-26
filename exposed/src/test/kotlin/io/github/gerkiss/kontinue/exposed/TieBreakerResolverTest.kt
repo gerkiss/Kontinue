@@ -6,6 +6,7 @@ import io.github.gerkiss.kontinue.core.SortDirection
 import io.github.gerkiss.kontinue.core.SortFieldRegistry
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.core.helpers.request
+import io.github.gerkiss.kontinue.exposed.helpers.pageThrough
 import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -21,7 +22,6 @@ import org.jetbrains.exposed.v1.core.alias
 import org.jetbrains.exposed.v1.core.count
 import org.jetbrains.exposed.v1.core.dao.id.LongIdTable
 import org.jetbrains.exposed.v1.core.dao.id.UuidTable
-import org.jetbrains.exposed.v1.jdbc.Query
 import org.jetbrains.exposed.v1.jdbc.SchemaUtils
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.select
@@ -201,9 +201,7 @@ class TieBreakerResolverTest {
         val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
         val pagination = Pagination(config)
 
-        val seen = pageThrough(pageSize = 2, query = { TieIsbn.selectAll() }, pagination = pagination) {
-            it[TieIsbn.isbn]
-        }
+        val seen = pageThrough(pagination, { TieIsbn.selectAll() }) { it[TieIsbn.isbn] }
 
         assertEquals(listOf("978-1", "978-2", "978-3", "978-5"), seen)
     }
@@ -211,7 +209,7 @@ class TieBreakerResolverTest {
     @Test
     fun `given a generated UUID primary key, when paged through, then every row is returned exactly once`() {
         val expected = withDatabaseContext { TieSession.selectAll().map { it[TieSession.id].value } }
-        val seen = pageThrough(pageSize = 2, query = { TieSession.selectAll() }) { it[TieSession.id].value }
+        val seen = pageThrough(pagination, { TieSession.selectAll() }) { it[TieSession.id].value }
 
         assertEquals(expected.sorted(), seen.sorted())
         assertEquals(expected.size, seen.toSet().size)
@@ -222,9 +220,7 @@ class TieBreakerResolverTest {
         val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
         val pagination = Pagination(config)
 
-        val seen = pageThrough(pageSize = 2, query = { TieShelf.selectAll() }, pagination = pagination) {
-            it[TieShelf.room] to it[TieShelf.position]
-        }
+        val seen = pageThrough(pagination, { TieShelf.selectAll() }) { it[TieShelf.room] to it[TieShelf.position] }
 
         assertEquals(listOf("A" to 1L, "A" to 2L, "A" to 3L, "B" to 1L, "B" to 2L), seen)
     }
@@ -320,20 +316,14 @@ class TieBreakerResolverTest {
      */
     @Test
     fun `given a query grouped by a key and a non-key column, when paged through, then every group is returned exactly once`() {
-        val seen = mutableListOf<Pair<Int, Int>>()
-        var cursor: String? = null
-
-        do {
-            val page = withDatabaseContext {
+        val seen = pageThrough(
+            pagination,
+            query = {
                 TieBooks.join(TieReviews, JoinType.INNER, TieBooks.id, TieReviews.bookId)
                     .select(TieBooks.id, TieReviews.rating, TieReviews.id.count())
                     .groupBy(TieBooks.id, TieReviews.rating)
-                    .paginated(pagination, pagination.request("2", cursor = cursor))
             }
-
-            seen += page.items.map { it[TieBooks.id] to it[TieReviews.rating] }
-            cursor = page.nextCursor
-        } while (cursor != null)
+        ) { it[TieBooks.id] to it[TieReviews.rating] }
 
         assertEquals(
             listOf(1 to 1, 1 to 2, 1 to 3, 2 to 4, 2 to 5, 2 to 6),
@@ -428,7 +418,7 @@ class TieBreakerResolverTest {
     @Test
     fun `given a fan-out self-join, when paged through, then every row is returned exactly once`() {
         val expected = withDatabaseContext { reviewPairs().map { it.reviewPair() } }
-        val seen = pageThrough(pageSize = 2, query = ::reviewPairs) { it.reviewPair() }
+        val seen = pageThrough(pagination, ::reviewPairs) { it.reviewPair() }
 
         assertEquals(expected.inOrder(), seen.inOrder())
     }
@@ -473,7 +463,7 @@ class TieBreakerResolverTest {
     @Test
     fun `given a fan-out self-join on an EntityID key, when paged through, then every row is returned exactly once`() {
         val expected = withDatabaseContext { authorPairs().map { it.authorPair() } }
-        val seen = pageThrough(pageSize = 2, query = ::authorPairs) { it.authorPair() }
+        val seen = pageThrough(pagination, ::authorPairs) { it.authorPair() }
 
         assertEquals(expected.inOrder(), seen.inOrder())
     }
@@ -582,44 +572,13 @@ class TieBreakerResolverTest {
     private fun ResultRow.authorPair() =
         this[TieAuthors.id].value.toInt() to this[OtherAuthors[TieAuthors.id]].value.toInt()
 
-    private fun <T> pageThrough(
-        pageSize: Int,
-        query: () -> Query,
-        pagination: Pagination = this.pagination,
-        row: (ResultRow) -> T
-    ): List<T> {
-        val seen = mutableListOf<T>()
-        var cursor: String? = null
-
-        do {
-            val page = withDatabaseContext {
-                query().paginated(pagination, pagination.request(pageSize.toString(), cursor = cursor))
-            }
-            seen += page.items.map(row)
-            cursor = page.nextCursor
-        } while (cursor != null)
-
-        return seen
-    }
-
     private fun List<Pair<Int, Int>>.inOrder() = sortedWith(compareBy({ it.first }, { it.second }))
 
-    private fun pageThroughJoin(pageSize: Int, tieBreaker: List<Column<*>>? = null): List<Int> {
-        val seen = mutableListOf<Int>()
-        var cursor: String? = null
-
-        do {
-            val page = withDatabaseContext {
-                joinedQuery().paginated(
-                    pagination,
-                    pagination.request(pageSize.toString(), cursor = cursor, sorts = listOf("title,asc")),
-                    tieBreaker = tieBreaker
-                )
-            }
-            seen += page.items.map { it[TieReviews.id] }
-            cursor = page.nextCursor
-        } while (cursor != null)
-
-        return seen
-    }
+    private fun pageThroughJoin(pageSize: Int, tieBreaker: List<Column<*>>? = null): List<Int> = pageThrough(
+        pagination = pagination,
+        query = { joinedQuery() },
+        pageSize = pageSize,
+        sorts = listOf("title,asc"),
+        tieBreaker = tieBreaker
+    ) { it[TieReviews.id] }
 }
