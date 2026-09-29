@@ -6,14 +6,13 @@ on:
   pull_request:
     branches: [main]
 
-# A further push to a pull request makes the run already in progress obsolete. On main every
-# commit is checked, because main is what the history has to stand behind.
+# A further push to a pull request makes the run already in progress obsolete. On the default
+# branch every commit is checked.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# Read-only by default. The one job that writes back does so to report its own failure, and
-# asks for that permission itself.
+# Read-only by default; a job that writes back declares the wider permission itself.
 permissions:
   contents: read
 
@@ -33,8 +32,8 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      # Formatting and static analysis. Neither reads compiled classes, so this answers before
-      # the jobs that have to compile first.
+      # Formatting and static analysis. Neither needs compiled output, so this reports without
+      # waiting on a build.
       - name: Ktlint and Detekt
         run: ./gradlew ktlintCheck detekt --continue
 
@@ -63,15 +62,15 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      # Compares the public ABI of every published module against its committed dump. A failure
-      # here means the change is breaking for consumers; `./gradlew updateKotlinAbi` records the
-      # new surface so the break arrives as a reviewable diff.
+      # Compares the public ABI against its committed dump. A failure means the change is
+      # breaking for consumers; `./gradlew updateKotlinAbi` records the new surface, so the
+      # break arrives as a reviewable diff.
       - name: Check public ABI
         run: ./gradlew checkKotlinAbi --continue
 
-      # The dump the check compared against the committed one. Diffing the two says exactly
-      # which declarations changed.
-      - name: Upload the rejected ABI dump
+      # The ABI of the checked out code. Diffed against the committed dump, it names the
+      # declarations that changed.
+      - name: Upload the ABI dump
         if: failure()
         uses: actions/upload-artifact@v7
         with:
@@ -94,19 +93,16 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      # The artifacts a release publishes: the module jars and their sources jars. Nothing else
-      # in the run produces them, so nothing else would catch a packaging failure.
+      # Builds the artifacts a release publishes: the jars and their sources jars.
       - name: Assemble
         run: ./gradlew assemble
 
   tests:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # The test report is written back as a check run that annotates the failing lines, and the
-    # build summary as a comment on the pull request.
+    # A failing build is summarised as a comment on the pull request.
     permissions:
       contents: read
-      checks: write
       pull-requests: write
     steps:
       - uses: actions/checkout@v7
@@ -122,19 +118,22 @@ jobs:
         with:
           add-job-summary-as-pr-comment: on-failure
 
-      # `test` covers the demo module too; koverVerify covers only the three published modules,
-      # and holds their aggregate at the bound set in the root build. --continue keeps the
-      # coverage report being written when the bound is what failed.
+      # Runs the test suites and holds coverage at the bound the build declares. --continue
+      # keeps the coverage report being written when the bound is what failed.
       - name: Test and verify coverage
         run: ./gradlew test koverHtmlReport koverVerify --continue
 
-      # Puts each failing test on the line that failed, in the diff of the pull request.
+      # Puts each failing test on the line that failed, in the diff of the pull request, and
+      # writes the pass and fail counts into the job summary. annotate_only delivers both as
+      # workflow annotations rather than as a check run of its own.
       - name: Annotate test results
         if: always()
         uses: mikepenz/action-junit-report@v6
         with:
           report_paths: '**/build/test-results/test/TEST-*.xml'
+          annotate_only: true
           detailed_summary: true
+          verbose_summary: false
 
       - name: Upload reports
         if: failure()
