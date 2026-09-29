@@ -7,10 +7,6 @@ plugins {
     alias(libs.plugins.detekt)
 }
 
-koinCompiler {
-    strictSafety = true
-}
-
 kotlin {
     jvmToolchain(17)
 
@@ -22,13 +18,17 @@ kotlin {
     }
 }
 
-application {
-    mainClass = "io.ktor.server.netty.EngineMain"
-}
-
 detekt {
     buildUponDefaultConfig = true
     config.setFrom(rootProject.files("config/detekt/detekt.yml"))
+}
+
+koinCompiler {
+    strictSafety = true
+}
+
+application {
+    mainClass = "io.ktor.server.netty.EngineMain"
 }
 
 dependencies {

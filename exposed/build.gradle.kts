@@ -21,6 +21,16 @@ detekt {
     config.setFrom(rootProject.files("config/detekt/detekt.yml"))
 }
 
+kover {
+    reports {
+        verify {
+            rule {
+                minBound(95)
+            }
+        }
+    }
+}
+
 dependencies {
     api(projects.core)
     api(libs.exposed.core)

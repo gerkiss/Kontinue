@@ -23,20 +23,28 @@ detekt {
     config.setFrom(rootProject.files("config/detekt/detekt.yml"))
 }
 
-dependencies {
-    implementation(libs.kotlinx.serialization.json)
-
-    testImplementation(libs.kotlin.test.junit)
-    testFixturesImplementation(libs.kotlin.test.junit)
-}
-
-// The fixtures are test scaffolding, so their own coverage says nothing about the library.
 kover {
+    // The fixtures are test scaffolding, so their own coverage says nothing about the library.
     currentProject {
         sources {
             excludedSourceSets.add("testFixtures")
         }
     }
+
+    reports {
+        verify {
+            rule {
+                minBound(95)
+            }
+        }
+    }
+}
+
+dependencies {
+    implementation(libs.kotlinx.serialization.json)
+
+    testImplementation(libs.kotlin.test.junit)
+    testFixturesImplementation(libs.kotlin.test.junit)
 }
 
 java {

@@ -1,0 +1,158 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# A further push to a pull request makes the run already in progress obsolete. On main every
+# commit is checked, because main is what the history has to stand behind.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Read-only by default. The one job that writes back does so to report its own failure, and
+# asks for that permission itself.
+permissions:
+  contents: read
+
+jobs:
+  code-quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          java-version: '17'
+          distribution: temurin
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      # Formatting and static analysis. Neither reads compiled classes, so this answers before
+      # the jobs that have to compile first.
+      - name: Ktlint and Detekt
+        run: ./gradlew ktlintCheck detekt --continue
+
+      - name: Upload reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports-code-quality
+          path: |
+            **/build/reports/ktlint/
+            **/build/reports/detekt/
+          retention-days: 7
+
+  api-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          java-version: '17'
+          distribution: temurin
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      # Compares the public ABI of every published module against its committed dump. A failure
+      # here means the change is breaking for consumers; `./gradlew updateKotlinAbi` records the
+      # new surface so the break arrives as a reviewable diff.
+      - name: Check public ABI
+        run: ./gradlew checkKotlinAbi --continue
+
+      # The dump the check compared against the committed one. Diffing the two says exactly
+      # which declarations changed.
+      - name: Upload the rejected ABI dump
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: abi-dump
+          path: '**/build/kotlin/abi/*.api'
+          retention-days: 7
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          java-version: '17'
+          distribution: temurin
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      # The artifacts a release publishes: the module jars and their sources jars. Nothing else
+      # in the run produces them, so nothing else would catch a packaging failure.
+      - name: Assemble
+        run: ./gradlew assemble
+
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The test report is written back as a check run that annotates the failing lines, and the
+    # build summary as a comment on the pull request.
+    permissions:
+      contents: read
+      checks: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          java-version: '17'
+          distribution: temurin
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          add-job-summary-as-pr-comment: on-failure
+
+      # `test` covers the demo module too; koverVerify covers only the three published modules,
+      # and holds their aggregate at the bound set in the root build. --continue keeps the
+      # coverage report being written when the bound is what failed.
+      - name: Test and verify coverage
+        run: ./gradlew test koverHtmlReport koverVerify --continue
+
+      # Puts each failing test on the line that failed, in the diff of the pull request.
+      - name: Annotate test results
+        if: always()
+        uses: mikepenz/action-junit-report@v6
+        with:
+          report_paths: '**/build/test-results/test/TEST-*.xml'
+          detailed_summary: true
+
+      - name: Upload reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports-tests
+          path: |
+            **/build/reports/tests/
+            **/build/reports/kover/
+          retention-days: 7
+
+  # The single check to require in branch protection. Adding, renaming or splitting a job above
+  # then needs no change to the protection rule.
+  ci-success:
+    runs-on: ubuntu-latest
+    needs: [code-quality, api-check, build, tests]
+    if: always()
+    steps:
+      - name: Fail if any job did not succeed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
