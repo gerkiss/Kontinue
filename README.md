@@ -1,44 +1,684 @@
-# Pagination
+# Kontinue
 
-This project was created using the [Ktor Project Generator](https://start.ktor.io).
+[![CI](https://github.com/gerkiss/Kontinue/actions/workflows/ci.yml/badge.svg)](https://github.com/gerkiss/Kontinue/actions/workflows/ci.yml)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.4.10-7F52FF.svg?logo=kotlin&logoColor=white)](https://kotlinlang.org)
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
-Here are some useful links to get you started:
+**Kontinue is a Kotlin library for cursor pagination (also known as keyset pagination) on top of Exposed, with an optional Ktor module.**
 
-- [Ktor Documentation](https://ktor.io/docs/home.html)
-- [Ktor GitHub page](https://github.com/ktorio/ktor)
-- The [Ktor Slack chat](https://app.slack.com/client/T09229ZC6/C0A974TJ9). You'll need
-  to [request an invite](https://surveys.jetbrains.com/s3/kotlin-slack-sign-up) to join.
+It pages through tables without `OFFSET`, so pages stay stable while the data changes.
 
-## Features
+- ✅ **Unique ordering, usually derived for you** — from the primary key, the keys of joined tables or the `GROUP BY`
+- ✅ **Joins, self-joins and grouped queries** — nullable sort fields included
+- ✅ **Pluggable cursor format** — sign or encrypt it if you need to
+- ✅ **Self-describing pages** — which sorts were applied, added or dropped
+- ✅ **An allowlist of sort fields** — clients sort only by what you register
 
-Here's a list of features included in this project:
+## Table of contents
 
-| Name                                                                   | Description                                                                        |
-|------------------------------------------------------------------------|------------------------------------------------------------------------------------|
-| [Routing](https://start.ktor.io/p/routing)                             | Provides a structured routing DSL                                                  |
-| [Content Negotiation](https://start.ktor.io/p/content-negotiation)     | Provides automatic content conversion according to Content-Type and Accept headers |
-| [kotlinx.serialization](https://start.ktor.io/p/kotlinx-serialization) | Handles JSON serialization using kotlinx.serialization library                     |
-| [Exposed](https://start.ktor.io/p/exposed)                             | Adds Exposed database to your application                                          |
-| [Koin](https://start.ktor.io/p/koin)                                   | Provides dependency injection                                                      |
+- [Installation](#installation)
+- [Getting started](#getting-started)
+- [Configuration](#configuration)
+- [Advanced usage](#advanced-usage)
+  - [Qualify a name with its table](#qualify-a-name-with-its-table)
+  - [Rename a sort field](#rename-a-sort-field)
+  - [Choose the registries](#choose-the-registries)
+    - [Implicit registries](#implicit-registries)
+    - [Explicit registries](#explicit-registries)
+  - [Tie-breaker](#tie-breaker)
+    - [Implicit tie-breaker](#implicit-tie-breaker)
+    - [Explicit tie-breaker](#explicit-tie-breaker)
+  - [Page metadata](#page-metadata)
+  - [Map rows to DAO entities](#map-rows-to-dao-entities)
+  - [Use Kontinue without Ktor](#use-kontinue-without-ktor)
+- [Customization](#customization)
+  - [Use another sort syntax](#use-another-sort-syntax)
+  - [Change the cursor format](#change-the-cursor-format)
+  - [Sort by columns of unsupported types](#sort-by-columns-of-unsupported-types)
+- [Roadmap](#roadmap)
+- [Feedback](#feedback)
+- [License](#license)
 
-## Building & Running
+## Installation
 
-To build or run the project, use one of the following tasks:
+```kotlin
+dependencies {
+    implementation("io.github.gerkiss:kontinue-core:0.1.0")
+    implementation("io.github.gerkiss:kontinue-exposed:0.1.0")
 
-| Task                                    | Description                                                          |
-|-----------------------------------------|----------------------------------------------------------------------|
-| `./gradlew test`                        | Run the tests                                                        |
-| `./gradlew build`                       | Build everything                                                     |
-| `./gradlew buildFatJar`                 | Build an executable JAR of the server with all dependencies included |
-| `./gradlew buildImage`                  | Build the docker image to use with the fat JAR                       |
-| `./gradlew publishImageToLocalRegistry` | Publish the docker image locally                                     |
-| `./gradlew run`                         | Run the server                                                       |
-| `./gradlew runDocker`                   | Run using the local docker image                                     |
-
-If the server starts successfully, you'll see the following output:
-
+    // optional: reads the page request from a Ktor call
+    implementation("io.github.gerkiss:kontinue-ktor:0.1.0")
+}
 ```
-2024-12-04 14:32:45.584 [main] INFO  Application - Application started in 0.303 seconds.
-2024-12-04 14:32:45.682 [main] INFO  Application - Responding at http://0.0.0.0:8080
+
+Built against Exposed 1.4 and Ktor 3.5.
+
+## Getting started
+
+**1. Create a `Pagination` object.**
+
+```kotlin
+val pagination = Pagination()
 ```
 
+The defaults work for most cases. Every option is listed under [Configuration](#configuration) and
+[Customization](#customization).
+
+**2. Declare what is sortable.**
+
+```kotlin
+object Books : LongIdTable("books"), SortableTable {
+    val title = varchar("title", 255)
+
+    override val registry = sortFieldRegistry {
+        field(title)
+    }
+}
+```
+
+Add a `field(...)` for each column clients may sort by. Declare `registry` after the columns, and after
+`primaryKey` if you override it.
+
+**3. Read the page request in your Ktor route.**
+
+```kotlin
+val request = call.pageRequest(pagination)
+```
+
+It reads the `limit`, `sort` and `cursor` query parameters. Not using Ktor? See
+[Use Kontinue without Ktor](#use-kontinue-without-ktor).
+
+**4. Apply `paginated` to your query.**
+
+```kotlin
+val page = Books.selectAll().paginated(pagination, request)
+```
+
+Don't call `orderBy` yourself; Kontinue builds the `ORDER BY`.
+
+**5. Take what you need from the `Page`.**
+
+```kotlin
+data class Page<T>(
+    val items: List<T>,          // the rows of this page
+    val nextCursor: String?,     // hand it to the client; null on the last page
+    val metadata: PageMetadata
+)
+```
+
+`metadata` describes how the requested sorts were handled; see [Page metadata](#page-metadata).
+
+```kotlin
+import io.github.gerkiss.kontinue.core.map
+
+data class Book(val id: Long, val title: String)
+
+val books: Page<Book> = page.map {
+    Book(
+        id = it[Books.id].value,
+        title = it[Books.title]
+    )
+}
+```
+
+<details>
+<summary>Show the generated SQL</summary>
+
+The first page, two rows, sorted by title descending:
+
+```http
+GET /books?sort=title,desc&limit=2
+```
+
+```sql
+SELECT books.id, books.title FROM books
+ORDER BY books.title DESC, books.id ASC
+LIMIT 3
+```
+
+The next page sends the same parameters plus the previous response's `nextCursor`:
+
+```http
+GET /books?sort=title,desc&limit=2&cursor=eyJ2ZXJza...6IjMifV19
+```
+
+```sql
+SELECT books.id, books.title FROM books
+WHERE (books.title < 'Delta') OR ((books.title = 'Delta') AND (books.id > 3))
+ORDER BY books.title DESC, books.id ASC
+LIMIT 3
+```
+
+Kontinue appended `books.id` as the [tie-breaker](#tie-breaker). It fetches one row more than the page
+size (`LIMIT 3`) to find out whether there is a next page. *SQL is shown with inlined values; at
+runtime they're bound parameters.*
+
+</details>
+
+## Configuration
+
+Set the options in a `PaginationConfig` and pass it to `Pagination`:
+
+```kotlin
+val pagination = Pagination(
+    config = PaginationConfig(
+        maxPageSize = 50,
+        defaultSortDirection = SortDirection.DESC,
+        // ...
+    )
+)
+```
+
+### `defaultPageSize`
+
+The page size used when a request has no `limit`. If `null`, `maxPageSize` is used.
+
+**Values:** `1 … maxPageSize`, or `null`.
+
+> [!NOTE]
+> **Default value:** `null`
+
+### `maxPageSize`
+
+The largest page size a client can request. A larger `limit` is silently capped to this value.
+
+**Values:** `1 … Int.MAX_VALUE − 1`.
+
+> [!NOTE]
+> **Default value:** `100`
+
+### `defaultSortDirection`
+
+The direction of a sort that doesn't specify one, like `?sort=title`, and of
+[tie-breaker](#explicit-tie-breaker) columns declared without one.
+
+**Values:** `ASC`, `DESC`.
+
+> [!NOTE]
+> **Default value:** `SortDirection.ASC`
+
+### `nullableSortFieldPolicy`
+
+Whether clients can sort by a nullable field. Registering one is allowed either way.
+
+**Values:**
+
+- `ALLOW` — the sort is applied, with nulls placed according to `nullSortOrder`.
+- `ERROR` — the request is rejected with an `InvalidSortException`.
+
+> [!NOTE]
+> **Default value:** `NullableSortFieldPolicy.ALLOW`
+
+### `nullSortOrder`
+
+Where rows with a null sort value are placed, in both directions.
+
+**Values:**
+
+- `NULLS_LAST` — after all non-null values.
+- `NULLS_FIRST` — before all non-null values.
+
+> [!NOTE]
+> **Default value:** `NullSortOrder.NULLS_LAST`
+
+### `duplicateSortPolicy`
+
+What happens when a request sorts by the same field twice. `title` and `books.title` count as the same
+field. The examples below use `?sort=title,asc&sort=books.title,desc`.
+
+**Values:**
+
+- `ERROR` — the request is rejected with an `InvalidSortException`.
+- `FIRST_WINS` — sorts by `books.title` ascending; the other sort is listed in
+  [`metadata.duplicateSorts`](#page-metadata).
+- `LAST_WINS` — sorts by `books.title` descending; the other sort is listed in
+  `metadata.duplicateSorts`.
+
+> [!NOTE]
+> **Default value:** `DuplicateSortPolicy.ERROR`
+
+### `unsupportedSortFieldPolicy`
+
+What happens when a request sorts by a field you haven't registered.
+
+**Values:**
+
+- `ERROR` — the request is rejected with an `InvalidSortException`.
+- `IGNORE` — the sort is skipped and listed in [`metadata.ignoredSorts`](#page-metadata) exactly as the
+  client sent it. The page and its cursor work as usual.
+
+> [!NOTE]
+> **Default value:** `UnsupportedSortFieldPolicy.ERROR`
+
+### `unlimitedPageSizePolicy`
+
+Whether `?limit=0` may request all rows at once.
+
+**Values:**
+
+- `ERROR` — the request is rejected with an `InvalidPageSizeException`.
+- `ALLOW` — all remaining rows are returned as a single page, and `nextCursor` is `null`.
+
+> [!NOTE]
+> **Default value:** `UnlimitedPageSizePolicy.ERROR`
+
+### `cursorVersion`
+
+A version number stamped into every cursor. A cursor with any other version is rejected with an
+`InvalidCursorException`, so raising it invalidates every cursor issued so far.
+
+> [!NOTE]
+> **Default value:** `1`
+
+## Advanced usage
+
+### Qualify a name with its table
+
+When two joined tables have a sort field with the same name, prefix the field with its table name to
+pick one:
+
+```kotlin
+Books
+    .join(Authors, JoinType.INNER, Books.authorId, Authors.id)
+    .selectAll()
+    .paginated(pagination, request)
+```
+
+```http
+GET /books?sort=authors.name
+GET /books?sort=books.title
+```
+
+### Rename a sort field
+
+To expose a field under a name of your own, pass `name`:
+
+```kotlin
+object Authors : LongIdTable("authors"), SortableTable {
+    val name = varchar("name", 255)
+
+    override val registry = sortFieldRegistry {
+        field(name, name = "author_name")
+    }
+}
+```
+
+The qualified form uses the new name too:
+
+```http
+GET /authors?sort=author_name
+GET /authors?sort=authors.author_name
+```
+
+### Choose the registries
+
+`paginated` accepts sorts only on fields registered for the query. The overloads differ in where those
+registries come from; each also takes an optional `tieBreaker` (see [Tie-breaker](#tie-breaker)).
+
+> [!IMPORTANT]
+> An unqualified name resolves to the first registry that contains it. A qualified name always resolves
+> to its own table.
+
+#### Implicit registries
+
+By default, `paginated` collects the registries from the query itself:
+
+```kotlin
+query.paginated(pagination, request)
+```
+
+Each `SortableTable` in the query contributes its registry, in join order. An aliased table contributes
+a copy named after the alias. Tables without a registry contribute no sort fields.
+
+#### Explicit registries
+
+To set the priority yourself, pass the tables:
+
+```kotlin
+query.paginated(pagination, tables = listOf(Books, Authors), request)
+```
+
+An unqualified name then resolves to the first table in the list, regardless of join order.
+
+To combine fields from several tables under names of your own, build a registry:
+
+```kotlin
+val searchRegistry = Books.sortFieldRegistry {
+    field(Books.title, name = "caption")
+    field(Authors.name, name = "author")
+    tieBreaker(Books.id)
+}
+
+query.paginated(pagination, registries = listOf(searchRegistry), request)
+```
+
+Clients can then sort by `caption` and `author`.
+
+### Tie-breaker
+
+A tie-breaker is the set of columns that makes the order unique, so a cursor always points between two
+exact rows.
+
+> [!IMPORTANT]
+> The tie-breaker depends on the query, not only the table: a join or a `GROUP BY` changes what makes a
+> row unique.
+
+Kontinue usually derives it for you. When it can't, you pass it yourself.
+
+#### Implicit tie-breaker
+
+Kontinue derives the tie-breaker from:
+
+- **a single table** — its primary key, composite keys included;
+- **a join** — the keys of all joined tables;
+- **a grouped query** — its `GROUP BY` columns.
+
+A self-join from the `demo/` module pairs each book with the other books by the same author, so
+`books.id` alone is not unique:
+
+```kotlin
+val otherBooks = Books.alias("other_books")
+
+Books
+    .join(otherBooks, JoinType.INNER, Books.authorId, otherBooks[Books.authorId])
+    .select(Books.id, Books.title, Books.authorId, otherBooks[Books.id], otherBooks[Books.title])
+    .andWhere { Books.id neq otherBooks[Books.id] }
+    .paginated(pagination, request)
+```
+
+```http
+GET /books?sort=other_books.title,desc&sort=books.title
+```
+
+Kontinue orders by the ids of both sides; there's nothing to declare.
+
+A grouped query over joined tables, also from the `demo/` module:
+
+```kotlin
+Books
+    .join(Authors, JoinType.INNER, Books.authorId, Authors.id)
+    .join(Reviews, JoinType.LEFT, Books.id, Reviews.bookId)
+    .select(Books.id, Books.title, Books.price, Authors.name, Reviews.id.count(), Reviews.rating.avg())
+    .groupBy(Books.id, Books.title, Books.price, Authors.name)
+    .paginated(pagination, request)
+```
+
+```http
+GET /books?sort=price,desc&sort=title
+```
+
+Here the tie-breaker comes from the `GROUP BY`: the book's id and the author's name. `price` is
+nullable and still pages correctly. The count and the average are selected but not sortable (see
+[Roadmap](#roadmap)).
+
+#### Explicit tie-breaker
+
+**You must** pass one when Kontinue can't derive it; it throws an `InvalidSortException` instead of
+paging incorrectly:
+
+- a table has no primary key — declare it on the table, or pass it at the call;
+- a joined table has no registry — pass it at the call;
+- the query groups by a column that isn't registered as a sort field — register it, or pass it at the
+  call.
+
+**You should** pass one when fewer columns are enough. A book joined with its author appears once, so
+`books.id` alone is unique, but the implicit tie-breaker also includes `authors.id`. Passing `books.id`
+gives a shorter `ORDER BY` and a shorter cursor. A book joined with its reviews appears once per review,
+so there the reviews' key is needed too.
+
+**On the table**, when the same holds for every query. An audit log without a primary key:
+
+```kotlin
+object AuditLog : Table("audit_log"), SortableTable {
+    val occurredAt = timestamp("occurred_at")
+    val sequence = long("sequence")
+
+    override val registry = sortFieldRegistry {
+        tieBreaker(occurredAt, SortDirection.DESC)
+        tieBreaker(sequence)
+    }
+}
+```
+
+`tieBreaker` registers the column as a sort field and adds it to the tie-breaker. A column without a
+direction, like `sequence`, uses `defaultSortDirection`.
+
+**At the call**, when it holds for this query only:
+
+```kotlin
+Books
+    .join(Authors, JoinType.INNER, Books.authorId, Authors.id)
+    .selectAll()
+    .paginated(pagination, request, tieBreaker = listOf(Books.id))
+```
+
+It replaces the implicit tie-breaker. Each column must be a registered sort field, selected by the
+query, and non-nullable.
+
+> [!WARNING]
+> Kontinue doesn't check that the columns you pass make every row unique. If they don't, pages skip or
+> repeat rows.
+
+### Page metadata
+
+`PageMetadata` describes how each requested sort was handled, and what Kontinue added:
+
+```kotlin
+data class PageMetadata(
+    val appliedSorts: List<SortSpec>,
+    val addedSorts: List<SortSpec>,
+    val removedSorts: List<SortSpec>,
+    val ignoredSorts: List<SortSpec>,
+    val duplicateSorts: List<SortSpec>
+)
+```
+
+**`appliedSorts`**
+
+The sorts the query was actually ordered by, in order.
+
+**`addedSorts`**
+
+The [tie-breaker](#tie-breaker) sorts Kontinue added because the request didn't include them.
+
+**`removedSorts`**
+
+Requested sorts that come after the tie-breaker. They can't change the order, so they're dropped.
+
+**`ignoredSorts`**
+
+Requested sorts on fields that aren't sortable, when
+[`unsupportedSortFieldPolicy`](#unsupportedsortfieldpolicy) is `IGNORE`.
+
+**`duplicateSorts`**
+
+The sorts that lost when a field was requested twice and [`duplicateSortPolicy`](#duplicatesortpolicy)
+is `FIRST_WINS` or `LAST_WINS`.
+
+Sorts are reported by their [qualified name](#qualify-a-name-with-its-table), like `books.title`,
+except in `ignoredSorts`, which keeps the name as the client sent it.
+
+> [!NOTE]
+> Together they account for the whole request:
+>
+> ```
+> requested = (appliedSorts − addedSorts) + removedSorts + ignoredSorts + duplicateSorts
+> ```
+
+> [!WARNING]
+> Each entry in `appliedSorts` carries the cursor's boundary value in `pivotValue`. Don't send
+> `appliedSorts` to clients as is.
+
+### Map rows to DAO entities
+
+There's no dedicated DAO support yet (see [Roadmap](#roadmap)), but you can wrap the rows yourself:
+
+```kotlin
+import io.github.gerkiss.kontinue.core.map
+
+object Books : LongIdTable("books"), SortableTable {
+    val title = varchar("title", 255)
+
+    override val registry = sortFieldRegistry {
+        field(title)
+    }
+}
+
+class BookEntity(id: EntityID<Long>) : LongEntity(id) {
+    companion object : LongEntityClass<BookEntity>(Books)
+
+    var title by Books.title
+}
+
+val page = Books.selectAll()
+    .paginated(pagination, request)
+    .map { BookEntity.wrapRow(it) }
+```
+
+### Use Kontinue without Ktor
+
+Without Ktor, build the request with `normalizeRequest`. Here the repository fixes the sort, and only
+the cursor comes from the caller:
+
+```kotlin
+import io.github.gerkiss.kontinue.core.map
+
+class PostRepository(private val pagination: Pagination) {
+
+    fun newest(cursor: String?, pageSize: Int): Page<Post> = transaction {
+        // A RawPageRequest through normalizeRequest, on purpose: it validates the incoming cursor
+        // and rejects a forged, stale or mismatched one.
+        val request = pagination.normalizeRequest(
+            RawPageRequest(
+                pageSize = pageSize.toString(),
+                cursor = cursor,
+                sorts = listOf("createdAt,desc")
+            )
+        )
+
+        Posts.selectAll()
+            .paginated(pagination, request)
+            .map { it.toPost() }
+    }
+}
+```
+
+## Customization
+
+### Use another sort syntax
+
+By default, sorts are parsed as `field` and `field,direction`. To read another syntax, implement your
+own `SortParser`:
+
+```kotlin
+object PrefixSortParser : SortParser {
+    override fun parse(config: PaginationConfig, rawSorts: List<String>): List<SortSpec> =
+        rawSorts.flatMap { it.split(",") }.filter { it.isNotBlank() }.map { raw ->
+            if (raw.startsWith("-")) SortSpec(raw.drop(1), SortDirection.DESC)
+            else SortSpec(raw, config.defaultSortDirection)
+        }
+}
+```
+
+Pass it to `Pagination`:
+
+```kotlin
+val pagination = Pagination(
+    sortParser = PrefixSortParser
+)
+```
+
+With it, `GET /books?sort=-createdAt,title` sorts by `createdAt` descending, then `title` ascending.
+
+### Change the cursor format
+
+By default, a cursor is URL-safe Base64-encoded JSON: the version and, for each sort, the field, the
+direction and the last row's value. It's neither encrypted nor signed, so clients can read and modify
+it.
+
+To use another format, or to encrypt or sign the token, implement your own `SortCursorSerializer`:
+
+```kotlin
+class MyCursorSerializer : SortCursorSerializer {
+    override fun serialize(cursor: SortCursor): String {
+        // the token the client receives
+    }
+
+    override fun deserialize(token: String): SortCursor? {
+        // null for a token it can't read
+    }
+}
+```
+
+Pass it to `Pagination`:
+
+```kotlin
+val pagination = Pagination(
+    cursorSerializer = MyCursorSerializer()
+)
+```
+
+To build on the default format, wrap `DefaultSortCursorSerializer`.
+
+### Sort by columns of unsupported types
+
+Kontinue stores sort values in the cursor as text. For a column type it doesn't know, implement a
+`CursorValueCodec` and pass it to the field.
+
+A value class with a custom column type:
+
+```kotlin
+@JvmInline
+value class Money(val cents: Long) : Comparable<Money> {
+    override fun compareTo(other: Money): Int = cents.compareTo(other.cents)
+}
+
+object MoneyCodec : CursorValueCodec<Money> {
+    override fun encode(value: Money): String = value.cents.toString()
+    override fun decode(raw: String): Money = Money(raw.toLong())
+}
+
+object Products : LongIdTable("products"), SortableTable {
+    val price = registerColumn<Money>("price", MoneyColumnType())
+
+    override val registry = sortFieldRegistry {
+        field(price, codec = MoneyCodec)
+    }
+}
+```
+
+An enum mapped with Exposed's `customEnumeration`:
+
+```kotlin
+enum class Status { DRAFT, PUBLISHED }
+
+object StatusCodec : CursorValueCodec<Status> {
+    override fun encode(value: Status): String = value.name
+    override fun decode(raw: String): Status = Status.valueOf(raw)
+}
+
+object Posts : LongIdTable("posts"), SortableTable {
+    val status = customEnumeration(...)
+
+    override val registry = sortFieldRegistry {
+        field(status, codec = StatusCodec)
+    }
+}
+```
+
+> [!NOTE]
+> Columns declared with Exposed's `enumeration` and `enumerationByName` are supported out of the box.
+
+## Roadmap
+
+- [ ] Exposed DAO support
+- [ ] Backward pagination (previous-page cursor)
+- [ ] Sorting by expressions and aggregates
+
+## Feedback
+
+Issues, suggestions and pull requests are welcome.
+
+## License
+
+Apache 2.0. See [LICENSE](LICENSE).

@@ -31,9 +31,12 @@ import org.jetbrains.exposed.v1.jdbc.andWhere
  *
  * @param pagination The policies this page is read and its cursor written under
  * @param request The page to serve, as [Pagination.normalizeRequest] read it
- * @param tieBreaker Columns that make this query's row order unique, in place of what the
- * registries would give. Needed when a join fans out in a way the library cannot see, and useful
- * when the derived tie-breaker is longer than this query needs.
+ * @param tieBreaker Columns that make every row of the result unique, in place of the tie-breaker
+ * derived from the registries. Required when none can be derived: a table without a primary key
+ * and without a declared tie-breaker, a joined table without a registry, or a grouping column
+ * that is not a registered sort field. Optional otherwise, to shorten a derived one. Each column
+ * must be a registered sort field, selected by the query and not nullable. That the columns make
+ * every row unique is not checked.
  */
 public fun Query.paginated(
     pagination: Pagination,
@@ -51,6 +54,12 @@ public fun Query.paginated(
  * all implement [SortableTable] or whose registry order should not follow the join order.
  *
  * @param tables The registries to resolve sorts against, in priority order
+ * @param tieBreaker Columns that make every row of the result unique, in place of the tie-breaker
+ * derived from the registries. Required when none can be derived: a table without a primary key
+ * and without a declared tie-breaker, a joined table without a registry, or a grouping column
+ * that is not a registered sort field. Optional otherwise, to shorten a derived one. Each column
+ * must be a registered sort field, selected by the query and not nullable. That the columns make
+ * every row unique is not checked.
  */
 @JvmName("paginatedWithTables")
 public fun Query.paginated(
@@ -66,10 +75,17 @@ public fun Query.paginated(
 )
 
 /**
- * Paginates this query against registries built elsewhere, for fields that belong to no single
- * table — a query over an alias or a join whose sortable names are assembled by hand.
+ * Paginates this query against registries built elsewhere, for sort fields that belong to no
+ * single table, such as one registry that mixes the columns of several tables under names of its
+ * own.
  *
  * @param registries The registries to resolve sorts against, in priority order
+ * @param tieBreaker Columns that make every row of the result unique, in place of the tie-breaker
+ * derived from the registries. Required when none can be derived: a table without a primary key
+ * and without a declared tie-breaker, a joined table without a registry, or a grouping column
+ * that is not a registered sort field. Optional otherwise, to shorten a derived one. Each column
+ * must be a registered sort field, selected by the query and not nullable. That the columns make
+ * every row unique is not checked.
  */
 @JvmName("paginatedWithRegistries")
 public fun Query.paginated(

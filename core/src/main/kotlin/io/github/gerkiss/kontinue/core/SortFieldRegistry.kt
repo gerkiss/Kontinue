@@ -6,7 +6,9 @@ package io.github.gerkiss.kontinue.core
  * @param fields The sort fields exposed to clients by name
  * @param tieBreaker The fields that make the sort order unique over the result set, applied in
  * the given order after the client's own sorts. Every name must resolve through [lookupField].
- * When empty, the pagination-wide default is used instead.
+ * Leaving it empty declares none, and a query ordered by no tie-breaker at all cannot be paged —
+ * deriving one is the framework integration's business, see the `sortFieldRegistry` builder in
+ * the Exposed module.
  */
 public data class SortFieldRegistry(
     val fields: List<SortField<*>>,

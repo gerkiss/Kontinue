@@ -54,7 +54,7 @@ class TamperedCursorTest {
         withDatabaseContext {
             SchemaUtils.create(TamperBooks)
 
-            // "O'Brien" carries an apostrophe of its own, so escaping has to work for honest data too.
+            // "O'Brien" carries an apostrophe of its own, so the binding has to hold for honest data too.
             listOf(1 to "Alpha", 2 to "Bravo", 3 to "Charlie", 4 to "Delta", 5 to "O'Brien")
                 .forEach { (key, name) ->
                     TamperBooks.insert {
@@ -73,9 +73,9 @@ class TamperedCursorTest {
     // region crafted values stay values
 
     /**
-     * The value reaches the statement as an escaped literal, so the quotes it contains close
-     * nothing. Were they to escape the literal, the appended `OR '1'='1'` would match every row and
-     * "Alpha" would come back alongside the rows that genuinely follow it.
+     * The value reaches the statement as a bound parameter, so the quotes it contains close
+     * nothing. Were it interpolated into the SQL, the appended `OR '1'='1'` would match every row
+     * and "Alpha" would come back alongside the rows that genuinely follow it.
      */
     @Test
     fun `given a cursor value crafted to break out of its string literal, when paginated, then it narrows the query as an ordinary value`() {
@@ -121,7 +121,7 @@ class TamperedCursorTest {
         assertEquals(5, remaining)
     }
 
-    /** The same escaping is what lets a legitimate apostrophe survive a round trip. */
+    /** The same binding is what lets a legitimate apostrophe survive a round trip. */
     @Test
     fun `given a title containing an apostrophe, when paged past it, then the cursor round-trips`() {
         val pagination = Pagination(paginationConfig())
