@@ -8,8 +8,9 @@
 
 It pages through tables without `OFFSET`, so pages stay stable while the data changes.
 
-- ✅ **Unique ordering, usually derived for you** — from the primary key, the keys of joined tables or the `GROUP BY`
+- ✅ **Unique ordering, usually derived for you** — from primary keys, join keys or the `GROUP BY`
 - ✅ **Joins, self-joins and grouped queries** — nullable sort fields included
+- ✅ **Fast mode for deep pages** — optional; keeps them cheap on PostgreSQL, H2 and others ([Benchmark](#benchmark))
 - ✅ **Pluggable cursor format** — sign or encrypt it if you need to
 - ✅ **Self-describing pages** — which sorts were applied, added or dropped
 - ✅ **An allowlist of sort fields** — clients sort only by what you register
@@ -63,7 +64,7 @@ val pagination = Pagination()
 ```
 
 The defaults work for most cases. Every option is listed under [Configuration](#configuration) and
-[Customization](#customization).
+[Customization](#customization). For cheaper deep pages, see [`predicateMode`](#predicatemode).
 
 **2. Declare what is sortable.**
 
@@ -124,8 +125,9 @@ val books: Page<Book> = page.map {
 
 <details>
 <summary>Show the generated SQL</summary>
+<br>
 
-The first page, two rows, sorted by title descending:
+The first page, two rows, sorted by title descending. It's the same in both [modes](#predicatemode):
 
 ```http
 GET /books?sort=title,desc&limit=2
@@ -143,9 +145,20 @@ The next page sends the same parameters plus the previous response's `nextCursor
 GET /books?sort=title,desc&limit=2&cursor=eyJ2ZXJza...6IjMifV19
 ```
 
+In Normal mode (the default):
+
 ```sql
 SELECT books.id, books.title FROM books
 WHERE (books.title < 'Delta') OR ((books.title = 'Delta') AND (books.id > 3))
+ORDER BY books.title DESC, books.id ASC
+LIMIT 3
+```
+
+In Fast mode (`predicateMode = PredicateMode.FAST`), a bound on `books.title` comes first:
+
+```sql
+SELECT books.id, books.title FROM books
+WHERE (books.title <= 'Delta') AND ((books.title < 'Delta') OR ((books.title = 'Delta') AND (books.id > 3)))
 ORDER BY books.title DESC, books.id ASC
 LIMIT 3
 ```
@@ -265,15 +278,15 @@ Whether `?limit=0` may request all rows at once.
 
 ### `predicateMode`
 
-How the condition that selects the rows after a cursor is written. The same rows come back either way.
-See the [Benchmark](#benchmark) for how the two modes compare.
+How Kontinue writes the condition that continues from a cursor. Both modes return the same rows; the
+[Benchmark](#benchmark) compares their speed.
 
 **Values:**
 
-- `NORMAL` — the condition alone.
-- `FAST` — the condition is led by a plain bound on the first sort field, `>=` the cursor's value for an
-  ascending sort and `<=` for a descending one, which gives the database a range to start from. It is
-  not applied when that field is nullable.
+- `NORMAL` — the cursor's condition only.
+- `FAST` — the cursor's condition, led by a plain bound on the first sort field (`>=` the cursor's value
+  when ascending, `<=` when descending), which gives the database a range to start from. It isn't
+  applied when that field is nullable.
 
 > [!NOTE]
 > **Default value:** `PredicateMode.NORMAL`
@@ -390,7 +403,7 @@ Kontinue derives the tie-breaker from:
 - **a grouped query** — its `GROUP BY` columns.
 
 A self-join from the `demo/` module pairs each book with the other books by the same author, so
-`books.id` alone is not unique:
+`books.id` alone isn't unique:
 
 ```kotlin
 val otherBooks = Books.alias("other_books")
@@ -687,11 +700,11 @@ object Posts : LongIdTable("posts"), SortableTable {
 
 ## Benchmark
 
-The time to fetch one page deep into a table of 1,000,000 rows, in milliseconds (the median of 15 calls),
-with an `OFFSET` and with Kontinue's cursor in each [`predicateMode`](#predicatemode). It ran on an Apple M1
-with 16 GB of RAM. Every database ran in its default configuration, with an index that matches the sort:
+The time to fetch one page deep into a table of 1,000,000 rows, 20 rows per page, in milliseconds (the
+median of 15 calls): with `OFFSET`, and with Kontinue in Normal and Fast mode. Each database ran in its
+default configuration on an Apple M1 with 16 GB of RAM, with an index that matches the sort:
 
-| Database | Sorted by | Page | OFFSET | Normal mode | Fast mode |
+| Database | Sorted by | Page | `OFFSET` | Normal mode | Fast mode |
 | --- | --- | ---: | ---: | ---: | ---: |
 | H2 2.4.240 | title, ascending | 50,000 | 25.4 | 48.8 | 0.30 |
 | H2 2.4.240 | title, descending | 50,000 | 26.0 | 49.9 | 0.18 |
@@ -703,14 +716,36 @@ with 16 GB of RAM. Every database ran in its default configuration, with an inde
 | MySQL 8.4.9 | title, descending | 50,000 | 88.4 | 0.30 | 0.32 |
 | MySQL 8.4.9 | a column with three values | 30,001 | 50.1 | 0.33 | 0.33 |
 
-Times depend on the machine, so compare the columns, not the rows. To run it on your own databases:
+<details>
+<summary>How Fast mode works</summary>
+<br>
+
+Fast mode (`predicateMode = PredicateMode.FAST`) adds one condition in front of the cursor's own: a plain
+bound on the first sort field, such as `books.title <= 'Delta'`.
+
+It never changes which rows come back. What it adds is a place to start: a database can find a plain
+bound in the index and begin reading there, skipping every row before it. With only the cursor's chain of
+`OR`s, some databases read every row before the cursor instead.
+
+</details>
+
+> [!NOTE]
+> MySQL already turns the cursor's condition into index ranges by itself, so Fast mode changes little there.
+> PostgreSQL and H2 do not, which is why the table shows such a difference for them.
+
+> [!NOTE]
+> When the first sort column has only a few distinct values, as in the three-value rows, the bound can
+> only start at the beginning of the cursor's group, so the gain is smaller.
+
+Absolute times depend on the machine: compare the modes within a row, not the databases with each other.
+To run it on your own databases:
 
 ```bash
 ./gradlew :benchmark:run
 ```
 
-Switch the databases on in `benchmark/benchmark.properties`; H2 needs nothing installed. The run
-creates its own tables and drops them again, so point it at an empty database.
+Enable the databases in `benchmark/benchmark.properties`; H2 needs no setup. The run creates its own
+tables and drops them afterwards, so point it at an empty database.
 
 ## Roadmap
 
