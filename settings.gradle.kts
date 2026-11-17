@@ -8,6 +8,7 @@ dependencyResolutionManagement {
 }
 
 include(":demo")
+include(":benchmark")
 
 include(":core")
 include(":exposed")

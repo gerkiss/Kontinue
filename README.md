@@ -35,6 +35,7 @@ It pages through tables without `OFFSET`, so pages stay stable while the data ch
   - [Use another sort syntax](#use-another-sort-syntax)
   - [Change the cursor format](#change-the-cursor-format)
   - [Sort by columns of unsupported types](#sort-by-columns-of-unsupported-types)
+- [Benchmark](#benchmark)
 - [Roadmap](#roadmap)
 - [Feedback](#feedback)
 - [License](#license)
@@ -265,6 +266,7 @@ Whether `?limit=0` may request all rows at once.
 ### `predicateMode`
 
 How the condition that selects the rows after a cursor is written. The same rows come back either way.
+See the [Benchmark](#benchmark) for how the two modes compare.
 
 **Values:**
 
@@ -682,6 +684,33 @@ object Posts : LongIdTable("posts"), SortableTable {
 
 > [!NOTE]
 > Columns declared with Exposed's `enumeration` and `enumerationByName` are supported out of the box.
+
+## Benchmark
+
+The time to fetch one page deep into a table of 1,000,000 rows, in milliseconds (the median of 15 calls),
+with an `OFFSET` and with Kontinue's cursor in each [`predicateMode`](#predicatemode). It ran on an Apple M1
+with 16 GB of RAM. Every database ran in its default configuration, with an index that matches the sort:
+
+| Database | Sorted by | Page | OFFSET | Normal mode | Fast mode |
+| --- | --- | ---: | ---: | ---: | ---: |
+| H2 2.4.240 | title, ascending | 50,000 | 25.4 | 48.8 | 0.30 |
+| H2 2.4.240 | title, descending | 50,000 | 26.0 | 49.9 | 0.18 |
+| H2 2.4.240 | a column with three values | 30,001 | 18.3 | 33.9 | 21.0 |
+| PostgreSQL 17.12 | title, ascending | 50,000 | 75.2 | 106.7 | 0.24 |
+| PostgreSQL 17.12 | title, descending | 50,000 | 72.9 | 104.6 | 0.22 |
+| PostgreSQL 17.12 | a column with three values | 30,001 | 44.1 | 66.9 | 31.8 |
+| MySQL 8.4.9 | title, ascending | 50,000 | 88.5 | 0.39 | 0.38 |
+| MySQL 8.4.9 | title, descending | 50,000 | 88.4 | 0.30 | 0.32 |
+| MySQL 8.4.9 | a column with three values | 30,001 | 50.1 | 0.33 | 0.33 |
+
+Times depend on the machine, so compare the columns, not the rows. To run it on your own databases:
+
+```bash
+./gradlew :benchmark:run
+```
+
+Switch the databases on in `benchmark/benchmark.properties`; H2 needs nothing installed. The run
+creates its own tables and drops them again, so point it at an empty database.
 
 ## Roadmap
 

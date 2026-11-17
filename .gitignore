@@ -258,3 +258,6 @@ obj/
 !/gradle/wrapper/gradle-wrapper.jar
 
 # End of https://www.toptal.com/developers/gitignore/api/intellij+all,androidstudio,kotlin,gradle
+
+# Benchmark settings of your own, with credentials
+benchmark/benchmark.local.properties
