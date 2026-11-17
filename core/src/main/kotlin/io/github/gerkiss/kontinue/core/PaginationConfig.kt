@@ -29,6 +29,11 @@ package io.github.gerkiss.kontinue.core
  * @param unlimitedPageSizePolicy What a requested page size of 0 means, which is a request for
  * every row at once. Rejected by default, so the page cap cannot be lifted from outside; an
  * application that wants the whole result builds its own [PageRequest] instead.
+ * @param predicateMode How the condition that selects the rows after a cursor is written. With
+ * [PredicateMode.FAST] it is led by a plain bound on the first sort field, when that field is not
+ * nullable. The bound selects nothing more, but it gives the database a range to start from where
+ * the condition alone is only a filter. [PredicateMode.NORMAL] writes the condition alone. The same
+ * rows come back either way.
  * @param cursorVersion The cursor shape this configuration issues and accepts. A cursor whose
  * version differs is rejected as invalid, so raising this retires every token handed out before a
  * change that made them unreadable — see [SortCursor].
@@ -42,6 +47,7 @@ public data class PaginationConfig(
     val duplicateSortPolicy: DuplicateSortPolicy = DuplicateSortPolicy.ERROR,
     val unsupportedSortFieldPolicy: UnsupportedSortFieldPolicy = UnsupportedSortFieldPolicy.ERROR,
     val unlimitedPageSizePolicy: UnlimitedPageSizePolicy = UnlimitedPageSizePolicy.ERROR,
+    val predicateMode: PredicateMode = PredicateMode.NORMAL,
     val cursorVersion: Int = 1
 ) {
     init {
@@ -57,6 +63,19 @@ public data class PaginationConfig(
             }
         }
     }
+}
+
+/** How the condition that selects the rows after a cursor is written. The rows it selects are the same either way. */
+public enum class PredicateMode {
+
+    /** The condition alone. */
+    NORMAL,
+
+    /**
+     * The condition led by a plain bound on the first sort field, `>=` the cursor's value for an
+     * ascending sort and `<=` for a descending one. Not applied when that field is nullable.
+     */
+    FAST
 }
 
 /** Where the null rows of a nullable sort field sit relative to the rows that have a value. */

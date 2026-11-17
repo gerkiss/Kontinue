@@ -262,6 +262,20 @@ Whether `?limit=0` may request all rows at once.
 > [!NOTE]
 > **Default value:** `UnlimitedPageSizePolicy.ERROR`
 
+### `predicateMode`
+
+How the condition that selects the rows after a cursor is written. The same rows come back either way.
+
+**Values:**
+
+- `NORMAL` — the condition alone.
+- `FAST` — the condition is led by a plain bound on the first sort field, `>=` the cursor's value for an
+  ascending sort and `<=` for a descending one, which gives the database a range to start from. It is
+  not applied when that field is nullable.
+
+> [!NOTE]
+> **Default value:** `PredicateMode.NORMAL`
+
 ### `cursorVersion`
 
 A version number stamped into every cursor. A cursor with any other version is rejected with an

@@ -7,8 +7,10 @@ import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greater
+import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.less
+import org.jetbrains.exposed.v1.core.lessEq
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -90,6 +92,55 @@ class ValueComponentTest {
         val component = ValueComponent(field)
 
         assertNull(component.after())
+    }
+
+    // endregion
+
+    // region atOrAfter
+
+    @Test
+    fun `given ValueComponent with ASC direction and non-null pivot, when atOrAfter, then column is greater than or equal to pivot`() {
+        val field = BoundSortField(
+            sort = sort("score", SortDirection.ASC, pivotValue = "3.14"),
+            field = sortField(ComponentTable.score)
+        )
+        val component = ValueComponent(field)
+
+        withDatabaseContext {
+            val expected = ComponentTable.score.greaterEq(3.14).toString()
+
+            val bound = component.atOrAfter()
+
+            assertEquals(expected, bound.toString())
+        }
+    }
+
+    @Test
+    fun `given ValueComponent with DESC direction and non-null pivot, when atOrAfter, then column is less than or equal to pivot`() {
+        val field = BoundSortField(
+            sort = sort("score", SortDirection.DESC, pivotValue = "3.14"),
+            field = sortField(ComponentTable.score)
+        )
+        val component = ValueComponent(field)
+
+        withDatabaseContext {
+            val expected = ComponentTable.score.lessEq(3.14).toString()
+
+            val bound = component.atOrAfter()
+
+            assertEquals(expected, bound.toString())
+        }
+    }
+
+    @Test
+    fun `given ValueComponent with null pivot, when atOrAfter, then no comparison is produced`() {
+        val field = BoundSortField(
+            sort = sort("score"),
+            field = sortField(ComponentTable.score)
+        )
+        val component = ValueComponent(field)
+
+        assertNull(component.atOrAfter())
     }
 
     // endregion

@@ -5,23 +5,30 @@ import io.github.gerkiss.kontinue.core.BoundSortPlan
 import io.github.gerkiss.kontinue.core.InvalidCursorException
 import io.github.gerkiss.kontinue.core.NullSortOrder
 import io.github.gerkiss.kontinue.core.PaginationConfig
+import io.github.gerkiss.kontinue.core.PredicateMode
 import io.github.gerkiss.kontinue.core.SortDirection
 import io.github.gerkiss.kontinue.core.helpers.assertBoundSortField
 import io.github.gerkiss.kontinue.core.helpers.boundPlan
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.core.helpers.sort
 import io.github.gerkiss.kontinue.exposed.helpers.assertNullFlagSpec
+import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
 import io.github.gerkiss.kontinue.exposed.stubs.lexicographicPredicateBuilderStub
 import io.github.gerkiss.kontinue.exposed.stubs.nullFlagSpecBuilderStub
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.intLiteral
+import org.jetbrains.exposed.v1.core.lessEq
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 private object WhereClauseTable : Table("where_clause_table") {
     val id = integer("id")
@@ -51,6 +58,17 @@ class WhereClauseBuilderTest {
 
         return assertNotNull(components, "The predicate builder was never called")
     }
+
+    /** What the builder returns for [plan] when the predicate builder returns [predicate]. */
+    private fun builtWith(
+        plan: BoundSortPlan,
+        predicate: Op<Boolean>?,
+        config: PaginationConfig,
+        nullFlagSpecBuilder: NullFlagSpecBuilder = nullFlagSpecBuilderStub()
+    ): Op<Boolean>? = DefaultWhereClauseBuilder(
+        predicateBuilder = lexicographicPredicateBuilderStub { onBuild = { predicate } },
+        nullFlagSpecBuilder = nullFlagSpecBuilder
+    ).build(config, plan)
 
     private fun nullFlagSpecBuilder(spec: NullFlagSpec) =
         nullFlagSpecBuilderStub { onBuild = { _, _, _ -> spec } }
@@ -206,6 +224,109 @@ class WhereClauseBuilderTest {
 
         assertEquals(NullSortOrder.NULLS_LAST, capturedSortOrder)
         assertEquals(1.0, capturedPivotValue)
+    }
+
+    // endregion
+
+    // region predicate mode
+
+    @Test
+    fun `given a non-nullable first sort ascending and the FAST predicate mode, when built, then the predicate is led by a greater-or-equal bound on it`() {
+        val bound = BoundSortField(sort("id", SortDirection.ASC, pivotValue = "42"), sortField(WhereClauseTable.id))
+        val config = paginationConfig { predicateMode = PredicateMode.FAST }
+
+        withDatabaseContext {
+            val predicate = WhereClauseTable.id eq 99
+            val expected = (WhereClauseTable.id.greaterEq(42) and predicate).toString()
+
+            val built = builtWith(boundPlan(bound), predicate, config)
+
+            assertEquals(expected, built.toString())
+        }
+    }
+
+    @Test
+    fun `given a non-nullable first sort descending and the FAST predicate mode, when built, then the predicate is led by a less-or-equal bound on it`() {
+        val bound = BoundSortField(sort("id", SortDirection.DESC, pivotValue = "42"), sortField(WhereClauseTable.id))
+        val config = paginationConfig { predicateMode = PredicateMode.FAST }
+
+        withDatabaseContext {
+            val predicate = WhereClauseTable.id eq 99
+            val expected = (WhereClauseTable.id.lessEq(42) and predicate).toString()
+
+            val built = builtWith(boundPlan(bound), predicate, config)
+
+            assertEquals(expected, built.toString())
+        }
+    }
+
+    @Test
+    fun `given two non-nullable sorts and the FAST predicate mode, when built, then only the first one gets a bound`() {
+        val first = BoundSortField(sort("id", SortDirection.ASC, pivotValue = "1"), sortField(WhereClauseTable.id))
+        val second = BoundSortField(sort("id", SortDirection.DESC, pivotValue = "2"), sortField(WhereClauseTable.id))
+        val config = paginationConfig { predicateMode = PredicateMode.FAST }
+
+        withDatabaseContext {
+            val predicate = WhereClauseTable.id eq 99
+            val expected = (WhereClauseTable.id.greaterEq(1) and predicate).toString()
+
+            val built = builtWith(boundPlan(first, second), predicate, config)
+
+            assertEquals(expected, built.toString())
+        }
+    }
+
+    @Test
+    fun `given a nullable first sort and the FAST predicate mode, when built, then the predicate is returned without a bound`() {
+        val bound = BoundSortField(sort("score", pivotValue = "3.14"), sortField(WhereClauseTable.score))
+        val config = paginationConfig { predicateMode = PredicateMode.FAST }
+        val nullFlagSpecBuilder = nullFlagSpecBuilder(NullFlagSpec(intLiteral(1), SortDirection.ASC, intLiteral(0)))
+
+        withDatabaseContext {
+            val predicate = WhereClauseTable.id eq 99
+
+            val built = builtWith(boundPlan(bound), predicate, config, nullFlagSpecBuilder)
+
+            assertEquals(predicate.toString(), built.toString())
+        }
+    }
+
+    @Test
+    fun `given a predicate builder that narrows nothing and the FAST predicate mode, when built, then no bound is added`() {
+        val bound = BoundSortField(sort("id", pivotValue = "42"), sortField(WhereClauseTable.id))
+        val config = paginationConfig { predicateMode = PredicateMode.FAST }
+
+        val built = builtWith(boundPlan(bound), predicate = null, config = config)
+
+        assertNull(built)
+    }
+
+    @Test
+    fun `given a non-nullable first sort ascending and the NORMAL predicate mode, when built, then the predicate is returned without a bound`() {
+        val bound = BoundSortField(sort("id", SortDirection.ASC, pivotValue = "42"), sortField(WhereClauseTable.id))
+        val config = paginationConfig { predicateMode = PredicateMode.NORMAL }
+
+        withDatabaseContext {
+            val predicate = WhereClauseTable.id eq 99
+
+            val built = builtWith(boundPlan(bound), predicate, config)
+
+            assertEquals(predicate.toString(), built.toString())
+        }
+    }
+
+    @Test
+    fun `given a non-nullable first sort descending and the NORMAL predicate mode, when built, then the predicate is returned without a bound`() {
+        val bound = BoundSortField(sort("id", SortDirection.DESC, pivotValue = "42"), sortField(WhereClauseTable.id))
+        val config = paginationConfig { predicateMode = PredicateMode.NORMAL }
+
+        withDatabaseContext {
+            val predicate = WhereClauseTable.id eq 99
+
+            val built = builtWith(boundPlan(bound), predicate, config)
+
+            assertEquals(predicate.toString(), built.toString())
+        }
     }
 
     // endregion

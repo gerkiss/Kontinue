@@ -1,6 +1,7 @@
 package io.github.gerkiss.kontinue.exposed.integration
 
 import io.github.gerkiss.kontinue.core.Pagination
+import io.github.gerkiss.kontinue.core.PredicateMode
 import io.github.gerkiss.kontinue.core.SortDirection
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.exposed.SortableTable
@@ -8,6 +9,7 @@ import io.github.gerkiss.kontinue.exposed.helpers.Priority
 import io.github.gerkiss.kontinue.exposed.helpers.pageThrough
 import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
 import io.github.gerkiss.kontinue.exposed.sortFieldRegistry
+import io.github.gerkiss.kontinue.exposed.utils.toSortOrder
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.Table
@@ -95,21 +97,88 @@ class CursorRoundTripPagingTest {
 
     // endregion
 
-    private fun assertPagingMatchesOrdering(sortName: String, column: Column<*>) {
+    // region direction
+
+    @Test
+    fun `given an ordinal enum sort column and the DESC direction, when paging past the first page, then every row is visited in order`() {
+        assertPagingMatchesOrdering("priority", RoundTripProducts.priority, direction = SortDirection.DESC)
+    }
+
+    // endregion
+
+    // region predicate mode
+
+    @Test
+    fun `given a decimal sort column and the FAST predicate mode, when paging past the first page, then every row is visited in order`() {
+        assertPagingMatchesOrdering("price", RoundTripProducts.price, predicateMode = PredicateMode.FAST)
+    }
+
+    @Test
+    fun `given a uuid sort column and the FAST predicate mode, when paging past the first page, then every row is visited in order`() {
+        assertPagingMatchesOrdering("sku", RoundTripProducts.sku, predicateMode = PredicateMode.FAST)
+    }
+
+    @Test
+    fun `given an ordinal enum sort column and the FAST predicate mode, when paging past the first page, then every row is visited in order`() {
+        assertPagingMatchesOrdering("priority", RoundTripProducts.priority, predicateMode = PredicateMode.FAST)
+    }
+
+    @Test
+    fun `given a duration sort column and the FAST predicate mode, when paging past the first page, then every row is visited in order`() {
+        assertPagingMatchesOrdering("warranty", RoundTripProducts.warranty, predicateMode = PredicateMode.FAST)
+    }
+
+    @Test
+    fun `given an ordinal enum sort column, the DESC direction and the FAST predicate mode, when paging past the first page, then every row is visited in order`() {
+        assertPagingMatchesOrdering(
+            "priority",
+            RoundTripProducts.priority,
+            direction = SortDirection.DESC,
+            predicateMode = PredicateMode.FAST
+        )
+    }
+
+    @Test
+    fun `given an ordinal enum sort column and the NORMAL predicate mode, when paging past the first page, then every row is visited in order`() {
+        assertPagingMatchesOrdering("priority", RoundTripProducts.priority, predicateMode = PredicateMode.NORMAL)
+    }
+
+    @Test
+    fun `given an ordinal enum sort column, the DESC direction and the NORMAL predicate mode, when paging past the first page, then every row is visited in order`() {
+        assertPagingMatchesOrdering(
+            "priority",
+            RoundTripProducts.priority,
+            direction = SortDirection.DESC,
+            predicateMode = PredicateMode.NORMAL
+        )
+    }
+
+    // endregion
+
+    /** Pages by [column] under [predicateMode], or under the config's default when it is null. */
+    private fun assertPagingMatchesOrdering(
+        sortName: String,
+        column: Column<*>,
+        direction: SortDirection = SortDirection.ASC,
+        predicateMode: PredicateMode? = null
+    ) {
         val expected = withDatabaseContext {
             RoundTripProducts.selectAll()
-                .orderBy(column to SortOrder.ASC, RoundTripProducts.id to SortOrder.ASC)
+                .orderBy(column to direction.toSortOrder(), RoundTripProducts.id to SortOrder.ASC)
                 .map { it[RoundTripProducts.id] }
         }
 
-        val paged = pageThroughIds("$sortName,asc")
+        val paged = pageThroughIds("$sortName,${direction.name.lowercase()}", predicateMode)
 
         assertEquals(expected, paged, "Paging by '$sortName' did not visit the rows in query order")
         assertEquals(expected.size, paged.toSet().size, "Paging by '$sortName' repeated or skipped a row")
     }
 
-    private fun pageThroughIds(sort: String): List<Int> {
-        val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
+    private fun pageThroughIds(sort: String, predicateMode: PredicateMode?): List<Int> {
+        val config = paginationConfig {
+            defaultSortDirection = SortDirection.ASC
+            predicateMode?.let { this.predicateMode = it }
+        }
         val pagination = Pagination(config)
 
         return pageThrough(

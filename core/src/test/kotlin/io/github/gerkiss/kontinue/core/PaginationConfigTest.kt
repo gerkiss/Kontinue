@@ -27,6 +27,7 @@ class PaginationConfigTest {
         assertEquals(DuplicateSortPolicy.ERROR, config.duplicateSortPolicy)
         assertEquals(UnsupportedSortFieldPolicy.ERROR, config.unsupportedSortFieldPolicy)
         assertEquals(UnlimitedPageSizePolicy.ERROR, config.unlimitedPageSizePolicy)
+        assertEquals(PredicateMode.NORMAL, config.predicateMode)
         assertEquals(1, config.cursorVersion)
     }
 

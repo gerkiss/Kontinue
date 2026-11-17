@@ -6,6 +6,8 @@ import io.github.gerkiss.kontinue.core.InvalidSortException
 import io.github.gerkiss.kontinue.core.NullSortOrder
 import io.github.gerkiss.kontinue.core.NullableSortFieldPolicy
 import io.github.gerkiss.kontinue.core.Pagination
+import io.github.gerkiss.kontinue.core.PaginationConfig
+import io.github.gerkiss.kontinue.core.PredicateMode
 import io.github.gerkiss.kontinue.core.SortCursor
 import io.github.gerkiss.kontinue.core.SortDirection
 import io.github.gerkiss.kontinue.core.UnlimitedPageSizePolicy
@@ -22,16 +24,22 @@ import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
 import io.github.gerkiss.kontinue.exposed.paginated
 import io.github.gerkiss.kontinue.exposed.sortFieldRegistry
 import org.jetbrains.exposed.v1.core.JoinType
+import org.jetbrains.exposed.v1.core.SqlLogger
 import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.core.Transaction
+import org.jetbrains.exposed.v1.core.statements.StatementContext
+import org.jetbrains.exposed.v1.core.statements.expandArgs
 import org.jetbrains.exposed.v1.jdbc.SchemaUtils
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
@@ -682,6 +690,34 @@ class QueryExtTest {
 
     // endregion
 
+    // region predicate mode
+
+    @Test
+    fun `given a cursor and the FAST predicate mode, when the next page is fetched, then the query is bounded on the first sort field`() {
+        val config = paginationConfig {
+            defaultSortDirection = SortDirection.ASC
+            predicateMode = PredicateMode.FAST
+        }
+
+        val sql = nextPageSql(config)
+
+        assertContains(sql, ">= 'Bravo'")
+    }
+
+    @Test
+    fun `given a cursor and the NORMAL predicate mode, when the next page is fetched, then the query is not bounded on the first sort field`() {
+        val config = paginationConfig {
+            defaultSortDirection = SortDirection.ASC
+            predicateMode = PredicateMode.NORMAL
+        }
+
+        val sql = nextPageSql(config)
+
+        assertFalse(sql.contains(">="))
+    }
+
+    // endregion
+
     // region explicit registries
 
     /**
@@ -707,6 +743,28 @@ class QueryExtTest {
     }
 
     // endregion
+
+    /** The SQL of the page after the first one, with the cursor's values written in, under [config]. */
+    private fun nextPageSql(config: PaginationConfig): String {
+        val pagination = Pagination(config)
+        val rawRequest = rawRequest(pageSize = "2", sorts = listOf("title,asc"))
+        val firstPage = withDatabaseContext {
+            QueryBooks.selectAll().paginated(pagination, pagination.normalizeRequest(rawRequest))
+        }
+        val nextRequest = pagination.normalizeRequest(rawRequest.copy(cursor = firstPage.nextCursor))
+        val statements = mutableListOf<String>()
+
+        withDatabaseContext {
+            TransactionManager.current().addLogger(object : SqlLogger {
+                override fun log(context: StatementContext, transaction: Transaction) {
+                    statements += context.expandArgs(transaction)
+                }
+            })
+            QueryBooks.selectAll().paginated(pagination, nextRequest)
+        }
+
+        return statements.single()
+    }
 
     /** Pages under [nullOrder], in pages short enough that a cursor has to cross the null boundary. */
     private fun pageThroughIds(nullOrder: NullSortOrder, sort: String): List<Int> {

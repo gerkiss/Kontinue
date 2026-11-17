@@ -5,10 +5,21 @@ import io.github.gerkiss.kontinue.core.DefaultLexicographicPredicateBuilder
 import io.github.gerkiss.kontinue.core.InvalidCursorException
 import io.github.gerkiss.kontinue.core.LexicographicPredicateBuilder
 import io.github.gerkiss.kontinue.core.PaginationConfig
+import io.github.gerkiss.kontinue.core.PredicateMode
 import org.jetbrains.exposed.v1.core.Op
+import org.jetbrains.exposed.v1.core.and
 
 internal interface WhereClauseBuilder {
-    /** Null when the bound plan narrows nothing, so that no WHERE clause is added at all. */
+    /**
+     * Null when the bound plan narrows nothing, so that no WHERE clause is added at all.
+     *
+     * With [PredicateMode.FAST] and a first sort field that is not nullable, the predicate is led by
+     * a bound on it, `>=` the pivot for ASC and `<=` for DESC. Every row the predicate admits
+     * already satisfies it, so it selects nothing more; it is there because a database can start an
+     * index range scan from a plain comparison and cannot from the predicate's OR chain alone. A
+     * nullable first field orders by its null flag, which is not a column an index can serve, so
+     * it gets no bound. [PredicateMode.NORMAL] returns the predicate alone.
+     */
     fun build(config: PaginationConfig, plan: BoundSortPlan): Op<Boolean>?
 }
 
@@ -19,8 +30,15 @@ internal class DefaultWhereClauseBuilder(
     private val nullFlagSpecBuilder: NullFlagSpecBuilder = DefaultNullFlagSpecBuilder
 ) : WhereClauseBuilder {
 
-    override fun build(config: PaginationConfig, plan: BoundSortPlan): Op<Boolean>? =
-        predicateBuilder.build(buildComparisonComponents(config, plan))
+    override fun build(config: PaginationConfig, plan: BoundSortPlan): Op<Boolean>? {
+        val components = buildComparisonComponents(config, plan)
+        val predicate = predicateBuilder.build(components) ?: return null
+        val bound = (components.firstOrNull() as? ValueComponent<*>)
+            ?.takeIf { config.predicateMode == PredicateMode.FAST }
+            ?.atOrAfter()
+
+        return if (bound == null) predicate else bound and predicate
+    }
 
     private fun buildComparisonComponents(
         config: PaginationConfig,
