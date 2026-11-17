@@ -5,9 +5,9 @@ import io.github.gerkiss.kontinue.core.DefaultLexicographicPredicateBuilder
 import io.github.gerkiss.kontinue.core.InvalidCursorException
 import io.github.gerkiss.kontinue.core.LexicographicPredicateBuilder
 import io.github.gerkiss.kontinue.core.PaginationConfig
+import io.github.gerkiss.kontinue.core.PredicateAlgebra
 import io.github.gerkiss.kontinue.core.PredicateMode
 import org.jetbrains.exposed.v1.core.Op
-import org.jetbrains.exposed.v1.core.and
 
 internal interface WhereClauseBuilder {
     /**
@@ -25,8 +25,9 @@ internal interface WhereClauseBuilder {
 
 /** See [DefaultOrderByBuilder] on why both sides share [DefaultNullFlagSpecBuilder]. */
 internal class DefaultWhereClauseBuilder(
+    private val algebra: PredicateAlgebra<Op<Boolean>> = ExposedPredicateAlgebra,
     private val predicateBuilder: LexicographicPredicateBuilder<Op<Boolean>> =
-        DefaultLexicographicPredicateBuilder(ExposedPredicateAlgebra),
+        DefaultLexicographicPredicateBuilder(algebra),
     private val nullFlagSpecBuilder: NullFlagSpecBuilder = DefaultNullFlagSpecBuilder
 ) : WhereClauseBuilder {
 
@@ -37,7 +38,7 @@ internal class DefaultWhereClauseBuilder(
             ?.takeIf { config.predicateMode == PredicateMode.FAST }
             ?.atOrAfter()
 
-        return if (bound == null) predicate else bound and predicate
+        return if (bound == null) predicate else algebra.and(bound, predicate)
     }
 
     private fun buildComparisonComponents(
