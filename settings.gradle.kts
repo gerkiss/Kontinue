@@ -1,3 +1,7 @@
+pluginManagement {
+    includeBuild("build-logic")
+}
+
 rootProject.name = "Kontinue"
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 

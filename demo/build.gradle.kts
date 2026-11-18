@@ -1,26 +1,18 @@
 plugins {
-    alias(libs.plugins.jvm)
+    alias(libs.plugins.kontinue.kotlin)
+    alias(libs.plugins.kontinue.codeQuality)
     alias(libs.plugins.ktor)
     alias(libs.plugins.kotlinx.serialization)
     alias(libs.plugins.koin.compiler)
-    alias(libs.plugins.ktlint)
-    alias(libs.plugins.detekt)
 }
 
 kotlin {
-    jvmToolchain(17)
-
     sourceSets.all {
         languageSettings {
             optIn("kotlin.uuid.ExperimentalUuidApi")
             optIn("kotlin.time.ExperimentalTime")
         }
     }
-}
-
-detekt {
-    buildUponDefaultConfig = true
-    config.setFrom(rootProject.files("config/detekt/detekt.yml"))
 }
 
 koinCompiler {

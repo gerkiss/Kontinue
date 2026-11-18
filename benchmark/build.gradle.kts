@@ -1,17 +1,7 @@
 plugins {
-    alias(libs.plugins.jvm)
-    alias(libs.plugins.ktlint)
-    alias(libs.plugins.detekt)
+    alias(libs.plugins.kontinue.kotlin)
+    alias(libs.plugins.kontinue.codeQuality)
     application
-}
-
-kotlin {
-    jvmToolchain(17)
-}
-
-detekt {
-    buildUponDefaultConfig = true
-    config.setFrom(rootProject.files("config/detekt/detekt.yml"))
 }
 
 application {
