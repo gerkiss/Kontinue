@@ -17,10 +17,10 @@ package io.github.gerkiss.kontinue.core
  * [cursorSerializer] and has to be read back by the same one, and holding the two ends together
  * in a single object is what makes them impossible to mismatch.
  *
- * @param config Every policy a request is read and a page is served under: page size, sorts, null
+ * @param config The policies used to read a request and serve a page: page size, sorts, null
  * ordering, predicate mode and cursor version
  * @param sortParser Reads the request's sort values, for a convention other than `field,direction`
- * @param cursorSerializer Turns a cursor into a token and back, for both directions of a page
+ * @param cursorSerializer Turns a cursor into a token and back
  */
 public class Pagination(
     public val config: PaginationConfig = PaginationConfig(),
@@ -34,8 +34,8 @@ public class Pagination(
     )
 
     /**
-     * Reads a transport's raw request into one that has been validated against [config], with its
-     * sorts parsed and its cursor decoded.
+     * Reads [request], as a transport delivered it, into one that has been validated against
+     * [config], with its sorts parsed and its cursor decoded.
      *
      * This is everything that can be decided without a query. Which fields exist, what makes a row
      * unique, and whether the cursor matches the requested order are settled later, where the query

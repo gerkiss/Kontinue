@@ -1,7 +1,7 @@
 package io.github.gerkiss.kontinue.core
 
 /**
- * The same page with [mapper] applied to every row.
+ * Returns the same page with [mapper] applied to every row.
  *
  * The cursor and the metadata are carried over untouched: they describe the query the rows came
  * from, which mapping the rows does not change.

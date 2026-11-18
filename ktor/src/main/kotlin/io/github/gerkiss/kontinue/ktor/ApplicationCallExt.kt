@@ -6,20 +6,24 @@ import io.github.gerkiss.kontinue.core.RawPageRequest
 import io.ktor.server.application.ApplicationCall
 
 /**
- * Reads this call's query parameters into a page request [pagination] has validated.
+ * Reads this call's query parameters into a [PageRequest], validated by [pagination].
  *
  * The parameters are `limit`, `cursor` and `sort`. Only `sort` may appear more than once, and the
  * order it appears in is the order the query sorts by, so `?sort=title,desc&sort=id` asks for
  * descending titles broken by ascending ids. An empty `cursor` or `sort` is read as if it had not
  * been sent; an empty `limit` is not a page size and is rejected.
  *
- * Failures come out as [io.github.gerkiss.kontinue.core.PaginationException], which an application
- * is expected to answer with a client error — through a `StatusPages` handler, typically.
+ * An application is expected to answer a failure with a client error — through a `StatusPages`
+ * handler, typically.
+ *
+ * @param pagination The policies used to read and validate the parameters
+ * @throws io.github.gerkiss.kontinue.core.PaginationException if the page size, a sort value or the
+ * cursor token cannot be read as asked for
  */
 public fun ApplicationCall.pageRequest(pagination: Pagination): PageRequest =
     pagination.normalizeRequest(rawPageRequest())
 
-/** The call's `limit`, `cursor` and `sort` query parameters, not yet read. */
+/** Returns the call's `limit`, `cursor` and `sort` query parameters, not yet read. */
 internal fun ApplicationCall.rawPageRequest(): RawPageRequest {
     val params = request.queryParameters
 

@@ -10,8 +10,7 @@ import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 
 /**
- * Declares the sort fields of this table, and the tie-breaker that makes their order
- * deterministic.
+ * Declares the sort fields of this table, and the tie-breaker that makes their order unique.
  *
  * When no [SortFieldRegistryBuilder.tieBreaker] is declared, the table's primary key becomes the
  * tie-breaker, which covers composite keys as well:
@@ -35,7 +34,7 @@ import org.jetbrains.exposed.v1.core.dao.id.EntityID
  *
  *     override val registry = sortFieldRegistry {
  *         tieBreaker(occurredAt, SortDirection.DESC)
- *         tieBreaker(sequence, SortDirection.DESC)
+ *         tieBreaker(sequence)
  *     }
  * }
  * ```
@@ -45,6 +44,11 @@ import org.jetbrains.exposed.v1.core.dao.id.EntityID
  *
  * The registry reads the table's columns and primary key while it is being built, so declare it
  * after them.
+ *
+ * @param block The declarations, made with [SortFieldRegistryBuilder.field] and
+ * [SortFieldRegistryBuilder.tieBreaker]
+ * @throws IllegalArgumentException if a declaration is rejected, the table has no primary key and no
+ * tie-breaker is declared, or the result is not a valid [SortFieldRegistry]
  */
 public fun Table.sortFieldRegistry(block: SortFieldRegistryBuilder.() -> Unit): SortFieldRegistry =
     SortFieldRegistryBuilder(this).apply(block).build()
@@ -63,8 +67,11 @@ public class SortFieldRegistryBuilder internal constructor(private val table: Ta
      * module ships no built-in one for — registering such a column without one fails as the
      * registry is built, naming the column.
      *
+     * @param column The column clients may sort by
      * @param name The name clients sort by, or null to use the column's own
      * @param codec How this column's values travel in a cursor, or null for the built-in one
+     * @throws IllegalArgumentException if [column] is already registered, or its type has no built-in
+     * codec and no [codec] is given
      */
     @JvmName("fieldNonNullableColumn")
     public fun <T : Comparable<T>> field(
@@ -77,9 +84,15 @@ public class SortFieldRegistryBuilder internal constructor(private val table: Ta
      * Registers a nullable column as sortable by clients.
      *
      * Whether such a sort is served at all is [io.github.gerkiss.kontinue.core.PaginationConfig]'s
-     * decision, and where the null rows land is
+     * decision, and where the null rows are placed is
      * [io.github.gerkiss.kontinue.core.PaginationConfig.nullSortOrder]'s. A nullable column cannot
      * be part of the tie-breaker.
+     *
+     * @param column The nullable column clients may sort by
+     * @param name The name clients sort by, or null to use the column's own
+     * @param codec How this column's values travel in a cursor, or null for the built-in one
+     * @throws IllegalArgumentException if [column] is already registered, or its type has no built-in
+     * codec and no [codec] is given
      */
     @JvmName("fieldNullableColumn")
     public fun <T : Comparable<T>> field(
@@ -88,7 +101,15 @@ public class SortFieldRegistryBuilder internal constructor(private val table: Ta
         codec: CursorValueCodec<T>? = null
     ): Unit = add(column, sortField(column, name, codec = codec), tieBreakerDirection = null)
 
-    /** Registers an id column, which clients sort by the wrapped value rather than the `EntityID`. */
+    /**
+     * Registers an id column, which clients sort by the wrapped value rather than the `EntityID`.
+     *
+     * @param column The id column clients may sort by
+     * @param name The name clients sort by, or null to use the column's own
+     * @param codec How the wrapped values travel in a cursor, or null for the built-in one
+     * @throws IllegalArgumentException if [column] is already registered, or its type has no built-in
+     * codec and no [codec] is given
+     */
     @JvmName("fieldEntityIdColumn")
     public fun <T : Comparable<T>> field(
         column: Column<EntityID<T>>,
@@ -105,7 +126,12 @@ public class SortFieldRegistryBuilder internal constructor(private val table: Ta
      * nothing, and a page boundary falling between them would skip or repeat rows. Such a column
      * can still be registered with [field].
      *
-     * @param direction Direction for this component, or null to inherit the pagination default
+     * @param column The column to register and append to the tie-breaker
+     * @param direction Direction for this tie-breaker field, or null to inherit the pagination default
+     * @param name The name clients sort by, or null to use the column's own
+     * @param codec How this column's values travel in a cursor, or null for the built-in one
+     * @throws IllegalArgumentException if [column] is already registered, or its type has no built-in
+     * codec and no [codec] is given
      */
     @JvmName("tieBreakerNonNullableColumn")
     public fun <T : Comparable<T>> tieBreaker(
@@ -121,7 +147,12 @@ public class SortFieldRegistryBuilder internal constructor(private val table: Ta
      *
      * Declaring any tie-breaker replaces the primary key derivation entirely.
      *
-     * @param direction Direction for this component, or null to inherit the pagination default
+     * @param column The id column to register and append to the tie-breaker
+     * @param direction Direction for this tie-breaker field, or null to inherit the pagination default
+     * @param name The name clients sort by, or null to use the column's own
+     * @param codec How the wrapped values travel in a cursor, or null for the built-in one
+     * @throws IllegalArgumentException if [column] is already registered, or its type has no built-in
+     * codec and no [codec] is given
      */
     @JvmName("tieBreakerEntityIdColumn")
     public fun <T : Comparable<T>> tieBreaker(
@@ -131,7 +162,7 @@ public class SortFieldRegistryBuilder internal constructor(private val table: Ta
         codec: CursorValueCodec<T>? = null
     ): Unit = add(column, sortField(column, name, codec = codec), tieBreakerDirection = Given(direction))
 
-    /** The registry as declared, with the primary key as the tie-breaker when none was declared. */
+    /** Returns the registry as declared, with the primary key as the tie-breaker when none was declared. */
     internal fun build(): SortFieldRegistry {
         val declared = entries.filter { it.tieBreakerDirection != null }
 
@@ -164,7 +195,7 @@ public class SortFieldRegistryBuilder internal constructor(private val table: Ta
     }
 
     /**
-     * Columns are matched on identity rather than on their bare name, because a registry may
+     * Columns are matched on identity rather than on their name, because a registry may
      * register columns of more than one table, and two tables commonly share a column name.
      */
     private fun add(column: Column<*>, field: SortField<*>, tieBreakerDirection: Given?) {

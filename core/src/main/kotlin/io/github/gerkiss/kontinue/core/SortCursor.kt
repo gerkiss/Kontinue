@@ -9,8 +9,8 @@ package io.github.gerkiss.kontinue.core
  * `cursorVersion` is therefore how a deployment retires the tokens it handed out before a change
  * that made them unreadable, such as a different anchor set or value encoding.
  *
- * @param version The cursor shape this one was issued under
- * @param anchors One anchor per sort of the ordering the page ran under, in that same order
+ * @param version The cursor version this one was issued with
+ * @param anchors One anchor per sort of the page's ordering, in that same order
  */
 public data class SortCursor(
     val version: Int,
@@ -21,7 +21,7 @@ public data class SortCursor(
  * Where one sort of the ordering stood in the row a page ended on.
  *
  * The anchors are what make a cursor belong to one ordering and no other. A request whose sorts do
- * not match them field for field and direction for direction is refused, rather than paged from a
+ * not match them field for field and direction for direction is rejected, rather than paged from a
  * boundary that was drawn in a different order.
  *
  * @param field The field this anchors, named as the plan named it

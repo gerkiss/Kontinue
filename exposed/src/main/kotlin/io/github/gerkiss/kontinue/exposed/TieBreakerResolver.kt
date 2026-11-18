@@ -29,16 +29,16 @@ internal fun Query.resolveTieBreaker(
 
     if (tieBreaker.isEmpty()) {
         throw InvalidSortException(
-            "No tie-breaker could be determined for this query, so pagination would not be " +
-                "deterministic. Declare one on the table's sortFieldRegistry, or pass it to " +
+            "No tie-breaker could be determined for this query, so its rows would have no unique " +
+                "order to page by. Declare one on the table's sortFieldRegistry, or pass it to " +
                 "paginated(tieBreaker = ...)."
         )
     }
 
-    tieBreaker.forEach { component ->
-        val field = registries.firstNotNullOfOrNull { it.lookupField(component.name) }
+    tieBreaker.forEach { tieBreakerField ->
+        val field = registries.firstNotNullOfOrNull { it.lookupField(tieBreakerField.name) }
             ?: throw InvalidSortException(
-                "Tie-breaker field '${component.name}' is not registered by any of this query's tables."
+                "Tie-breaker field '${tieBreakerField.name}' is not registered by any of this query's tables."
             )
 
         requireNotNullable(field)
@@ -77,7 +77,7 @@ private fun Query.deriveTieBreaker(registries: List<SortFieldRegistry>): List<Ti
  * Keeping only the tie-breakers that also happen to be grouping columns would be wrong in both
  * directions: grouping by a non-key column leaves nothing at all, and grouping by a key plus a
  * column the key does not determine keeps just the key, which repeats across groups and would
- * page past rows.
+ * skip rows.
  *
  * Grouping columns of a table whose key is itself being grouped by are dropped, because the key
  * already determines them. This is the functional dependency SQL itself applies to GROUP BY, and

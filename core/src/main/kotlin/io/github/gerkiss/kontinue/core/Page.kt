@@ -31,11 +31,11 @@ public data class Page<T>(
  *
  * `unknown` names no registered field, so it is ignored. `id` is the tie-breaker and the client
  * asked for it, so nothing had to be added. `score` follows the tie-breaker, past which no sort can
- * change the order, so it is removed. Had the client left `id` out, it would appear in both
+ * change the order, so it is removed. If the client had left `id` out, it would appear in both
  * [appliedSorts] and [addedSorts].
  *
- * Every sort the request still carried lands in exactly one of [appliedSorts], [removedSorts] and
- * [ignoredSorts]. [addedSorts] runs the other way: it is a sublist of [appliedSorts], naming the
+ * Every sort the request still carried appears in exactly one of [appliedSorts], [removedSorts] and
+ * [ignoredSorts]. [addedSorts] is different: it is a sublist of [appliedSorts], naming the
  * entries the client never asked for, and each one carries the same pivot value it has there.
  *
  * Every list is ordered: [appliedSorts] in the order the query sorts by, [addedSorts] as those
@@ -53,8 +53,9 @@ public data class Page<T>(
  *
  * @param removedSorts Requested sorts dropped because they follow the tie-breaker, where they can
  * no longer affect the order
- * @param addedSorts Tie-breaker components appended because the client did not request them
- * @param appliedSorts The sorts that actually reached the ORDER BY clause
+ * @param addedSorts Tie-breaker fields appended because the client did not request them
+ * @param appliedSorts The sorts that actually reached the ORDER BY clause. Each carries the cursor's
+ * boundary value in [SortSpec.pivotValue], so do not send this list to clients as is.
  * @param ignoredSorts Requested sorts whose field is not registered, dropped because
  * [PaginationConfig.unsupportedSortFieldPolicy] allows it
  * @param duplicateSorts Requested sorts naming a field another sort already named, dropped because

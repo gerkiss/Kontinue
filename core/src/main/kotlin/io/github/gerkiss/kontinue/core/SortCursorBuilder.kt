@@ -8,9 +8,11 @@ package io.github.gerkiss.kontinue.core
 public interface SortCursorBuilder {
 
     /**
+     * Returns the cursor the next page continues from, read out of the last row of this page.
+     *
      * @param config Supplies the version to stamp the cursor with
-     * @param plan The ordering the page was fetched under
-     * @param referenceResolver Stands for the last row of the page
+     * @param plan The ordering the page was fetched in
+     * @param referenceResolver Represents the last row of the page
      */
     public fun build(
         config: PaginationConfig,

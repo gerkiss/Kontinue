@@ -46,16 +46,16 @@ import java.util.UUID as JavaUUID
 // region resolution
 
 /**
- * The codec for [this] column, or a failure describing what to do about it.
+ * Returns the codec for [this] column, or throws with a message describing what to do about it.
  *
  * This runs while the sort field registry is being built, which for the usual `object Table`
  * declaration means at class initialisation — so an unsupported column type is reported when the
- * application starts rather than when a client asks for the second page. Note that the JVM wraps a
+ * application starts rather than when a client asks for the second page. The JVM wraps a
  * failure at that point in an `ExceptionInInitializerError`, with this message on its cause.
  */
 internal fun <T : Comparable<T>> Column<T?>.requireCursorValueCodec(): CursorValueCodec<T> {
     // The codec was chosen from this column's own type, so it reads and writes the values this
-    // column holds. Only the compiler cannot see that.
+    // column holds. The compiler just cannot prove it.
     @Suppress("UNCHECKED_CAST")
     val builtIn = builtInCodecFor(columnType) as CursorValueCodec<T>?
 
@@ -77,7 +77,7 @@ internal fun <T : Comparable<T>> Column<T?>.requireCursorValueCodec(): CursorVal
  * The codec table this module ships, keyed on Exposed column types.
  *
  * Kept file-private on purpose: a column type with no branch here has to come back out through
- * [requireCursorValueCodec] and its message, never as a silent null somebody forgot to check.
+ * [requireCursorValueCodec] and its message, never as a silent null nobody checks.
  *
  * Two things about how it is keyed are deliberate.
  *
@@ -187,7 +187,7 @@ private fun enumCodec(klass: KClass<*>): CursorValueCodec<Any> {
 }
 
 /**
- * A codec for a column whose values are [V]. The table is keyed on erased column types, so the
+ * Returns a codec for a column whose values are [V]. The table is keyed on erased column types, so the
  * value arrives as [Any] and is narrowed here — a checked cast, because [V] is reified.
  */
 private inline fun <reified V : Any> codec(

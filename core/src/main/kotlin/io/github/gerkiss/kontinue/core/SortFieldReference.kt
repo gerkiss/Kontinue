@@ -1,13 +1,14 @@
 package io.github.gerkiss.kontinue.core
 
 /**
- * A port's handle on whatever a sort field reads from — a column, an expression, a computed value.
+ * A framework integration's handle on whatever a sort field reads from — a column, an expression, a
+ * computed value.
  *
- * Core never looks inside one. It hands references back to the port that made them: to
- * [SortFieldReferenceResolver] to read a row, and to the port's own query building to order and
- * compare by. That is what keeps core free of any one framework's notion of a column.
+ * Core never looks inside one. It hands references back to the integration that made them: to
+ * [SortFieldReferenceResolver] to read a row, and to the integration's own query building to order
+ * and compare by. That is what keeps core free of any one framework's notion of a column.
  *
- * Only [isNullable] is core's business, because it decides whether the field needs a null flag in
+ * Only [isNullable] matters to core, because it decides whether the field needs a null flag in
  * the ordering, and whether a null pivot value is a legal cursor anchor or a corrupt one.
  */
 public interface SortFieldReference<T : Comparable<T>> {

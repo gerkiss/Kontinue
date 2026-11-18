@@ -13,8 +13,8 @@ import org.jetbrains.exposed.v1.core.Op
 internal interface WhereClauseBuilder {
 
     /**
-     * The condition that holds for exactly the rows after the cursor's row in the plan's order, or
-     * null when the plan narrows nothing, so that no WHERE clause is added at all.
+     * Returns the condition that holds for exactly the rows after the cursor's row in the plan's
+     * order, or null when the plan narrows nothing, so that no WHERE clause is added at all.
      */
     fun build(config: PaginationConfig, plan: BoundSortPlan): Op<Boolean>?
 }
@@ -22,7 +22,7 @@ internal interface WhereClauseBuilder {
 /**
  * Compares every sort of the plan against the pivot row and folds the comparisons with
  * [predicateBuilder]. A field that is not nullable is compared by its value, and a cursor that holds
- * no value for it is refused with an [io.github.gerkiss.kontinue.core.InvalidCursorException]. A
+ * no value for it is rejected with an [io.github.gerkiss.kontinue.core.InvalidCursorException]. A
  * nullable field is compared by its null flag first, then by its value unless the pivot holds none.
  *
  * With [PredicateMode.FAST] and a first sort field that is not nullable, the result is led by a

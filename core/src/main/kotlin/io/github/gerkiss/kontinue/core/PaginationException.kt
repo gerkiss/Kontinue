@@ -9,10 +9,10 @@ package io.github.gerkiss.kontinue.core
  * that has already arrived. Catching this type is how a caller answers such a request without
  * swallowing the former.
  *
- * Nearly always the request is at fault, so a client error is the right answer. The exception is a
- * query whose rows cannot be given an order to page by, which surfaces here as an
- * [InvalidSortException] however the client asked, because whether a query has such an order is
- * only known once the query is in hand.
+ * Nearly always the request is at fault, so a client error is the right answer. The one case where it
+ * is not is a query whose rows cannot be given an order to page by, which surfaces here as an
+ * [InvalidSortException] however the client asked, because only the query itself can tell whether it
+ * has such an order.
  */
 public open class PaginationException(
     message: String,
@@ -20,7 +20,7 @@ public open class PaginationException(
 ) : RuntimeException(message, cause)
 
 /**
- * The cursor cannot be continued from: the token is unreadable or altered, it was issued under a
+ * Paging cannot continue from the cursor: the token is unreadable or altered, it was issued under a
  * different [PaginationConfig.cursorVersion], it anchors an ordering other than the one requested,
  * or one of its values is not valid for the field it anchors.
  */
@@ -28,9 +28,9 @@ public class InvalidCursorException(message: String, cause: Throwable? = null) :
     PaginationException(message, cause)
 
 /**
- * The requested order cannot be served: a sort value that is not spelled the way a sort is, a field
- * no registry knows or the configuration does not allow ordering by, or a query with no total order
- * to page along.
+ * The requested order cannot be served: a sort value that cannot be parsed, a field no registry
+ * knows or the configuration does not allow ordering by, or a query whose rows cannot be given a
+ * unique order.
  */
 public class InvalidSortException(message: String, cause: Throwable? = null) :
     PaginationException(message, cause)

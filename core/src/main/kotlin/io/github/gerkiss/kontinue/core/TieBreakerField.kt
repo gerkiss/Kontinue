@@ -1,12 +1,12 @@
 package io.github.gerkiss.kontinue.core
 
 /**
- * One component of the tie-breaker: a registered sort field appended after the client's own sorts
- * so that the ordering is total.
+ * One field of the tie-breaker: a registered sort field appended after the client's own sorts so
+ * that the order is unique.
  *
  * A cursor page is only correct if no two rows compare equal on the full ordering. Where they do,
  * a page boundary can fall between them, and the next page skips or repeats rows. Deriving a
- * tie-breaker that makes the ordering total is the framework integration's job, and these are the
+ * tie-breaker that makes the order unique is the framework integration's job, and these are the
  * expectations it is held to.
  *
  * **It belongs to the result, not to a table.** Joining changes which rows the result holds, so
@@ -17,21 +17,21 @@ package io.github.gerkiss.kontinue.core
  * combination of its grouping values, so those values are what makes a row unique; the underlying
  * tables' keys say nothing about it.
  *
- * **Every component is a registered sort field.** The next page continues from the component's
+ * **Every tie-breaker field is a registered sort field.** The next page continues from its
  * value, so that value has to survive a round trip through a cursor, which only a registered field
  * can do.
  *
- * **No component is nullable.** Rows sharing a null are ordered by nothing that follows, so a page
- * boundary can fall between them — [SortFieldRegistry] rejects a nullable component outright.
+ * **No tie-breaker field is nullable.** Rows sharing a null are ordered by nothing that follows, so a
+ * page boundary can fall between them — [SortFieldRegistry] rejects a nullable one outright.
  *
- * **Every component is readable from the result.** A value the result does not carry cannot be
+ * **Every tie-breaker field is readable from the result.** A value the result does not carry cannot be
  * written into the cursor the next page continues from.
  *
- * **It fails rather than guesses.** Paging without a total order returns wrong pages and says
+ * **It fails rather than guesses.** Paging without a unique order returns wrong pages and says
  * nothing, so an integration that cannot derive one raises [InvalidSortException].
  *
- * What core does with the result: [SortPlanBuilder] appends the components the client did not
- * request, and drops any client sort that follows the point where the order is already total,
+ * What core does with the result: [SortPlanBuilder] appends the fields the client did not request,
+ * and drops any client sort that follows the point where the order is already unique,
  * because such a sort cannot affect it.
  *
  * Framework integrations are expected to build these from typed column references rather than
@@ -39,7 +39,7 @@ package io.github.gerkiss.kontinue.core
  *
  * @param name Name of a field registered in the same [SortFieldRegistry], either simple ("id")
  * or qualified ("books.id")
- * @param direction Direction to sort this component by, or null to inherit
+ * @param direction Direction to sort this field by, or null to inherit
  * [PaginationConfig.defaultSortDirection]
  */
 public data class TieBreakerField(

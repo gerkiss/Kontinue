@@ -29,7 +29,7 @@ internal class ColumnBoundValueMapper<T : Comparable<T>>(
     override fun toString(value: T?): String? = value?.let { codec.encode(it) }
 }
 
-/** This mapper as the column-bound one this module builds. Every mapper this module builds is one. */
+/** Returns this mapper as the column-bound one this module builds. Every mapper this module builds is one. */
 @Suppress("UNCHECKED_CAST")
 internal fun <T : Comparable<T>> SortFieldValueMapper<T>.exposedColumnBoundValueMapper(): ColumnBoundValueMapper<T> =
     this as? ColumnBoundValueMapper<T>

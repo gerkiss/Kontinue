@@ -7,10 +7,10 @@ package io.github.gerkiss.kontinue.core
  * @param tieBreaker The fields that make the sort order unique over the result set, applied in
  * the given order after the client's own sorts. Every name must resolve through [lookupField].
  * Leaving it empty declares none, and a query ordered by no tie-breaker at all cannot be paged —
- * deriving one is the framework integration's business, see the `sortFieldRegistry` builder in
- * the Exposed module.
+ * deriving one is up to the framework integration, see the `sortFieldRegistry` builder in the
+ * Exposed module.
  * @throws IllegalArgumentException if no field is declared, two fields share a qualified name, or a
- * tie-breaker component is not a registered field, is named twice, or is nullable
+ * tie-breaker field is not registered, is named twice, or is nullable
  */
 public data class SortFieldRegistry(
     val fields: List<SortField<*>>,
@@ -60,9 +60,9 @@ public data class SortFieldRegistry(
     }
 
     /**
-     * The field [name] resolves to, or null if this registry has none.
+     * Returns the field [name] resolves to, or null if this registry has none.
      *
-     * A qualified name ("books.title") is matched before a bare one ("title"), so a client may
+     * A qualified name ("books.title") is matched before an unqualified one ("title"), so a client may
      * write either, and a query joining two tables that both expose "title" can still address each
      * side on its own.
      */

@@ -4,7 +4,7 @@ package io.github.gerkiss.kontinue.core
  * One sort of an ordering: a field, a direction, and — once a cursor has been bound to it — where
  * within that field the previous page stopped.
  *
- * The same type carries a sort through every stage, so what [field] holds says how far it has come.
+ * The same type carries a sort through every stage, so [field] shows which stage the sort has reached.
  * Straight out of the [SortParser] it is whatever the client wrote; once [SortFieldScreener] has
  * resolved it against the query's registries it is qualified with the table it resolved to, so
  * "title" becomes "books.title".

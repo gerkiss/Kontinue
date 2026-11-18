@@ -26,10 +26,13 @@ import org.jetbrains.exposed.v1.jdbc.andWhere
  * halves of a self-join can be sorted on and told apart.
  *
  * Registries come in join order, which is what decides the winner when two tables expose the same
- * bare name: "id" resolves to the first side's, and either side is still reachable by its qualified
- * name.
+ * unqualified name: "id" resolves to the first side's, and either side is still reachable by its
+ * qualified name.
  *
- * @param pagination The policies this page is read and its cursor written under
+ * Do not call `orderBy` on the query: the order is built here, and one set before would take
+ * precedence.
+ *
+ * @param pagination The policies used to read the request and write the cursor
  * @param request The page to serve, as [Pagination.normalizeRequest] read it
  * @param tieBreaker Columns that make every row of the result unique, in place of the tie-breaker
  * derived from the registries. Required when none can be derived: a table without a primary key
@@ -37,6 +40,10 @@ import org.jetbrains.exposed.v1.jdbc.andWhere
  * that is not a registered sort field. Optional otherwise, to shorten a derived one. Each column
  * must be a registered sort field, selected by the query and not nullable. That the columns make
  * every row unique is not checked.
+ * @throws io.github.gerkiss.kontinue.core.InvalidSortException if a requested sort is not allowed, or
+ * no valid tie-breaker can be found for this query
+ * @throws io.github.gerkiss.kontinue.core.InvalidCursorException if the request's cursor does not match
+ * the requested order, or holds a value a field cannot read
  */
 public fun Query.paginated(
     pagination: Pagination,
@@ -51,19 +58,28 @@ public fun Query.paginated(
 
 /**
  * Paginates this query against the registries of the given tables, in the order given rather than
- * the join order, so a bare name resolves to the first listed table that has it.
+ * the join order, so an unqualified name resolves to the first listed table that has it.
  *
  * A derived tie-breaker comes from the listed tables alone, so a joined table left off the list adds
  * nothing to it: list every table that can add rows, or pass [tieBreaker]. A joined table without a
  * registry of its own needs [tieBreaker] either way.
  *
+ * Do not call `orderBy` on the query: the order is built here, and one set before would take
+ * precedence.
+ *
+ * @param pagination The policies used to read the request and write the cursor
  * @param tables The registries to resolve sorts against, in priority order
+ * @param request The page to serve, as [Pagination.normalizeRequest] read it
  * @param tieBreaker Columns that make every row of the result unique, in place of the tie-breaker
  * derived from the registries. Required when none can be derived: a table without a primary key
  * and without a declared tie-breaker, a joined table without a registry, or a grouping column
  * that is not a registered sort field. Optional otherwise, to shorten a derived one. Each column
  * must be a registered sort field, selected by the query and not nullable. That the columns make
  * every row unique is not checked.
+ * @throws io.github.gerkiss.kontinue.core.InvalidSortException if a requested sort is not allowed, or
+ * no valid tie-breaker can be found for this query
+ * @throws io.github.gerkiss.kontinue.core.InvalidCursorException if the request's cursor does not match
+ * the requested order, or holds a value a field cannot read
  */
 @JvmName("paginatedWithTables")
 public fun Query.paginated(
@@ -83,13 +99,22 @@ public fun Query.paginated(
  * single table, such as one registry that mixes the columns of several tables under names of its
  * own. A derived tie-breaker comes from these registries alone.
  *
+ * Do not call `orderBy` on the query: the order is built here, and one set before would take
+ * precedence.
+ *
+ * @param pagination The policies used to read the request and write the cursor
  * @param registries The registries to resolve sorts against, in priority order
+ * @param request The page to serve, as [Pagination.normalizeRequest] read it
  * @param tieBreaker Columns that make every row of the result unique, in place of the tie-breaker
  * derived from the registries. Required when none can be derived: a table without a primary key
  * and without a declared tie-breaker, a joined table without a registry, or a grouping column
  * that is not a registered sort field. Optional otherwise, to shorten a derived one. Each column
  * must be a registered sort field, selected by the query and not nullable. That the columns make
  * every row unique is not checked.
+ * @throws io.github.gerkiss.kontinue.core.InvalidSortException if a requested sort is not allowed, or
+ * no valid tie-breaker can be found for this query
+ * @throws io.github.gerkiss.kontinue.core.InvalidCursorException if the request's cursor does not match
+ * the requested order, or holds a value a field cannot read
  */
 @JvmName("paginatedWithRegistries")
 public fun Query.paginated(

@@ -7,7 +7,7 @@ package io.github.gerkiss.kontinue.core
  * @param applied The sorts to order by, carrying pivot values when paging from a cursor
  * @param removed Client sorts dropped because they follow the tie-breaker and cannot
  * affect the order
- * @param added Tie-breaker components appended because the client did not request them
+ * @param added Tie-breaker fields appended because the client did not request them
  */
 public data class SortPlan(
     val applied: List<SortSpec>,
@@ -20,16 +20,19 @@ public data class SortPlan(
  * the cursor to that order.
  *
  * By the time this runs the sorts have been screened, so every one of them names a field the query
- * knows. What is left to decide is the tie-breaker — which components to append and which sorts
- * they make pointless — and whether the cursor in hand belongs to the order that comes out.
+ * knows. What is left to decide is the tie-breaker — which fields to append and which sorts they
+ * make pointless — and whether the given cursor belongs to the order that comes out.
  */
 public interface SortPlanBuilder {
 
     /**
-     * @param config Supplies the direction for a tie-breaker component declared without one
+     * Returns the order the query runs in, with the cursor bound to it.
+     *
+     * @param config Supplies the direction for a tie-breaker field declared without one
      * @param tieBreaker What makes a row of this query unique, in the order it is applied
      * @param sorts The client's sorts, already screened and qualified
      * @param cursor The cursor to bind to the resulting order, or null for a first page
+     * @throws InvalidCursorException if [cursor] does not match the resulting order
      */
     public fun build(
         config: PaginationConfig,
@@ -40,13 +43,13 @@ public interface SortPlanBuilder {
 }
 
 /**
- * Appends each tie-breaker component the client did not ask for, in tie-breaker order and in its own
+ * Appends each tie-breaker field the client did not ask for, in tie-breaker order and in its own
  * direction or [PaginationConfig.defaultSortDirection], then drops every sort after the last
- * component, since the order is unique by then. The dropped client sorts become [SortPlan.removed]
- * and the appended components [SortPlan.added].
+ * tie-breaker field, since the order is unique by then. The dropped client sorts become
+ * [SortPlan.removed] and the appended fields [SortPlan.added].
  *
  * A cursor has to match the result anchor for anchor, field and direction alike and in the same
- * order, or it is refused with an [InvalidCursorException]. When it matches, each sort takes its
+ * order, or it is rejected with an [InvalidCursorException]. When it matches, each sort takes its
  * anchor's value as its pivot.
  */
 public object DefaultSortPlanBuilder : SortPlanBuilder {
@@ -68,7 +71,7 @@ public object DefaultSortPlanBuilder : SortPlanBuilder {
     }
 
     /**
-     * Appends the tie-breaker components the client did not ask for, then drops any sort that
+     * Appends the tie-breaker fields the client did not ask for, then drops any sort that
      * follows the point where the order becomes unique.
      */
     private fun applyTieBreaker(
@@ -80,17 +83,17 @@ public object DefaultSortPlanBuilder : SortPlanBuilder {
 
         val applied = sorts.toMutableList()
 
-        for (component in tieBreaker) {
-            if (applied.none { it.field == component.name }) {
+        for (tieBreakerField in tieBreaker) {
+            if (applied.none { it.field == tieBreakerField.name }) {
                 applied += SortSpec(
-                    field = component.name,
-                    direction = component.direction ?: config.defaultSortDirection
+                    field = tieBreakerField.name,
+                    direction = tieBreakerField.direction ?: config.defaultSortDirection
                 )
             }
         }
 
-        val lastTieBreakerIndex = tieBreaker.maxOf { component ->
-            applied.indexOfFirst { it.field == component.name }
+        val lastTieBreakerIndex = tieBreaker.maxOf { tieBreakerField ->
+            applied.indexOfFirst { it.field == tieBreakerField.name }
         }
 
         return applied.take(lastTieBreakerIndex + 1)

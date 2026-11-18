@@ -14,8 +14,8 @@ package io.github.gerkiss.kontinue.core
  * @param nullableSortFieldPolicy Whether a client may sort by a field that is nullable. Rejecting
  * one is a request failure, not a declaration failure: registering a nullable field stays legal,
  * and only a request that asks to order by it is turned away. When they are allowed,
- * [nullSortOrder] decides where their null rows land.
- * @param nullSortOrder Where the null rows of a nullable sort field land: before every value or
+ * [nullSortOrder] decides where their null rows are placed.
+ * @param nullSortOrder Where the null rows of a nullable sort field are placed: before every value or
  * after every value. SQL leaves this to the dialect, so it is decided here and written into the
  * ordering explicitly, which is also what lets a cursor page across the null boundary.
  * @param duplicateSortPolicy What to do when a request names one field twice, which it can do
@@ -30,11 +30,11 @@ package io.github.gerkiss.kontinue.core
  * @param unlimitedPageSizePolicy What a requested page size of 0 means, which is a request for
  * every row at once. Rejected by default, so the page cap cannot be lifted from outside; an
  * application that wants the whole result builds its own [PageRequest] instead.
- * @param predicateMode How the condition that selects the rows after a cursor is written. With
+ * @param predicateMode How the condition that continues from a cursor is written. With
  * [PredicateMode.FAST] it is led by a plain bound on the first sort field, when that field is not
  * nullable. The bound selects nothing more, but it gives the database a range to start from where
- * the condition alone is only a filter. [PredicateMode.NORMAL] writes the condition alone. The same
- * rows come back either way.
+ * the condition alone is only a filter. [PredicateMode.NORMAL] writes the cursor's condition only.
+ * The same rows come back either way.
  * @param cursorVersion The cursor shape this configuration issues and accepts. A cursor whose
  * version differs is rejected as invalid, so raising this retires every token handed out before a
  * change that made them unreadable — see [SortCursor].
@@ -66,10 +66,10 @@ public data class PaginationConfig(
     }
 }
 
-/** How the condition that selects the rows after a cursor is written. The rows it selects are the same either way. */
+/** How the condition that continues from a cursor is written. The rows it selects are the same either way. */
 public enum class PredicateMode {
 
-    /** The condition alone. */
+    /** The cursor's condition only. */
     NORMAL,
 
     /**
@@ -92,7 +92,7 @@ public enum class NullSortOrder {
 /** What to do with a request that names the same sort field more than once. */
 public enum class DuplicateSortPolicy {
 
-    /** Refuse the request with an [InvalidSortException]. */
+    /** Reject the request with an [InvalidSortException]. */
     ERROR,
 
     /** Order by the first occurrence, and report the rest in [PageMetadata.duplicateSorts]. */
@@ -105,7 +105,7 @@ public enum class DuplicateSortPolicy {
 /** What a requested page size of 0, which asks for every row at once, is taken to mean. */
 public enum class UnlimitedPageSizePolicy {
 
-    /** Refuse it with an [InvalidPageSizeException], so the page cap cannot be lifted from outside. */
+    /** Reject it with an [InvalidPageSizeException], so the page cap cannot be lifted from outside. */
     ERROR,
 
     /** Serve it, returning the whole result as one page with no cursor after it. */
@@ -115,7 +115,7 @@ public enum class UnlimitedPageSizePolicy {
 /** What to do with a request that sorts by a field none of the query's registries knows. */
 public enum class UnsupportedSortFieldPolicy {
 
-    /** Refuse the request with an [InvalidSortException]. */
+    /** Reject the request with an [InvalidSortException]. */
     ERROR,
 
     /** Drop the sort, and report it in [PageMetadata.ignoredSorts]. */
@@ -125,7 +125,7 @@ public enum class UnsupportedSortFieldPolicy {
 /** Whether a client may order by a field whose value can be null. */
 public enum class NullableSortFieldPolicy {
 
-    /** Refuse such a request with an [InvalidSortException]. The field stays registered either way. */
+    /** Reject such a request with an [InvalidSortException]. The field stays registered either way. */
     ERROR,
 
     /** Serve it, placing the null rows where [PaginationConfig.nullSortOrder] says. */

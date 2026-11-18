@@ -11,7 +11,7 @@ import org.jetbrains.exposed.v1.core.dao.id.EntityID
  * alias. That is what keeps the two sides of a self-join apart.
  *
  * The codec is resolved here rather than the first time a value is encoded, which makes an
- * unsupported column type a startup failure instead of a failure on somebody's second page.
+ * unsupported column type a startup failure rather than one when a client asks for the second page.
  */
 private fun <T : Comparable<T>> ColumnReference<T>.toSortField(
     name: String? = null,
@@ -27,8 +27,8 @@ private fun <T : Comparable<T>> ColumnReference<T>.toSortField(
 )
 
 /**
- * A sort field for [column], named [name] or after the column, whose values travel through [codec]
- * or the built-in codec for the column's type.
+ * Returns a sort field for [column], named [name] or after the column, whose values travel through
+ * [codec] or the built-in codec for the column's type.
  */
 @JvmName("sortFieldNonNullableColumn")
 internal fun <T : Comparable<T>> sortField(
@@ -38,7 +38,7 @@ internal fun <T : Comparable<T>> sortField(
 ): SortField<T> = ColumnReference.from(column).toSortField(name, codec)
 
 /**
- * A sort field for the nullable [column], named [name] or after the column, whose values travel
+ * Returns a sort field for the nullable [column], named [name] or after the column, whose values travel
  * through [codec] or the built-in codec for the column's type.
  */
 @JvmName("sortFieldNullableColumn")
@@ -49,8 +49,8 @@ internal fun <T : Comparable<T>> sortField(
 ): SortField<T> = ColumnReference.from(column).toSortField(name, codec)
 
 /**
- * A sort field for the id [column], named [name] or after the column. It reads, compares and carries
- * the value the `EntityID` wraps, through [codec] or the built-in codec for that value's type.
+ * Returns a sort field for the id [column], named [name] or after the column. It reads, compares and
+ * carries the value the `EntityID` wraps, through [codec] or the built-in codec for that value's type.
  */
 @JvmName("sortFieldEntityIdColumn")
 internal fun <T : Comparable<T>> sortField(

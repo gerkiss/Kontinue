@@ -21,7 +21,7 @@ internal data class ValueComponent<T : Comparable<T>>(
         if (field.pivotValue == null) reference.column.isNull()
         else reference.column eq field.pivotValue
 
-    /** Nothing is strictly after a null pivot, so this column contributes no disjunct of its own. */
+    /** Nothing is strictly after a null pivot, so this column contributes no term of its own. */
     override fun after(): Op<Boolean>? {
         val value = field.pivotValue ?: return null
         return when (field.sort.direction) {
@@ -31,8 +31,8 @@ internal data class ValueComponent<T : Comparable<T>>(
     }
 
     /**
-     * The plain comparison every row at or after the pivot satisfies on this column alone, null for
-     * a null pivot, where there is none. A database can start an index range scan from it.
+     * Returns the plain comparison every row at or after the pivot satisfies on this column alone, or
+     * null for a null pivot, where there is none. A database can start an index range scan from it.
      */
     fun atOrAfter(): Op<Boolean>? {
         val value = field.pivotValue ?: return null

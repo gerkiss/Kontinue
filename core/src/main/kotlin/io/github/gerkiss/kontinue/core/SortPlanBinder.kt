@@ -4,7 +4,7 @@ package io.github.gerkiss.kontinue.core
  * Binds a [SortPlan]'s sorts to the fields the query's registries expose.
  *
  * Every name is expected to resolve: the client's sorts have already been screened by
- * [SortFieldScreener], and a tie-breaker component is registered by construction. A name that does
+ * [SortFieldScreener], and a tie-breaker field is registered by construction. A name that does
  * not resolve is therefore a mistake in the caller's pipeline rather than in the request. It is
  * still reported as an [InvalidSortException] rather than dropped, so no page is served from part of
  * a plan.
@@ -12,9 +12,9 @@ package io.github.gerkiss.kontinue.core
 public interface SortPlanBinder {
 
     /**
-     * The [sorts] with the field each one names.
+     * Returns the [sorts] with the field each one names.
      *
-     * @param registries The query's registries, in the order a bare name is looked up in
+     * @param registries The query's registries, in lookup order
      * @param sorts The plan's sorts, in plan order
      * @throws InvalidSortException if a name resolves to no field
      */
@@ -26,7 +26,7 @@ public interface SortPlanBinder {
 
 /**
  * Resolves each sort against the registries in order, through [SortFieldRegistry.lookupField], and
- * binds it to the first field that answers. A name no registry knows is refused with an
+ * binds it to the first field that answers. A name no registry knows is rejected with an
  * [InvalidSortException].
  */
 public object DefaultSortPlanBinder : SortPlanBinder {

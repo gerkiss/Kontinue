@@ -9,7 +9,7 @@ import org.jetbrains.exposed.v1.core.less
 /**
  * Compares a nullable column's null flag against the pivot row's, which is what places the null
  * rows on the right side of the non-null ones. Its [after] is always a real comparison, so a
- * nullable column always contributes a surviving disjunct.
+ * nullable column always contributes a surviving term.
  */
 internal data class NullComponent(
     val spec: NullFlagSpec

@@ -43,7 +43,7 @@ internal data class ColumnReference<T : Comparable<T>> private constructor(
     }
 }
 
-/** This reference as the Exposed column behind it. Every reference this module builds is one. */
+/** Returns this reference as the Exposed column behind it. Every reference this module builds is one. */
 @Suppress("UNCHECKED_CAST")
 internal fun <T : Comparable<T>> SortFieldReference<T>.exposedColumnReference(): ColumnReference<T> {
     val reference = this as? ColumnReference<T>
@@ -55,7 +55,7 @@ internal fun <T : Comparable<T>> SortFieldReference<T>.exposedColumnReference():
     return reference
 }
 
-/** The column an `EntityID` column wraps, which holds the plain id value. */
+/** Returns the column an `EntityID` column wraps, which holds the plain id value. */
 @Suppress("UNCHECKED_CAST")
 internal fun <T : Comparable<T>> Column<EntityID<T>>.unwrapEntityId(): Column<T> =
     (columnType as EntityIDColumnType<*>).idColumn as Column<T>

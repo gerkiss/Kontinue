@@ -23,7 +23,7 @@ public interface SortCursorSerializer {
     /** Renders [cursor] as the token a client receives. */
     public fun serialize(cursor: SortCursor): String
 
-    /** Reads back a token produced by [serialize], or null if this serializer cannot read it. */
+    /** Reads back a [token] produced by [serialize], or returns null if this serializer cannot read it. */
     public fun deserialize(token: String): SortCursor?
 }
 

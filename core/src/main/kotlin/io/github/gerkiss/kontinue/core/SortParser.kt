@@ -11,7 +11,7 @@ import io.github.gerkiss.kontinue.core.utils.toSortDirection
 public interface SortParser {
 
     /**
-     * The sorts [rawSorts] ask for, in the order they appear.
+     * Returns the sorts [rawSorts] ask for, in the order they appear.
      *
      * @param config Supplies the direction for a sort that names none
      * @param rawSorts The sort values as the client wrote them, in the order they arrived
@@ -25,7 +25,7 @@ public interface SortParser {
  *
  * The direction is `asc` or `desc` in any letter case, and [PaginationConfig.defaultSortDirection]
  * when the value names none. A blank value is dropped. A value with an empty field name, with more
- * than two comma-separated parts, or with a direction that is neither, is refused with an
+ * than two comma-separated parts, or with a direction that is neither, is rejected with an
  * [InvalidSortException].
  */
 public object DefaultSortParser : SortParser {

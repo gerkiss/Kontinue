@@ -3,20 +3,20 @@ package io.github.gerkiss.kontinue.core
 /**
  * One term of a lexicographic comparison, expressed in the framework's own predicate type [P].
  *
- * A framework integration implements this over its columns. Note that one sort field may need more
- * than one component: a nullable column contributes a flag saying whether the value is null, and
- * then the value itself, because a plain `column > pivot` would silently drop the null rows.
+ * A framework integration implements this over its columns. One sort field may need more than one
+ * component: a nullable column contributes a flag saying whether the value is null, and then the
+ * value itself, because a plain `column > pivot` would silently drop the null rows.
  */
 public interface ComparableComponent<P : Any> {
 
-    /** This component's value equals the pivot row's. */
+    /** Returns the predicate that this component's value equals the pivot row's. */
     public fun eq(): P
 
     /**
-     * This component's value comes strictly after the pivot row's.
+     * Returns the predicate that this component's value comes strictly after the pivot row's.
      *
-     * Null when there is no such comparison to make, which is not the same as a comparison that
-     * happens to be false. The case that produces it is a pivot value of null: nothing is strictly
+     * Returns null when there is no such comparison to make, which is not the same as a comparison
+     * that happens to be false. The case that produces it is a pivot value of null: nothing is strictly
      * after null, and in SQL `column > NULL` is unknown rather than false. Such a component orders
      * nothing on its own, and so contributes no term of its own to the predicate — but its [eq]
      * still prefixes every term that follows, because rows matching it are ordered by what comes
@@ -28,10 +28,10 @@ public interface ComparableComponent<P : Any> {
 /** How the framework's predicates combine. Nothing else about [P] is assumed. */
 public interface PredicateAlgebra<P : Any> {
 
-    /** Both hold. */
+    /** Returns a predicate that holds when both [left] and [right] hold. */
     public fun and(left: P, right: P): P
 
-    /** Either holds. */
+    /** Returns a predicate that holds when either [left] or [right] holds. */
     public fun or(left: P, right: P): P
 }
 
@@ -49,8 +49,8 @@ public interface PredicateAlgebra<P : Any> {
 public interface LexicographicPredicateBuilder<P : Any> {
 
     /**
-     * The predicate that holds for exactly the rows after the pivot row, or null when no component
-     * orders anything.
+     * Returns the predicate that holds for exactly the rows after the pivot row, or null when no
+     * component orders anything.
      *
      * @param components The composite sort order, outermost first
      */
@@ -58,7 +58,7 @@ public interface LexicographicPredicateBuilder<P : Any> {
 }
 
 /**
- * A disjunction with one term per component, folded with [algebra]. Each term says that every
+ * An `OR` of one term per component, folded with [algebra]. Each term says that every
  * component before it matches the pivot exactly and that this one is the one that breaks the tie:
  *
  * ```

@@ -9,7 +9,7 @@ import org.jetbrains.exposed.v1.core.or
 /** One term of the lexicographic comparison, in Exposed's own predicate type. */
 internal typealias ExposedComponent = ComparableComponent<Op<Boolean>>
 
-/** All the core's predicate builder needs to know about Exposed. */
+/** Everything the core predicate builder needs to know about Exposed predicates. */
 internal object ExposedPredicateAlgebra : PredicateAlgebra<Op<Boolean>> {
     override fun and(left: Op<Boolean>, right: Op<Boolean>): Op<Boolean> = left and right
     override fun or(left: Op<Boolean>, right: Op<Boolean>): Op<Boolean> = left or right

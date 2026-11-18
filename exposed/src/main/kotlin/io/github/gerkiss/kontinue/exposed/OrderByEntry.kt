@@ -16,6 +16,6 @@ internal data class OrderByEntry(
     val sortOrder: SortOrder
 )
 
-/** The form [org.jetbrains.exposed.v1.jdbc.Query.orderBy] takes, spread at the call site. */
+/** Returns these entries in the form [org.jetbrains.exposed.v1.jdbc.Query.orderBy] takes, spread at the call site. */
 internal fun List<OrderByEntry>.toExposedOrderBy(): Array<Pair<Expression<*>, SortOrder>> =
     map { it.expression to it.sortOrder }.toTypedArray()

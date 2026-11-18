@@ -8,7 +8,7 @@ import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.jdbc.Query
 
 /**
- * The tables this query reads from, in join order, with an alias kept apart from the table it
+ * Returns the tables this query reads from, in join order, with an alias kept apart from the table it
  * aliases.
  *
  * [Query.targets] resolves an alias back to its underlying table, which would make both halves of
@@ -17,11 +17,11 @@ import org.jetbrains.exposed.v1.jdbc.Query
  */
 internal fun Query.sides(): List<Table> = set.source.columns.map { it.table }.distinct()
 
-/** The registries of this query's sides, in join order. Sides without one are left out. */
+/** Returns the registries of this query's sides, in join order. Sides without one are left out. */
 internal fun Query.sortFieldRegistries(): List<SortFieldRegistry> =
     sides().mapNotNull { it.sortFieldRegistryOrNull() }
 
-/** Null for a table that declares no registry, and for an alias of such a table. */
+/** Returns this table's registry, or null for a table that declares none and for an alias of such a table. */
 internal fun Table.sortFieldRegistryOrNull(): SortFieldRegistry? = when (this) {
     is SortableTable -> registry
     is Alias<*> -> (delegate as? SortableTable)?.registry?.rebasedOn(this)
@@ -38,9 +38,9 @@ private fun SortFieldRegistry.rebasedOn(alias: Alias<*>): SortFieldRegistry {
 
     return SortFieldRegistry(
         fields = rebased.values.toList(),
-        tieBreaker = tieBreaker.map { component ->
-            val field = lookupField(component.name) ?: return@map component
-            component.copy(name = rebased.getValue(field).qualifiedName)
+        tieBreaker = tieBreaker.map { tieBreakerField ->
+            val field = lookupField(tieBreakerField.name) ?: return@map tieBreakerField
+            tieBreakerField.copy(name = rebased.getValue(field).qualifiedName)
         }
     )
 }

@@ -13,7 +13,7 @@ package io.github.gerkiss.kontinue.core
  * @param cursor A token from a previous page's [Page.nextCursor], or null for a first page. Blank
  * is read as null, so a transport that sends empty parameters need not strip them.
  * @param sorts The sort values as the client wrote them, in the order they arrived. How one value
- * is read into a field and a direction is the [SortParser]'s business, and a single value is free
+ * is read into a field and a direction is up to the [SortParser], and a single value is free
  * to carry more than one sort.
  */
 public data class RawPageRequest(

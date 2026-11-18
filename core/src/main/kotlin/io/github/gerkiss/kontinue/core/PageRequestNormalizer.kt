@@ -1,15 +1,16 @@
 package io.github.gerkiss.kontinue.core
 
 /**
- * Reads a [RawPageRequest] into a [PageRequest] under [config], for [Pagination.normalizeRequest].
+ * Validates a [RawPageRequest] against [config] and turns it into a [PageRequest]; the implementation
+ * behind [Pagination.normalizeRequest].
  *
  * - **Page size.** An absent one becomes [PaginationConfig.defaultPageSize], or
  *   [PaginationConfig.maxPageSize] when that is null. Text that is not an integer, or a number below
- *   1 (below 0 when [PaginationConfig.unlimitedPageSizePolicy] allows 0), is refused with an
- *   [InvalidPageSizeException]. A number above the maximum is cut down to it.
- * - **Sorts.** Read by [sortParser]; see [SortParser] for what it may refuse.
+ *   1 (below 0 when [PaginationConfig.unlimitedPageSizePolicy] allows 0), is rejected with an
+ *   [InvalidPageSizeException]. A number above the maximum is capped to it.
+ * - **Sorts.** Read by [sortParser]; see [SortParser] for what it may reject.
  * - **Cursor.** An absent or blank token means a first page. Any other token is read by
- *   [cursorSerializer], see [SortCursorSerializer], and is refused with an [InvalidCursorException]
+ *   [cursorSerializer], see [SortCursorSerializer], and is rejected with an [InvalidCursorException]
  *   when it cannot be read or carries a version other than [PaginationConfig.cursorVersion].
  */
 internal class PageRequestNormalizer(
@@ -45,7 +46,7 @@ internal class PageRequestNormalizer(
      * not match [PaginationConfig.cursorVersion] is rejected outright rather than decoded: its
      * anchors were written under rules this configuration no longer follows.
      */
-    @Suppress("TooGenericExceptionCaught") // A port's serializer may throw anything; only Error passes.
+    @Suppress("TooGenericExceptionCaught") // A custom serializer may throw anything; only Error passes.
     private fun parseCursor(raw: String?): SortCursor? {
         val token = raw?.takeIf { it.isNotBlank() } ?: return null
         val cursor = try {
