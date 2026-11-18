@@ -1,4 +1,6 @@
-# Kontinue
+<p align="center">
+  <img src="docs/logo.svg" alt="Kontinue" width="360">
+</p>
 
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-7F52FF.svg?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![Exposed](https://img.shields.io/badge/Exposed-1.6.1-3E7CE0.svg)](https://github.com/JetBrains/Exposed)
@@ -42,6 +44,7 @@ It pages through tables without `OFFSET`, so pages stay stable while the data ch
 - [Benchmark](#benchmark)
 - [Roadmap](#roadmap)
 - [Feedback](#feedback)
+- [Acknowledgements](#acknowledgements)
 - [License](#license)
 
 ## Installation
@@ -766,6 +769,10 @@ tables and drops them afterwards, so point it at an empty database.
 ## Feedback
 
 Issues, suggestions and pull requests are welcome.
+
+## Acknowledgements
+
+Kontinue was inspired by [exposed-pagination](https://github.com/perracodex/exposed-pagination).
 
 ## License
 
