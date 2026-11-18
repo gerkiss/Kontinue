@@ -1,7 +1,7 @@
 # Kontinue
 
 [![CI](https://github.com/gerkiss/Kontinue/actions/workflows/ci.yml/badge.svg)](https://github.com/gerkiss/Kontinue/actions/workflows/ci.yml)
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.4.10-7F52FF.svg?logo=kotlin&logoColor=white)](https://kotlinlang.org)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-7F52FF.svg?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
 **Kontinue is a Kotlin library for cursor pagination (also known as keyset pagination) on top of Exposed, with an optional Ktor module.**
@@ -53,7 +53,7 @@ dependencies {
 }
 ```
 
-Built against Exposed 1.4 and Ktor 3.5.
+Built against Exposed 1.6 and Ktor 3.6.
 
 ## Getting started
 
@@ -706,9 +706,9 @@ default configuration on an Apple M1 with 16 GB of RAM, with an index that match
 
 | Database | Sorted by | Page | `OFFSET` | Normal mode | Fast mode |
 | --- | --- | ---: | ---: | ---: | ---: |
-| H2 2.4.240 | title, ascending | 50,000 | 25.4 | 48.8 | 0.30 |
-| H2 2.4.240 | title, descending | 50,000 | 26.0 | 49.9 | 0.18 |
-| H2 2.4.240 | a column with three values | 30,001 | 18.3 | 33.9 | 21.0 |
+| H2 2.5.252 | title, ascending | 50,000 | 25.8 | 52.6 | 0.30 |
+| H2 2.5.252 | title, descending | 50,000 | 26.2 | 56.0 | 0.18 |
+| H2 2.5.252 | a column with three values | 30,001 | 19.7 | 37.9 | 21.4 |
 | PostgreSQL 17.12 | title, ascending | 50,000 | 75.2 | 106.7 | 0.24 |
 | PostgreSQL 17.12 | title, descending | 50,000 | 72.9 | 104.6 | 0.22 |
 | PostgreSQL 17.12 | a column with three values | 30,001 | 44.1 | 66.9 | 31.8 |
