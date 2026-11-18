@@ -11,7 +11,9 @@ import java.time.OffsetDateTime
 import kotlin.test.assertEquals
 import kotlin.test.fail
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
+import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import java.time.Duration as JavaDuration
 import java.time.Instant as JavaInstant
@@ -61,6 +63,7 @@ private fun <T : Comparable<T>> case(column: Column<T>, value: T, encoded: Strin
  * Every supported column type, with a value chosen to be awkward: the extreme of its range, a
  * scale that a naive conversion would drop, a fractional second, a non-ASCII character.
  */
+@OptIn(ExperimentalUuidApi::class, ExperimentalTime::class)
 val columnTypeMatrixCases: List<ColumnTypeCase<*>> = listOf(
 
     // Whole numbers, each at the edge of its range, where a conversion through a narrower type or a

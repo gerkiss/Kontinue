@@ -2,6 +2,8 @@ package io.github.gerkiss.kontinue.exposed.helpers
 
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.java.javaUUID
+import kotlin.time.ExperimentalTime
+import kotlin.uuid.ExperimentalUuidApi
 import org.jetbrains.exposed.v1.datetime.date as kotlinDate
 import org.jetbrains.exposed.v1.datetime.datetime as kotlinDatetime
 import org.jetbrains.exposed.v1.datetime.duration as kotlinDuration
@@ -27,6 +29,7 @@ enum class Priority { LOW, NORMAL, HIGH }
  * A column added here needs a [ColumnTypeCase] next to it in [columnTypeMatrixCases], which
  * [BuiltInCursorValueCodecsTest] checks rather than trusts.
  */
+@OptIn(ExperimentalUuidApi::class, ExperimentalTime::class)
 object ColumnTypeMatrixTable : Table("column_type_matrix_table") {
     val byteValue = byte("byte_value")
     val ubyteValue = ubyte("ubyte_value")

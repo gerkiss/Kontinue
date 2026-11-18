@@ -26,6 +26,7 @@ import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.uuid.ExperimentalUuidApi
 
 private object TieBooks : Table("tie_books"), SortableTable {
     val id = integer("id")
@@ -88,6 +89,7 @@ private object TieIsbn : Table("tie_isbn"), SortableTable {
 }
 
 /** A generated key that is not a number either, and reaches the sort field through EntityID. */
+@OptIn(ExperimentalUuidApi::class)
 private object TieSession : UuidTable("tie_session"), SortableTable {
     val label = varchar("label", 50)
 
@@ -271,6 +273,7 @@ class TieBreakerResolverTest {
         assertEquals(listOf("978-1", "978-2", "978-3", "978-5"), seen)
     }
 
+    @OptIn(ExperimentalUuidApi::class)
     @Test
     fun `given a generated UUID primary key, when paged through, then every row is returned exactly once`() {
         val expected = withDatabaseContext { TieSession.selectAll().map { it[TieSession.id].value } }

@@ -1,3 +1,4 @@
+import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 
 plugins {
@@ -11,6 +12,11 @@ plugins {
 kotlin {
     explicitApi()
     jvmToolchain(17)
+    coreLibrariesVersion = "2.2.0"
+    compilerOptions {
+        languageVersion = KotlinVersion.KOTLIN_2_2
+        apiVersion = KotlinVersion.KOTLIN_2_2
+    }
 
     @OptIn(ExperimentalAbiValidation::class)
     abiValidation()
