@@ -1,9 +1,9 @@
 # Kontinue
 
-[![CI](https://github.com/gerkiss/Kontinue/actions/workflows/ci.yml/badge.svg)](https://github.com/gerkiss/Kontinue/actions/workflows/ci.yml)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-7F52FF.svg?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![Exposed](https://img.shields.io/badge/Exposed-1.6.1-3E7CE0.svg)](https://github.com/JetBrains/Exposed)
 [![Ktor](https://img.shields.io/badge/Ktor-3.6.1-087CFA.svg)](https://ktor.io)
+[![Tests](https://img.shields.io/github/actions/workflow/status/gerkiss/Kontinue/ci.yml?branch=main&label=Tests)](https://github.com/gerkiss/Kontinue/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
 **Kontinue is a Kotlin library for cursor pagination (also known as keyset pagination) on top of Exposed, with an optional Ktor module.**
@@ -20,6 +20,7 @@ It pages through tables without `OFFSET`, so pages stay stable while the data ch
 ## Table of contents
 
 - [Installation](#installation)
+  - [Requirements](#requirements)
 - [Getting started](#getting-started)
 - [Configuration](#configuration)
 - [Advanced usage](#advanced-usage)
@@ -55,7 +56,14 @@ dependencies {
 }
 ```
 
-Built against Exposed 1.6 and Ktor 3.6.
+### Requirements
+
+|         | Minimum                         |
+| ------- | ------------------------------- |
+| JDK     | 17                              |
+| Kotlin  | 2.2.0                           |
+| Exposed | 1.0.0                           |
+| Ktor    | 3.0.0, for `kontinue-ktor` only |
 
 ## Getting started
 
