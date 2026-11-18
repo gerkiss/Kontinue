@@ -39,7 +39,16 @@ public interface SortPlanBuilder {
     ): SortPlan
 }
 
-/** Appends the tie-breaker, drops what it makes pointless, and refuses a cursor from another order. */
+/**
+ * Appends each tie-breaker component the client did not ask for, in tie-breaker order and in its own
+ * direction or [PaginationConfig.defaultSortDirection], then drops every sort after the last
+ * component, since the order is unique by then. The dropped client sorts become [SortPlan.removed]
+ * and the appended components [SortPlan.added].
+ *
+ * A cursor has to match the result anchor for anchor, field and direction alike and in the same
+ * order, or it is refused with an [InvalidCursorException]. When it matches, each sort takes its
+ * anchor's value as its pivot.
+ */
 public object DefaultSortPlanBuilder : SortPlanBuilder {
 
     override fun build(

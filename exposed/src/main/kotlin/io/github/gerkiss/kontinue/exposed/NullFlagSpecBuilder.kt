@@ -20,6 +20,11 @@ internal interface NullFlagSpecBuilder {
     ): NullFlagSpec
 }
 
+/**
+ * Flags a null with 1 and a value with 0, and sorts the flag ascending for
+ * [NullSortOrder.NULLS_LAST] and descending for [NullSortOrder.NULLS_FIRST]. The pivot's flag is 1
+ * when the pivot value is null and 0 otherwise.
+ */
 internal object DefaultNullFlagSpecBuilder : NullFlagSpecBuilder {
 
     override fun build(

@@ -50,8 +50,12 @@ public fun Query.paginated(
 )
 
 /**
- * Paginates this query against the registries of the given tables, for a query whose tables do not
- * all implement [SortableTable] or whose registry order should not follow the join order.
+ * Paginates this query against the registries of the given tables, in the order given rather than
+ * the join order, so a bare name resolves to the first listed table that has it.
+ *
+ * A derived tie-breaker comes from the listed tables alone, so a joined table left off the list adds
+ * nothing to it: list every table that can add rows, or pass [tieBreaker]. A joined table without a
+ * registry of its own needs [tieBreaker] either way.
  *
  * @param tables The registries to resolve sorts against, in priority order
  * @param tieBreaker Columns that make every row of the result unique, in place of the tie-breaker
@@ -77,7 +81,7 @@ public fun Query.paginated(
 /**
  * Paginates this query against registries built elsewhere, for sort fields that belong to no
  * single table, such as one registry that mixes the columns of several tables under names of its
- * own.
+ * own. A derived tie-breaker comes from these registries alone.
  *
  * @param registries The registries to resolve sorts against, in priority order
  * @param tieBreaker Columns that make every row of the result unique, in place of the tie-breaker
@@ -107,11 +111,11 @@ public fun Query.paginated(
 )
 
 /**
- * The whole pipeline, in order: decide what makes a row unique, screen out the sorts this query
- * cannot serve, plan the sort order and bind the cursor to it, bind the plan's names to the fields
- * the registries expose, translate that into an ORDER BY and a WHERE clause, fetch one row more
- * than asked for to find out whether another page exists, and read the last row of this page back
- * into the next cursor.
+ * The whole pipeline, in order: screen out the sorts this query cannot serve, decide what makes a
+ * row unique, plan the sort order and bind the cursor to it, bind the plan's names to the fields the
+ * registries expose, translate that into an ORDER BY and, for a page after the first, a WHERE clause,
+ * fetch one row more than asked for to find out whether another page exists, and read the last row
+ * of this page back into the next cursor.
  *
  * Every stage is taken as a parameter rather than reached for directly, so that this stays the one
  * place the pipeline is composed.

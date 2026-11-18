@@ -27,6 +27,15 @@ public data class ScreenedSorts(
  * the request rather than by whether the query knows it at all.
  */
 public interface SortFieldScreener {
+
+    /**
+     * Resolves [sorts] against [registries] and applies the configured policies to them.
+     *
+     * @param config Supplies the policies for unregistered, nullable and duplicate sorts
+     * @param registries The query's registries, in the order a bare name is looked up in
+     * @param sorts The client's sorts, as parsed
+     * @throws InvalidSortException if a policy refuses a sort
+     */
     public fun screen(
         config: PaginationConfig,
         registries: List<SortFieldRegistry>,
@@ -35,8 +44,16 @@ public interface SortFieldScreener {
 }
 
 /**
- * Resolves each sort against the registries in order, applying the configured policies to the ones
- * that resolve to nothing, to a nullable field, or to a field another sort already named.
+ * Resolves each sort against the registries in order, through [SortFieldRegistry.lookupField], and
+ * qualifies the ones that resolve. Then it applies the configured policies:
+ *
+ * - a field no registry knows is refused with an [InvalidSortException] under
+ *   [UnsupportedSortFieldPolicy.ERROR], and listed in [ScreenedSorts.ignored] under
+ *   [UnsupportedSortFieldPolicy.IGNORE];
+ * - a nullable field is refused with an [InvalidSortException] under [NullableSortFieldPolicy.ERROR];
+ * - a field named twice is refused under [DuplicateSortPolicy.ERROR]; under
+ *   [DuplicateSortPolicy.FIRST_WINS] or [DuplicateSortPolicy.LAST_WINS] one is kept and the others are
+ *   listed in [ScreenedSorts.duplicates].
  */
 public object DefaultSortFieldScreener : SortFieldScreener {
 

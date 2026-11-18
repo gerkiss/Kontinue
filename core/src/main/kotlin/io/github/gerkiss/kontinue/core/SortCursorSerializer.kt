@@ -7,10 +7,10 @@ import kotlinx.serialization.json.Json
 import kotlin.io.encoding.Base64
 
 /**
- * Turns a [SortCursor] into the opaque token handed to a client, and back.
+ * Turns a [SortCursor] into the token handed to a client, and back.
  *
  * This is the whole cursor, not a single value: it decides the token's wire format, and with it
- * whether the token is merely opaque or also signed, encrypted or compressed. What a single sort
+ * whether the token is plain or also signed, encrypted or compressed. What a single sort
  * value looks like *inside* that token is decided one level down, by the framework integration —
  * see `CursorValueCodec` in the Exposed module.
  *
@@ -27,7 +27,14 @@ public interface SortCursorSerializer {
     public fun deserialize(token: String): SortCursor?
 }
 
-/** JSON, then URL-safe Base64. Opaque to a client, but neither signed nor encrypted. */
+/**
+ * JSON, then URL-safe Base64. The JSON holds the cursor's version and, for every anchor, the field,
+ * the direction as `asc` or `desc`, and the value. Anyone holding the token can decode and alter it:
+ * it is neither signed nor encrypted.
+ *
+ * Reading ignores keys it does not know, and gives null for any token that is not Base64 of such an
+ * object.
+ */
 public object DefaultSortCursorSerializer : SortCursorSerializer {
     private val json: Json = Json { ignoreUnknownKeys = true }
 

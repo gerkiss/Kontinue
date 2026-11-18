@@ -4,11 +4,18 @@ import io.github.gerkiss.kontinue.core.BoundSortPlan
 import io.github.gerkiss.kontinue.core.PaginationConfig
 import io.github.gerkiss.kontinue.exposed.utils.toSortOrder
 
+/** Translates a bound plan into the ORDER BY terms that sort rows the way the plan orders them. */
 internal interface OrderByBuilder {
+
+    /** The terms, outermost first, with the null rows of a nullable field where [config] puts them. */
     fun build(config: PaginationConfig, plan: BoundSortPlan): List<OrderByEntry>
 }
 
 /**
+ * One term per sort, in plan order and in the sort's own direction. A nullable field is preceded by
+ * its null flag, which [nullFlagSpecBuilder] builds from [PaginationConfig.nullSortOrder], so the null
+ * rows land on one definite side of the others whatever the dialect would do.
+ *
  * The null flag has to come out the same way here and in [WhereClauseBuilder], or the ORDER BY and
  * the WHERE clause would disagree about where the null rows sit and paging would walk past them.
  * Both default to [DefaultNullFlagSpecBuilder], which is what keeps the two sides in step.

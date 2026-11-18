@@ -19,6 +19,7 @@ import io.ktor.server.application.ApplicationCall
 public fun ApplicationCall.pageRequest(pagination: Pagination): PageRequest =
     pagination.normalizeRequest(rawPageRequest())
 
+/** The call's `limit`, `cursor` and `sort` query parameters, not yet read. */
 internal fun ApplicationCall.rawPageRequest(): RawPageRequest {
     val params = request.queryParameters
 

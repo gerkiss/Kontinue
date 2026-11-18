@@ -5,6 +5,12 @@ import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.EntityIDColumnType
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 
+/**
+ * A [SortFieldReference] backed by an Exposed column.
+ *
+ * The column is held as nullable whatever it is declared as, so one type serves both, and an id
+ * column is unwrapped to the column it wraps, so the field reads and compares the plain value.
+ */
 @ConsistentCopyVisibility
 internal data class ColumnReference<T : Comparable<T>> private constructor(
     val column: Column<T?>
@@ -37,6 +43,7 @@ internal data class ColumnReference<T : Comparable<T>> private constructor(
     }
 }
 
+/** This reference as the Exposed column behind it. Every reference this module builds is one. */
 @Suppress("UNCHECKED_CAST")
 internal fun <T : Comparable<T>> SortFieldReference<T>.exposedColumnReference(): ColumnReference<T> {
     val reference = this as? ColumnReference<T>
@@ -48,6 +55,7 @@ internal fun <T : Comparable<T>> SortFieldReference<T>.exposedColumnReference():
     return reference
 }
 
+/** The column an `EntityID` column wraps, which holds the plain id value. */
 @Suppress("UNCHECKED_CAST")
 internal fun <T : Comparable<T>> Column<EntityID<T>>.unwrapEntityId(): Column<T> =
     (columnType as EntityIDColumnType<*>).idColumn as Column<T>

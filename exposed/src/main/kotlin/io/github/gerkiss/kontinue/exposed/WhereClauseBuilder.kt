@@ -9,21 +9,35 @@ import io.github.gerkiss.kontinue.core.PredicateAlgebra
 import io.github.gerkiss.kontinue.core.PredicateMode
 import org.jetbrains.exposed.v1.core.Op
 
+/** Translates a bound plan into the condition that narrows a page to the rows after its cursor. */
 internal interface WhereClauseBuilder {
+
     /**
-     * Null when the bound plan narrows nothing, so that no WHERE clause is added at all.
-     *
-     * With [PredicateMode.FAST] and a first sort field that is not nullable, the predicate is led by
-     * a bound on it, `>=` the pivot for ASC and `<=` for DESC. Every row the predicate admits
-     * already satisfies it, so it selects nothing more; it is there because a database can start an
-     * index range scan from a plain comparison and cannot from the predicate's OR chain alone. A
-     * nullable first field orders by its null flag, which is not a column an index can serve, so
-     * it gets no bound. [PredicateMode.NORMAL] returns the predicate alone.
+     * The condition that holds for exactly the rows after the cursor's row in the plan's order, or
+     * null when the plan narrows nothing, so that no WHERE clause is added at all.
      */
     fun build(config: PaginationConfig, plan: BoundSortPlan): Op<Boolean>?
 }
 
-/** See [DefaultOrderByBuilder] on why both sides share [DefaultNullFlagSpecBuilder]. */
+/**
+ * Compares every sort of the plan against the pivot row and folds the comparisons with
+ * [predicateBuilder]. A field that is not nullable is compared by its value, and a cursor that holds
+ * no value for it is refused with an [io.github.gerkiss.kontinue.core.InvalidCursorException]. A
+ * nullable field is compared by its null flag first, then by its value unless the pivot holds none.
+ *
+ * With [PredicateMode.FAST] and a first sort field that is not nullable, the result is led by a
+ * bound on that field, `>=` the pivot for ASC and `<=` for DESC. Every row the predicate admits
+ * already satisfies it, so it selects nothing more; it is there because a database can start an
+ * index range scan from a plain comparison and cannot from the predicate's OR chain alone. A nullable
+ * first field orders by its null flag, which is not a column an index can serve, so it gets no
+ * bound. [PredicateMode.NORMAL] returns the predicate alone.
+ *
+ * The null flag comes from [nullFlagSpecBuilder], the same as on the ORDER BY side; see
+ * [DefaultOrderByBuilder] on why the two have to agree.
+ *
+ * @param algebra Joins the bound to the predicate, and is what the default predicate builder folds
+ * the components with
+ */
 internal class DefaultWhereClauseBuilder(
     private val algebra: PredicateAlgebra<Op<Boolean>> = ExposedPredicateAlgebra,
     private val predicateBuilder: LexicographicPredicateBuilder<Op<Boolean>> =

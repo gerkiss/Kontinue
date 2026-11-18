@@ -9,19 +9,32 @@ import io.github.gerkiss.kontinue.core.utils.toSortDirection
  * several sorts in a single parameter.
  */
 public interface SortParser {
+
+    /**
+     * The sorts [rawSorts] ask for, in the order they appear.
+     *
+     * @param config Supplies the direction for a sort that names none
+     * @param rawSorts The sort values as the client wrote them, in the order they arrived
+     * @throws InvalidSortException if a value cannot be read as a sort
+     */
     public fun parse(config: PaginationConfig, rawSorts: List<String>): List<SortSpec>
 }
 
-/** Reads `field` and `field,direction`, one sort per value. */
+/**
+ * Reads `field` and `field,direction`, one sort per value, in the order the values arrived.
+ *
+ * The direction is `asc` or `desc` in any letter case, and [PaginationConfig.defaultSortDirection]
+ * when the value names none. A blank value is dropped. A value with an empty field name, with more
+ * than two comma-separated parts, or with a direction that is neither, is refused with an
+ * [InvalidSortException].
+ */
 public object DefaultSortParser : SortParser {
 
     /**
      * A sort value is positional, so blank parts cannot be filtered out before splitting: ",asc"
-     * would collapse to a single part and read "asc" as the field name. An entirely blank value is
-     * dropped, because an empty query parameter carries no intent, but a value that is present with
-     * an empty field name is rejected rather than guessed at. A value carrying more than those two
-     * parts is rejected for the same reason: it asks for something the syntax has no room for, and
-     * picking one reading of it would be a guess.
+     * would collapse to a single part and read "asc" as the field name. An entirely blank value
+     * carries no intent, so it is dropped; an empty field name or extra parts ask for something the
+     * syntax has no room for, and picking one reading of them would be a guess.
      */
     override fun parse(config: PaginationConfig, rawSorts: List<String>): List<SortSpec> =
         rawSorts.mapNotNull { raw ->

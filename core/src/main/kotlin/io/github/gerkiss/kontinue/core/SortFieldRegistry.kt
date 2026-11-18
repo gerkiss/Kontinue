@@ -9,6 +9,8 @@ package io.github.gerkiss.kontinue.core
  * Leaving it empty declares none, and a query ordered by no tie-breaker at all cannot be paged —
  * deriving one is the framework integration's business, see the `sortFieldRegistry` builder in
  * the Exposed module.
+ * @throws IllegalArgumentException if no field is declared, two fields share a qualified name, or a
+ * tie-breaker component is not a registered field, is named twice, or is nullable
  */
 public data class SortFieldRegistry(
     val fields: List<SortField<*>>,

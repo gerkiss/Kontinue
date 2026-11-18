@@ -26,6 +26,10 @@ private fun <T : Comparable<T>> ColumnReference<T>.toSortField(
     table = column.table.tableName
 )
 
+/**
+ * A sort field for [column], named [name] or after the column, whose values travel through [codec]
+ * or the built-in codec for the column's type.
+ */
 @JvmName("sortFieldNonNullableColumn")
 internal fun <T : Comparable<T>> sortField(
     column: Column<T>,
@@ -33,6 +37,10 @@ internal fun <T : Comparable<T>> sortField(
     codec: CursorValueCodec<T>? = null
 ): SortField<T> = ColumnReference.from(column).toSortField(name, codec)
 
+/**
+ * A sort field for the nullable [column], named [name] or after the column, whose values travel
+ * through [codec] or the built-in codec for the column's type.
+ */
 @JvmName("sortFieldNullableColumn")
 internal fun <T : Comparable<T>> sortField(
     column: Column<T?>,
@@ -40,6 +48,10 @@ internal fun <T : Comparable<T>> sortField(
     codec: CursorValueCodec<T>? = null
 ): SortField<T> = ColumnReference.from(column).toSortField(name, codec)
 
+/**
+ * A sort field for the id [column], named [name] or after the column. It reads, compares and carries
+ * the value the `EntityID` wraps, through [codec] or the built-in codec for that value's type.
+ */
 @JvmName("sortFieldEntityIdColumn")
 internal fun <T : Comparable<T>> sortField(
     column: Column<EntityID<T>>,

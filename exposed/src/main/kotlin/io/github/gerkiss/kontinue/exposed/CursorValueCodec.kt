@@ -13,8 +13,10 @@ package io.github.gerkiss.kontinue.exposed
  * can hold. [decode] is free to throw on malformed input; the thrown exception is translated into an
  * [io.github.gerkiss.kontinue.core.InvalidCursorException].
  *
- * Every sortable column type Exposed ships with already has a built-in codec. Write one only for a
- * column type the library does not know, which it tells you about when the sort field is declared.
+ * Every sortable column type Exposed ships with already has a built-in codec, except
+ * `customEnumeration`, whose stored form only the code declaring it knows. Write one for that, or for
+ * a column type of your own; the library names the column when the sort field is declared without
+ * one.
  */
 public interface CursorValueCodec<T : Any> {
 

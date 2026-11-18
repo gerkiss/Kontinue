@@ -115,7 +115,14 @@ public class SortFieldRegistryBuilder internal constructor(private val table: Ta
         codec: CursorValueCodec<T>? = null
     ): Unit = add(column, sortField(column, name, codec = codec), tieBreakerDirection = Given(direction))
 
-    /** As above, for an id column. */
+    /**
+     * Registers an id column as sortable and appends it to the tie-breaker, in declaration order.
+     * Clients sort by the value the `EntityID` wraps.
+     *
+     * Declaring any tie-breaker replaces the primary key derivation entirely.
+     *
+     * @param direction Direction for this component, or null to inherit the pagination default
+     */
     @JvmName("tieBreakerEntityIdColumn")
     public fun <T : Comparable<T>> tieBreaker(
         column: Column<EntityID<T>>,
@@ -124,6 +131,7 @@ public class SortFieldRegistryBuilder internal constructor(private val table: Ta
         codec: CursorValueCodec<T>? = null
     ): Unit = add(column, sortField(column, name, codec = codec), tieBreakerDirection = Given(direction))
 
+    /** The registry as declared, with the primary key as the tie-breaker when none was declared. */
     internal fun build(): SortFieldRegistry {
         val declared = entries.filter { it.tieBreakerDirection != null }
 

@@ -18,10 +18,15 @@ import io.github.gerkiss.kontinue.core.SortFieldRegistry
  * Books.selectAll().paginated(pagination, request)
  * ```
  *
- * Every table a query reads from has to have one, because each of them can add rows the ordering
- * must tell apart. A query that joins a table without a registry cannot derive a tie-breaker, and
- * has to be given one.
+ * Each of the query's tables that has one contributes its sort fields and its part of the
+ * tie-breaker, because every table can add rows the ordering must tell apart. A joined table
+ * without a registry contributes neither, so such a query has to be given a tie-breaker.
  */
 public interface SortableTable {
+
+    /**
+     * This table's sort fields and tie-breaker, built with [sortFieldRegistry]. Declare it after the
+     * columns and the primary key, which the builder reads.
+     */
     public val registry: SortFieldRegistry
 }

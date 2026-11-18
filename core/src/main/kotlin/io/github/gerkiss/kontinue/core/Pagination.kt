@@ -17,7 +17,8 @@ package io.github.gerkiss.kontinue.core
  * [cursorSerializer] and has to be read back by the same one, and holding the two ends together
  * in a single object is what makes them impossible to mismatch.
  *
- * @param config Page-size, sort and null-ordering policy
+ * @param config Every policy a request is read and a page is served under: page size, sorts, null
+ * ordering, predicate mode and cursor version
  * @param sortParser Reads the request's sort values, for a convention other than `field,direction`
  * @param cursorSerializer Turns a cursor into a token and back, for both directions of a page
  */

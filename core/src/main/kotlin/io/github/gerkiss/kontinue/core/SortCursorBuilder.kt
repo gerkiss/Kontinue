@@ -19,13 +19,13 @@ public interface SortCursorBuilder {
     ): SortCursor
 }
 
-/** One anchor per sort of the plan, in plan order. */
+/**
+ * One anchor per sort of the plan, in plan order: the sort's field and direction, and the value the
+ * last row holds for it, encoded by the field. The cursor is stamped with
+ * [PaginationConfig.cursorVersion], which is what the request side checks a returning token against.
+ */
 public object DefaultSortCursorBuilder : SortCursorBuilder {
 
-    /**
-     * The cursor is stamped with [PaginationConfig.cursorVersion], which is what the request side
-     * checks a returning token against.
-     */
     override fun build(
         config: PaginationConfig,
         plan: BoundSortPlan,

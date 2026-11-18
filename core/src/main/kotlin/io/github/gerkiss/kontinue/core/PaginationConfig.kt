@@ -1,7 +1,8 @@
 package io.github.gerkiss.kontinue.core
 
 /**
- * How a page request is read: its size, its sorts, and the cursors it is allowed to continue from.
+ * How a page request is read — its size, its sorts and the cursors it may continue from — and how
+ * the condition that continues from a cursor is written.
  *
  * @param defaultPageSize The page size for a request that asks for none. When null, the request
  * falls back to [maxPageSize], so a page is always bounded even with nothing configured.

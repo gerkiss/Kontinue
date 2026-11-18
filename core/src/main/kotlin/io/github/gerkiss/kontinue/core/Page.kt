@@ -18,8 +18,9 @@ public data class Page<T>(
  * What happened to the sorts the client asked for, so that a client can tell why the returned order
  * is not the one it requested.
  *
- * Take a table whose registry exposes `title` and `score`, with `id` as its tie-breaker. A request
- * for `unknown, title, id, score` comes back as:
+ * Take a table whose registry exposes `title` and `score`, with `id` as its tie-breaker, under a
+ * configuration whose [PaginationConfig.unsupportedSortFieldPolicy] is
+ * [UnsupportedSortFieldPolicy.IGNORE]. A request for `unknown, title, id, score` comes back as:
  *
  * ```
  * appliedSorts = [books.title, books.id]

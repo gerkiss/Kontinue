@@ -38,10 +38,28 @@ public interface PredicateAlgebra<P : Any> {
 /**
  * Builds the "is after the pivot row" predicate that narrows a page to the rows following a cursor.
  *
- * The components are the composite sort order, outermost first. The predicate they produce holds
- * for exactly the rows that come strictly after the pivot row in that order: a disjunction with one
- * term per component, each saying that everything before it matches the pivot exactly and that it
- * is the one that breaks the tie.
+ * The components are the composite sort order, outermost first, and the predicate holds for exactly
+ * the rows that come strictly after the pivot row in that order. A component whose
+ * [ComparableComponent.after] is null orders nothing on its own, but rows tied on it are still
+ * ordered by what follows.
+ *
+ * When nothing narrows the rows, [build] returns null rather than a predicate that is always true,
+ * and the caller is expected to leave its WHERE clause alone rather than add a tautology to it.
+ */
+public interface LexicographicPredicateBuilder<P : Any> {
+
+    /**
+     * The predicate that holds for exactly the rows after the pivot row, or null when no component
+     * orders anything.
+     *
+     * @param components The composite sort order, outermost first
+     */
+    public fun build(components: List<ComparableComponent<P>>): P?
+}
+
+/**
+ * A disjunction with one term per component, folded with [algebra]. Each term says that every
+ * component before it matches the pivot exactly and that this one is the one that breaks the tie:
  *
  * ```
  * c0.after()
@@ -51,12 +69,8 @@ public interface PredicateAlgebra<P : Any> {
  * ```
  *
  * A component whose [ComparableComponent.after] is null contributes no term of its own, but its
- * [ComparableComponent.eq] still prefixes every term after it: rows tied on it are still ordered by
- * what follows.
- *
- * When no term survives, [build] returns null rather than a predicate that is always true. There is
- * nothing to narrow by, and the caller is expected to leave its WHERE clause alone rather than add
- * a tautology to it.
+ * [ComparableComponent.eq] still prefixes every term after it. When no term survives, the result is
+ * null.
  *
  * For an ordering of `name ASC` and `score ASC NULLS_LAST`, where `score` is nullable and the pivot
  * row holds `('Alice', 3.14)`, the components are the name, then the score's null flag, then the
@@ -68,11 +82,6 @@ public interface PredicateAlgebra<P : Any> {
  * OR (name = 'Alice' AND scoreNullFlag = 0 AND score > 3.14)
  * ```
  */
-public interface LexicographicPredicateBuilder<P : Any> {
-    public fun build(components: List<ComparableComponent<P>>): P?
-}
-
-/** Folds the terms together with [algebra], skipping the components that order nothing. */
 public class DefaultLexicographicPredicateBuilder<P : Any>(
     private val algebra: PredicateAlgebra<P>
 ) : LexicographicPredicateBuilder<P> {

@@ -1,5 +1,17 @@
 package io.github.gerkiss.kontinue.core
 
+/**
+ * Reads a [RawPageRequest] into a [PageRequest] under [config], for [Pagination.normalizeRequest].
+ *
+ * - **Page size.** An absent one becomes [PaginationConfig.defaultPageSize], or
+ *   [PaginationConfig.maxPageSize] when that is null. Text that is not an integer, or a number below
+ *   1 (below 0 when [PaginationConfig.unlimitedPageSizePolicy] allows 0), is refused with an
+ *   [InvalidPageSizeException]. A number above the maximum is cut down to it.
+ * - **Sorts.** Read by [sortParser]; see [SortParser] for what it may refuse.
+ * - **Cursor.** An absent or blank token means a first page. Any other token is read by
+ *   [cursorSerializer], see [SortCursorSerializer], and is refused with an [InvalidCursorException]
+ *   when it cannot be read or carries a version other than [PaginationConfig.cursorVersion].
+ */
 internal class PageRequestNormalizer(
     val config: PaginationConfig,
     val sortParser: SortParser,
