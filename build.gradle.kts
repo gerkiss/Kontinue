@@ -18,4 +18,8 @@ dependencies {
 
 dokka {
     moduleName = "Kontinue"
+
+    dokkaPublications.configureEach {
+        failOnWarning = true
+    }
 }

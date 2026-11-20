@@ -5,6 +5,10 @@ plugins {
 dokka {
     moduleName = "kontinue-${project.name}"
 
+    dokkaPublications.configureEach {
+        failOnWarning = true
+    }
+
     dokkaSourceSets.configureEach {
         sourceLink {
             localDirectory = layout.projectDirectory.dir("src/main/kotlin")
