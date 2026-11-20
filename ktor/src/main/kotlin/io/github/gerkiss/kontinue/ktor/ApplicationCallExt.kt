@@ -2,6 +2,7 @@ package io.github.gerkiss.kontinue.ktor
 
 import io.github.gerkiss.kontinue.core.PageRequest
 import io.github.gerkiss.kontinue.core.Pagination
+import io.github.gerkiss.kontinue.core.PaginationException
 import io.github.gerkiss.kontinue.core.RawPageRequest
 import io.ktor.server.application.ApplicationCall
 
@@ -17,8 +18,8 @@ import io.ktor.server.application.ApplicationCall
  * handler, typically.
  *
  * @param pagination The policies used to read and validate the parameters
- * @throws io.github.gerkiss.kontinue.core.PaginationException if the page size, a sort value or the
- * cursor token cannot be read as asked for
+ * @throws PaginationException if the page size, a sort value or the cursor token cannot be read as
+ * asked for
  */
 public fun ApplicationCall.pageRequest(pagination: Pagination): PageRequest =
     pagination.normalizeRequest(rawPageRequest())

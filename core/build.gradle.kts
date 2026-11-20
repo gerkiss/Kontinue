@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.kontinue.codeQuality)
     alias(libs.plugins.kontinue.coverage)
     alias(libs.plugins.kontinue.publishing)
+    alias(libs.plugins.kontinue.documentation)
     alias(libs.plugins.kotlinx.serialization)
     alias(libs.plugins.java.test.fixtures)
 }

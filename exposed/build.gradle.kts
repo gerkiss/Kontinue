@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.kontinue.codeQuality)
     alias(libs.plugins.kontinue.coverage)
     alias(libs.plugins.kontinue.publishing)
+    alias(libs.plugins.kontinue.documentation)
 }
 
 dependencies {

@@ -4,6 +4,8 @@ import io.github.gerkiss.kontinue.core.DefaultSortCursorBuilder
 import io.github.gerkiss.kontinue.core.DefaultSortFieldScreener
 import io.github.gerkiss.kontinue.core.DefaultSortPlanBinder
 import io.github.gerkiss.kontinue.core.DefaultSortPlanBuilder
+import io.github.gerkiss.kontinue.core.InvalidCursorException
+import io.github.gerkiss.kontinue.core.InvalidSortException
 import io.github.gerkiss.kontinue.core.Page
 import io.github.gerkiss.kontinue.core.PageMetadata
 import io.github.gerkiss.kontinue.core.PageRequest
@@ -40,10 +42,10 @@ import org.jetbrains.exposed.v1.jdbc.andWhere
  * that is not a registered sort field. Optional otherwise, to shorten a derived one. Each column
  * must be a registered sort field, selected by the query and not nullable. That the columns make
  * every row unique is not checked.
- * @throws io.github.gerkiss.kontinue.core.InvalidSortException if a requested sort is not allowed, or
- * no valid tie-breaker can be found for this query
- * @throws io.github.gerkiss.kontinue.core.InvalidCursorException if the request's cursor does not match
- * the requested order, or holds a value a field cannot read
+ * @throws InvalidSortException if a requested sort is not allowed, or no valid tie-breaker can be
+ * found for this query
+ * @throws InvalidCursorException if the request's cursor does not match the requested order, or
+ * holds a value a field cannot read
  */
 public fun Query.paginated(
     pagination: Pagination,
@@ -76,10 +78,10 @@ public fun Query.paginated(
  * that is not a registered sort field. Optional otherwise, to shorten a derived one. Each column
  * must be a registered sort field, selected by the query and not nullable. That the columns make
  * every row unique is not checked.
- * @throws io.github.gerkiss.kontinue.core.InvalidSortException if a requested sort is not allowed, or
- * no valid tie-breaker can be found for this query
- * @throws io.github.gerkiss.kontinue.core.InvalidCursorException if the request's cursor does not match
- * the requested order, or holds a value a field cannot read
+ * @throws InvalidSortException if a requested sort is not allowed, or no valid tie-breaker can be
+ * found for this query
+ * @throws InvalidCursorException if the request's cursor does not match the requested order, or
+ * holds a value a field cannot read
  */
 @JvmName("paginatedWithTables")
 public fun Query.paginated(
@@ -111,10 +113,10 @@ public fun Query.paginated(
  * that is not a registered sort field. Optional otherwise, to shorten a derived one. Each column
  * must be a registered sort field, selected by the query and not nullable. That the columns make
  * every row unique is not checked.
- * @throws io.github.gerkiss.kontinue.core.InvalidSortException if a requested sort is not allowed, or
- * no valid tie-breaker can be found for this query
- * @throws io.github.gerkiss.kontinue.core.InvalidCursorException if the request's cursor does not match
- * the requested order, or holds a value a field cannot read
+ * @throws InvalidSortException if a requested sort is not allowed, or no valid tie-breaker can be
+ * found for this query
+ * @throws InvalidCursorException if the request's cursor does not match the requested order, or
+ * holds a value a field cannot read
  */
 @JvmName("paginatedWithRegistries")
 public fun Query.paginated(

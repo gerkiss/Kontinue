@@ -22,8 +22,8 @@ internal interface WhereClauseBuilder {
 /**
  * Compares every sort of the plan against the pivot row and folds the comparisons with
  * [predicateBuilder]. A field that is not nullable is compared by its value, and a cursor that holds
- * no value for it is rejected with an [io.github.gerkiss.kontinue.core.InvalidCursorException]. A
- * nullable field is compared by its null flag first, then by its value unless the pivot holds none.
+ * no value for it is rejected with an [InvalidCursorException]. A nullable field is compared by its
+ * null flag first, then by its value unless the pivot holds none.
  *
  * With [PredicateMode.FAST] and a first sort field that is not nullable, the result is led by a
  * bound on that field, `>=` the pivot for ASC and `<=` for DESC. Every row the predicate admits

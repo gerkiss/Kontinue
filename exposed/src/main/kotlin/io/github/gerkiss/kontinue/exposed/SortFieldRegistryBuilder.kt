@@ -1,5 +1,6 @@
 package io.github.gerkiss.kontinue.exposed
 
+import io.github.gerkiss.kontinue.core.PaginationConfig
 import io.github.gerkiss.kontinue.core.SortDirection
 import io.github.gerkiss.kontinue.core.SortField
 import io.github.gerkiss.kontinue.core.SortFieldRegistry
@@ -83,10 +84,9 @@ public class SortFieldRegistryBuilder internal constructor(private val table: Ta
     /**
      * Registers a nullable column as sortable by clients.
      *
-     * Whether such a sort is served at all is [io.github.gerkiss.kontinue.core.PaginationConfig]'s
-     * decision, and where the null rows are placed is
-     * [io.github.gerkiss.kontinue.core.PaginationConfig.nullSortOrder]'s. A nullable column cannot
-     * be part of the tie-breaker.
+     * Whether such a sort is served at all is [PaginationConfig]'s decision, and where the null rows
+     * are placed is [PaginationConfig.nullSortOrder]'s. A nullable column cannot be part of the
+     * tie-breaker.
      *
      * @param column The nullable column clients may sort by
      * @param name The name clients sort by, or null to use the column's own

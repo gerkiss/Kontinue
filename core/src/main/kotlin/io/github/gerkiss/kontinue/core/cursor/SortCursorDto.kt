@@ -1,10 +1,12 @@
 package io.github.gerkiss.kontinue.core.cursor
 
+import io.github.gerkiss.kontinue.core.SortCursor
+import io.github.gerkiss.kontinue.core.SortDirection
 import kotlinx.serialization.Serializable
 
 /**
  * The JSON inside a cursor token. The wire format is stated here, apart from [SortCursor], and a
- * direction travels as its [io.github.gerkiss.kontinue.core.SortDirection.value].
+ * direction travels as its [SortDirection.value].
  */
 @Serializable
 internal data class SortCursorDto(

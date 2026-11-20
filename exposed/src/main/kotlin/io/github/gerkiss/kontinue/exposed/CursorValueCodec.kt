@@ -1,5 +1,7 @@
 package io.github.gerkiss.kontinue.exposed
 
+import io.github.gerkiss.kontinue.core.InvalidCursorException
+
 /**
  * Turns a sort value into the text that travels inside a cursor, and back.
  *
@@ -11,7 +13,7 @@ package io.github.gerkiss.kontinue.exposed
  *
  * Implementations must round-trip: `decode(encode(v))` has to equal `v` for every value the column
  * can hold. [decode] is free to throw on malformed input; the thrown exception is translated into an
- * [io.github.gerkiss.kontinue.core.InvalidCursorException].
+ * [InvalidCursorException].
  *
  * Every sortable column type Exposed ships with already has a built-in codec, except
  * `customEnumeration`, whose stored form only the code declaring it knows. Write one for that, or for
