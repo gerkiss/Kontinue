@@ -287,6 +287,11 @@ public abstract interface class io/github/gerkiss/kontinue/core/SortCursorSerial
 	public abstract fun serialize (Lio/github/gerkiss/kontinue/core/SortCursor;)Ljava/lang/String;
 }
 
+public abstract interface class io/github/gerkiss/kontinue/core/SortCursorValueCodec {
+	public abstract fun decode (Ljava/lang/String;)Ljava/lang/Object;
+	public abstract fun encode (Ljava/lang/Object;)Ljava/lang/String;
+}
+
 public final class io/github/gerkiss/kontinue/core/SortDirection : java/lang/Enum {
 	public static final field ASC Lio/github/gerkiss/kontinue/core/SortDirection;
 	public static final field DESC Lio/github/gerkiss/kontinue/core/SortDirection;
@@ -297,13 +302,13 @@ public final class io/github/gerkiss/kontinue/core/SortDirection : java/lang/Enu
 }
 
 public final class io/github/gerkiss/kontinue/core/SortField {
-	public fun <init> (Lio/github/gerkiss/kontinue/core/SortFieldReference;Lio/github/gerkiss/kontinue/core/SortFieldValueMapper;Ljava/lang/String;Ljava/lang/String;)V
+	public fun <init> (Lio/github/gerkiss/kontinue/core/SortFieldReference;Lio/github/gerkiss/kontinue/core/SortCursorValueCodec;Ljava/lang/String;Ljava/lang/String;)V
 	public final fun component1 ()Lio/github/gerkiss/kontinue/core/SortFieldReference;
-	public final fun component2 ()Lio/github/gerkiss/kontinue/core/SortFieldValueMapper;
+	public final fun component2 ()Lio/github/gerkiss/kontinue/core/SortCursorValueCodec;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Ljava/lang/String;
-	public final fun copy (Lio/github/gerkiss/kontinue/core/SortFieldReference;Lio/github/gerkiss/kontinue/core/SortFieldValueMapper;Ljava/lang/String;Ljava/lang/String;)Lio/github/gerkiss/kontinue/core/SortField;
-	public static synthetic fun copy$default (Lio/github/gerkiss/kontinue/core/SortField;Lio/github/gerkiss/kontinue/core/SortFieldReference;Lio/github/gerkiss/kontinue/core/SortFieldValueMapper;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lio/github/gerkiss/kontinue/core/SortField;
+	public final fun copy (Lio/github/gerkiss/kontinue/core/SortFieldReference;Lio/github/gerkiss/kontinue/core/SortCursorValueCodec;Ljava/lang/String;Ljava/lang/String;)Lio/github/gerkiss/kontinue/core/SortField;
+	public static synthetic fun copy$default (Lio/github/gerkiss/kontinue/core/SortField;Lio/github/gerkiss/kontinue/core/SortFieldReference;Lio/github/gerkiss/kontinue/core/SortCursorValueCodec;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lio/github/gerkiss/kontinue/core/SortField;
 	public final fun decodeValue (Ljava/lang/String;)Ljava/lang/Comparable;
 	public final fun encodeValue (Ljava/lang/Comparable;)Ljava/lang/String;
 	public fun equals (Ljava/lang/Object;)Z
@@ -311,7 +316,7 @@ public final class io/github/gerkiss/kontinue/core/SortField {
 	public final fun getQualifiedName ()Ljava/lang/String;
 	public final fun getReference ()Lio/github/gerkiss/kontinue/core/SortFieldReference;
 	public final fun getTable ()Ljava/lang/String;
-	public final fun getValueMapper ()Lio/github/gerkiss/kontinue/core/SortFieldValueMapper;
+	public final fun getValueCodec ()Lio/github/gerkiss/kontinue/core/SortCursorValueCodec;
 	public fun hashCode ()I
 	public final fun resolveReference (Lio/github/gerkiss/kontinue/core/SortFieldReferenceResolver;)Ljava/lang/String;
 	public fun toString ()Ljava/lang/String;
@@ -343,11 +348,6 @@ public final class io/github/gerkiss/kontinue/core/SortFieldRegistry {
 
 public abstract interface class io/github/gerkiss/kontinue/core/SortFieldScreener {
 	public abstract fun screen (Lio/github/gerkiss/kontinue/core/PaginationConfig;Ljava/util/List;Ljava/util/List;)Lio/github/gerkiss/kontinue/core/ScreenedSorts;
-}
-
-public abstract interface class io/github/gerkiss/kontinue/core/SortFieldValueMapper {
-	public abstract fun fromString (Ljava/lang/String;)Ljava/lang/Object;
-	public abstract fun toString (Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public abstract interface class io/github/gerkiss/kontinue/core/SortParser {

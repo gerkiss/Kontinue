@@ -22,9 +22,9 @@ import kotlin.test.assertTrue
  * instead of stopping at the first.
  *
  * Which codec a given column is handed in the first place is
- * [CursorValueCodecResolutionTest]'s subject.
+ * [SortCursorValueCodecResolutionTest]'s subject.
  */
-class BuiltInCursorValueCodecsTest {
+class BuiltInSortCursorValueCodecsTest {
 
     // region cursor text
 

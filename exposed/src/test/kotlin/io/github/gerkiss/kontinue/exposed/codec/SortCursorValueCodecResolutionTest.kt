@@ -1,6 +1,6 @@
 package io.github.gerkiss.kontinue.exposed.codec
 
-import io.github.gerkiss.kontinue.exposed.CursorValueCodec
+import io.github.gerkiss.kontinue.core.SortCursorValueCodec
 import io.github.gerkiss.kontinue.exposed.helpers.Priority
 import io.github.gerkiss.kontinue.exposed.sortField
 import io.github.gerkiss.kontinue.exposed.stubs.columnTypeStub
@@ -42,9 +42,9 @@ private object UnsupportedTable : Table("unsupported_table") {
  * type that wraps another, or the one the caller passed. A fourth case — none of the above — has
  * to be a failure rather than a guess, and this is where that is pinned down.
  *
- * What the codecs then write into a cursor is [BuiltInCursorValueCodecsTest]'s subject.
+ * What the codecs then write into a cursor is [BuiltInSortCursorValueCodecsTest]'s subject.
  */
-class CursorValueCodecResolutionTest {
+class SortCursorValueCodecResolutionTest {
 
     // region wrapped column types
 
@@ -53,7 +53,7 @@ class CursorValueCodecResolutionTest {
      * an `IntegerColumnType`. Nothing about the cursor changes because of those two layers.
      */
     @Test
-    fun `given an auto-increment entity id column, when a value is encoded and decoded, then the underlying type's codec is used`() {
+    fun `given an auto-increment entity id column, when a value is encoded and decoded, then the underlying type's value codec is used`() {
         val field = sortField(EntityIdTable.id)
 
         assertEquals("42", field.encodeValue(42))
@@ -107,13 +107,13 @@ class CursorValueCodecResolutionTest {
     }
 
     @Test
-    fun `given an unsupported column type and a custom codec, when a sort field is declared, then the column becomes sortable`() {
-        val codec = object : CursorValueCodec<Priority> {
+    fun `given an unsupported column type and a custom value codec, when a sort field is declared, then the column becomes sortable`() {
+        val valueCodec = object : SortCursorValueCodec<Priority> {
             override fun encode(value: Priority): String = value.name
             override fun decode(raw: String): Priority = Priority.valueOf(raw)
         }
 
-        val field = sortField(UnsupportedTable.custom, codec = codec)
+        val field = sortField(UnsupportedTable.custom, valueCodec = valueCodec)
 
         assertEquals("HIGH", field.encodeValue(Priority.HIGH))
         assertEquals(Priority.HIGH, field.decodeValue("HIGH"))

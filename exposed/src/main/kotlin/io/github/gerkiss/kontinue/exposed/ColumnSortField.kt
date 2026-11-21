@@ -1,7 +1,8 @@
 package io.github.gerkiss.kontinue.exposed
 
+import io.github.gerkiss.kontinue.core.SortCursorValueCodec
 import io.github.gerkiss.kontinue.core.SortField
-import io.github.gerkiss.kontinue.exposed.codec.requireCursorValueCodec
+import io.github.gerkiss.kontinue.exposed.codec.requireSortCursorValueCodec
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.EntityIDColumnType
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
@@ -15,49 +16,47 @@ import org.jetbrains.exposed.v1.core.dao.id.EntityID
  */
 private fun <T : Comparable<T>> ColumnReference<T>.toSortField(
     name: String? = null,
-    codec: CursorValueCodec<T>? = null
+    valueCodec: SortCursorValueCodec<T>? = null
 ): SortField<T> = SortField(
     reference = this,
-    valueMapper = ColumnBoundValueMapper(
-        column = column,
-        codec = codec ?: column.requireCursorValueCodec()
-    ),
+    valueCodec = valueCodec ?: column.requireSortCursorValueCodec(),
     name = name ?: column.name,
     table = column.table.tableName
 )
 
 /**
  * Returns a sort field for [column], named [name] or after the column, whose values travel through
- * [codec] or the built-in codec for the column's type.
+ * [valueCodec] or the built-in codec for the column's type.
  */
 @JvmName("sortFieldNonNullableColumn")
 internal fun <T : Comparable<T>> sortField(
     column: Column<T>,
     name: String? = null,
-    codec: CursorValueCodec<T>? = null
-): SortField<T> = ColumnReference.from(column).toSortField(name, codec)
+    valueCodec: SortCursorValueCodec<T>? = null
+): SortField<T> = ColumnReference.from(column).toSortField(name, valueCodec)
 
 /**
  * Returns a sort field for the nullable [column], named [name] or after the column, whose values travel
- * through [codec] or the built-in codec for the column's type.
+ * through [valueCodec] or the built-in codec for the column's type.
  */
 @JvmName("sortFieldNullableColumn")
 internal fun <T : Comparable<T>> sortField(
     column: Column<T?>,
     name: String? = null,
-    codec: CursorValueCodec<T>? = null
-): SortField<T> = ColumnReference.from(column).toSortField(name, codec)
+    valueCodec: SortCursorValueCodec<T>? = null
+): SortField<T> = ColumnReference.from(column).toSortField(name, valueCodec)
 
 /**
  * Returns a sort field for the id [column], named [name] or after the column. It reads, compares and
- * carries the value the `EntityID` wraps, through [codec] or the built-in codec for that value's type.
+ * carries the value the `EntityID` wraps, through [valueCodec] or the built-in codec for that
+ * value's type.
  */
 @JvmName("sortFieldEntityIdColumn")
 internal fun <T : Comparable<T>> sortField(
     column: Column<EntityID<T>>,
     name: String? = null,
-    codec: CursorValueCodec<T>? = null
-): SortField<T> = ColumnReference.from(column).toSortField(name, codec)
+    valueCodec: SortCursorValueCodec<T>? = null
+): SortField<T> = ColumnReference.from(column).toSortField(name, valueCodec)
 
 /**
  * Builds a sort field for a column whose value type is not known statically, as is the case for

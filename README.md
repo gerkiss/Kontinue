@@ -665,7 +665,7 @@ To build on the default format, wrap `DefaultSortCursorSerializer`.
 ### Sort by columns of unsupported types
 
 Kontinue stores sort values in the cursor as text. For a column type it doesn't know, implement a
-`CursorValueCodec` and pass it to the field.
+`SortCursorValueCodec` and pass it to the field.
 
 A value class with a custom column type:
 
@@ -675,7 +675,7 @@ value class Money(val cents: Long) : Comparable<Money> {
     override fun compareTo(other: Money): Int = cents.compareTo(other.cents)
 }
 
-object MoneyCodec : CursorValueCodec<Money> {
+object MoneyCodec : SortCursorValueCodec<Money> {
     override fun encode(value: Money): String = value.cents.toString()
     override fun decode(raw: String): Money = Money(raw.toLong())
 }
@@ -694,7 +694,7 @@ An enum mapped with Exposed's `customEnumeration`:
 ```kotlin
 enum class Status { DRAFT, PUBLISHED }
 
-object StatusCodec : CursorValueCodec<Status> {
+object StatusCodec : SortCursorValueCodec<Status> {
     override fun encode(value: Status): String = value.name
     override fun decode(raw: String): Status = Status.valueOf(raw)
 }

@@ -11,7 +11,7 @@ import io.github.gerkiss.kontinue.core.helpers.sort
 import io.github.gerkiss.kontinue.core.helpers.sortField
 import io.github.gerkiss.kontinue.core.stubs.sortFieldReferenceResolverStub
 import io.github.gerkiss.kontinue.core.stubs.sortFieldReferenceStub
-import io.github.gerkiss.kontinue.core.stubs.toStringValueMapper
+import io.github.gerkiss.kontinue.core.stubs.toStringValueCodec
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -37,7 +37,7 @@ class SortCursorBuilderTest {
         val sort = sort("id", SortDirection.ASC, pivotValue = "50")
         val bound = BoundSortField(
             sort = sort,
-            field = sortField(name = "id", valueMapper = toStringValueMapper { it.toInt() })
+            field = sortField(name = "id", valueCodec = toStringValueCodec { it.toInt() })
         )
         val plan = boundPlan(bound)
         val referenceResolver = sortFieldReferenceResolverStub { onResolve = { 1 } }
@@ -55,7 +55,7 @@ class SortCursorBuilderTest {
             field = sortField(
                 reference = sortFieldReferenceStub(isNullable = true),
                 name = "score",
-                valueMapper = toStringValueMapper { it.toDouble() }
+                valueCodec = toStringValueCodec { it.toDouble() }
             )
         )
         val plan = boundPlan(bound)
@@ -74,11 +74,11 @@ class SortCursorBuilderTest {
         val nameRef = sortFieldReferenceStub<String>()
         val bound1 = BoundSortField(
             sort = sort1,
-            field = sortField(reference = idRef, name = "id", valueMapper = toStringValueMapper { it.toInt() })
+            field = sortField(reference = idRef, name = "id", valueCodec = toStringValueCodec { it.toInt() })
         )
         val bound2 = BoundSortField(
             sort = sort2,
-            field = sortField(reference = nameRef, name = "name", valueMapper = toStringValueMapper { it })
+            field = sortField(reference = nameRef, name = "name", valueCodec = toStringValueCodec { it })
         )
         val plan = boundPlan(bound2, bound1)
         val referenceResolver = sortFieldReferenceResolverStub {
@@ -122,7 +122,7 @@ class SortCursorBuilderTest {
         val idRef = sortFieldReferenceStub<Int>()
         val bound = BoundSortField(
             sort = sort("id"),
-            field = sortField(reference = idRef, name = "id", valueMapper = toStringValueMapper { it.toInt() })
+            field = sortField(reference = idRef, name = "id", valueCodec = toStringValueCodec { it.toInt() })
         )
         val plan = boundPlan(bound)
         var capturedReference: SortFieldReference<*>? = null

@@ -2,12 +2,16 @@ package io.github.gerkiss.kontinue.core
 
 import io.github.gerkiss.kontinue.core.helpers.assertQualifiedName
 import io.github.gerkiss.kontinue.core.helpers.sortField
+import io.github.gerkiss.kontinue.core.stubs.sortCursorValueCodecStub
 import io.github.gerkiss.kontinue.core.stubs.sortFieldReferenceResolverStub
 import io.github.gerkiss.kontinue.core.stubs.sortFieldReferenceStub
-import io.github.gerkiss.kontinue.core.stubs.toStringValueMapper
+import io.github.gerkiss.kontinue.core.stubs.toStringValueCodec
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 
 class SortFieldTest {
 
@@ -25,15 +29,26 @@ class SortFieldTest {
     // region encodeValue
 
     @Test
-    fun `given non-null value, when encodeValue is called, then string representation is returned`() {
-        val field = sortField(valueMapper = toStringValueMapper { it.toInt() })
+    fun `given non-null value, when encodeValue is called, then the value codec encodes it`() {
+        var captured: Int? = null
+        val field = sortField(
+            valueCodec = sortCursorValueCodecStub<Int> {
+                onEncode = {
+                    captured = it
+                    "encoded"
+                }
+            }
+        )
 
-        assertEquals("42", field.encodeValue(42))
+        val encoded = field.encodeValue(42)
+
+        assertEquals(42, captured)
+        assertEquals("encoded", encoded)
     }
 
     @Test
-    fun `given null value, when encodeValue is called, then null is returned`() {
-        val field = sortField(valueMapper = toStringValueMapper { it.toInt() })
+    fun `given null value, when encodeValue is called, then null is returned without calling the value codec`() {
+        val field = sortField(valueCodec = sortCursorValueCodecStub<Int>())
 
         assertNull(field.encodeValue(null))
     }
@@ -43,17 +58,48 @@ class SortFieldTest {
     // region decodeValue
 
     @Test
-    fun `given string value, when decodeValue is called, then parsed value is returned`() {
-        val field = sortField(valueMapper = toStringValueMapper { it.toInt() })
+    fun `given non-null value, when decodeValue is called, then the value codec decodes it`() {
+        var captured: String? = null
+        val field = sortField(
+            valueCodec = sortCursorValueCodecStub<Int> {
+                onDecode = {
+                    captured = it
+                    42
+                }
+            }
+        )
 
-        assertEquals(42, field.decodeValue("42"))
+        val decoded = field.decodeValue("anything")
+
+        assertEquals("anything", captured)
+        assertEquals(42, decoded)
     }
 
     @Test
-    fun `given null value, when decodeValue is called, then null is returned`() {
-        val field = sortField(valueMapper = toStringValueMapper { it.toInt() })
+    fun `given null value, when decodeValue is called, then null is returned without calling the value codec`() {
+        val field = sortField(valueCodec = sortCursorValueCodecStub<Int>())
 
         assertNull(field.decodeValue(null))
+    }
+
+    @Test
+    fun `given text the value codec rejects, when decodeValue is called, then InvalidCursorException is thrown`() {
+        val failure = IllegalStateException("parse error")
+        val field = sortField(
+            valueCodec = sortCursorValueCodecStub<Int> { onDecode = { throw failure } },
+            name = "title",
+            table = "books"
+        )
+
+        val exception = assertFailsWith<InvalidCursorException> {
+            field.decodeValue("bad")
+        }
+
+        val message = exception.message.orEmpty()
+        assertContains(message, "bad")
+        assertContains(message, "books.title")
+        assertContains(message, "parse error")
+        assertSame(failure, exception.cause)
     }
 
     // endregion
@@ -62,7 +108,7 @@ class SortFieldTest {
 
     @Test
     fun `given a resolver that returns a value, when resolveReference is called, then encoded value is returned`() {
-        val field = sortField(valueMapper = toStringValueMapper { it.toInt() })
+        val field = sortField(valueCodec = toStringValueCodec { it.toInt() })
         val resolver = sortFieldReferenceResolverStub { onResolve = { 99 } }
 
         assertEquals("99", field.resolveReference(resolver))
@@ -70,7 +116,7 @@ class SortFieldTest {
 
     @Test
     fun `given a resolver that returns null, when resolveReference is called, then null is returned`() {
-        val field = sortField(valueMapper = toStringValueMapper { it.toInt() })
+        val field = sortField(valueCodec = toStringValueCodec { it.toInt() })
         val resolver = sortFieldReferenceResolverStub { onResolve = { null } }
 
         assertNull(field.resolveReference(resolver))
@@ -81,7 +127,7 @@ class SortFieldTest {
         val reference = sortFieldReferenceStub<Int>()
         val field = sortField(
             reference = reference,
-            valueMapper = toStringValueMapper { it.toInt() }
+            valueCodec = toStringValueCodec { it.toInt() }
         )
         var capturedReference: SortFieldReference<*>? = null
         val resolver = sortFieldReferenceResolverStub {

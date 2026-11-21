@@ -10,7 +10,7 @@ fun assertSortField(expected: SortField<*>, actual: SortField<*>?) {
     assertEquals(expected.name, actual.name, "Field '${expected.qualifiedName}' name mismatch")
     assertEquals(expected.table, actual.table, "Field '${expected.qualifiedName}' table mismatch")
     assertEquals(expected.reference, actual.reference, "Field '${expected.qualifiedName}' reference mismatch")
-    assertEquals(expected.valueMapper, actual.valueMapper, "Field '${expected.qualifiedName}' valueMapper mismatch")
+    assertEquals(expected.valueCodec, actual.valueCodec, "Field '${expected.qualifiedName}' valueCodec mismatch")
 }
 
 fun <T : Comparable<T>> SortField<T>.assertName(name: String) =

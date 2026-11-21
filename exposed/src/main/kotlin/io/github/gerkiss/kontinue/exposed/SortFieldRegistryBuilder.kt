@@ -1,6 +1,7 @@
 package io.github.gerkiss.kontinue.exposed
 
 import io.github.gerkiss.kontinue.core.PaginationConfig
+import io.github.gerkiss.kontinue.core.SortCursorValueCodec
 import io.github.gerkiss.kontinue.core.SortDirection
 import io.github.gerkiss.kontinue.core.SortField
 import io.github.gerkiss.kontinue.core.SortFieldRegistry
@@ -64,9 +65,10 @@ public class SortFieldRegistryBuilder internal constructor(private val table: Ta
      * Registers a column as sortable by clients.
      *
      * The field is named after the column unless [name] says otherwise, and the column's own type
-     * decides how its values are written into a cursor. Pass a [codec] for a column type this
-     * module ships no built-in one for — registering such a column without one fails as the
-     * registry is built, naming the column.
+     * decides how its values are written into a cursor. Every sortable column type Exposed ships
+     * with has a built-in codec, except `customEnumeration`, whose stored form only the code
+     * declaring it knows. Pass a [codec] for that, or for a column type of your own — registering
+     * such a column without one fails as the registry is built, naming the column.
      *
      * @param column The column clients may sort by
      * @param name The name clients sort by, or null to use the column's own
@@ -78,8 +80,8 @@ public class SortFieldRegistryBuilder internal constructor(private val table: Ta
     public fun <T : Comparable<T>> field(
         column: Column<T>,
         name: String? = null,
-        codec: CursorValueCodec<T>? = null
-    ): Unit = add(column, sortField(column, name, codec = codec), tieBreakerDirection = null)
+        codec: SortCursorValueCodec<T>? = null
+    ): Unit = add(column, sortField(column, name, valueCodec = codec), tieBreakerDirection = null)
 
     /**
      * Registers a nullable column as sortable by clients.
@@ -98,8 +100,8 @@ public class SortFieldRegistryBuilder internal constructor(private val table: Ta
     public fun <T : Comparable<T>> field(
         column: Column<T?>,
         name: String? = null,
-        codec: CursorValueCodec<T>? = null
-    ): Unit = add(column, sortField(column, name, codec = codec), tieBreakerDirection = null)
+        codec: SortCursorValueCodec<T>? = null
+    ): Unit = add(column, sortField(column, name, valueCodec = codec), tieBreakerDirection = null)
 
     /**
      * Registers an id column, which clients sort by the wrapped value rather than the `EntityID`.
@@ -114,8 +116,8 @@ public class SortFieldRegistryBuilder internal constructor(private val table: Ta
     public fun <T : Comparable<T>> field(
         column: Column<EntityID<T>>,
         name: String? = null,
-        codec: CursorValueCodec<T>? = null
-    ): Unit = add(column, sortField(column, name, codec = codec), tieBreakerDirection = null)
+        codec: SortCursorValueCodec<T>? = null
+    ): Unit = add(column, sortField(column, name, valueCodec = codec), tieBreakerDirection = null)
 
     /**
      * Registers a column as sortable and appends it to the tie-breaker, in declaration order.
@@ -138,8 +140,8 @@ public class SortFieldRegistryBuilder internal constructor(private val table: Ta
         column: Column<T>,
         direction: SortDirection? = null,
         name: String? = null,
-        codec: CursorValueCodec<T>? = null
-    ): Unit = add(column, sortField(column, name, codec = codec), tieBreakerDirection = Given(direction))
+        codec: SortCursorValueCodec<T>? = null
+    ): Unit = add(column, sortField(column, name, valueCodec = codec), tieBreakerDirection = Given(direction))
 
     /**
      * Registers an id column as sortable and appends it to the tie-breaker, in declaration order.
@@ -159,8 +161,8 @@ public class SortFieldRegistryBuilder internal constructor(private val table: Ta
         column: Column<EntityID<T>>,
         direction: SortDirection? = null,
         name: String? = null,
-        codec: CursorValueCodec<T>? = null
-    ): Unit = add(column, sortField(column, name, codec = codec), tieBreakerDirection = Given(direction))
+        codec: SortCursorValueCodec<T>? = null
+    ): Unit = add(column, sortField(column, name, valueCodec = codec), tieBreakerDirection = Given(direction))
 
     /** Returns the registry as declared, with the primary key as the tie-breaker when none was declared. */
     internal fun build(): SortFieldRegistry {

@@ -11,8 +11,8 @@ import kotlin.io.encoding.Base64
  *
  * This is the whole cursor, not a single value: it decides the token's wire format, and with it
  * whether the token is plain or also signed, encrypted or compressed. What a single sort
- * value looks like *inside* that token is decided one level down, by the framework integration —
- * see `CursorValueCodec` in the Exposed module.
+ * value looks like *inside* that token is decided one level down, by each field's
+ * [SortCursorValueCodec].
  *
  * [deserialize] returns null for a token this serializer cannot read, which the caller turns into
  * an [InvalidCursorException]. Implementations must round-trip: `deserialize(serialize(c))` has to

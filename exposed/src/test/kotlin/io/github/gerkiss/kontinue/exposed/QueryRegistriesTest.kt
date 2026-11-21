@@ -1,5 +1,6 @@
 package io.github.gerkiss.kontinue.exposed
 
+import io.github.gerkiss.kontinue.core.SortCursorValueCodec
 import io.github.gerkiss.kontinue.core.SortField
 import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
 import org.jetbrains.exposed.v1.core.JoinType
@@ -12,7 +13,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /** Turns a value into something no built-in codec would produce, so a lost codec is visible. */
-private object ShoutingCodec : CursorValueCodec<String> {
+private object ShoutingCodec : SortCursorValueCodec<String> {
     override fun encode(value: String): String = value.uppercase()
     override fun decode(raw: String): String = raw.lowercase()
 }
@@ -143,7 +144,7 @@ class QueryRegistriesTest {
      * column type, so an alias encodes and decodes cursor values exactly like the side it copies.
      */
     @Test
-    fun `given a field declared with a custom codec, when its registry is rebased onto an alias, then the codec is carried over`() {
+    fun `given a field declared with a custom value codec, when its registry is rebased onto an alias, then the value codec is carried over`() {
         val rebased = assertNotNull(OtherBooks.sortFieldRegistryOrNull())
 
         @Suppress("UNCHECKED_CAST")

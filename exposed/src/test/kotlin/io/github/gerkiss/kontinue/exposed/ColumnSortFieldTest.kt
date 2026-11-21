@@ -3,12 +3,11 @@ package io.github.gerkiss.kontinue.exposed
 import io.github.gerkiss.kontinue.core.helpers.assertName
 import io.github.gerkiss.kontinue.core.helpers.assertReference
 import io.github.gerkiss.kontinue.core.helpers.assertTable
-import io.github.gerkiss.kontinue.exposed.stubs.cursorValueCodecStub
+import io.github.gerkiss.kontinue.core.stubs.sortCursorValueCodecStub
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.dao.id.IntIdTable
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
 
 private object SortFieldTable : Table("sort_field_table") {
     val id = integer("id")
@@ -103,20 +102,18 @@ class ColumnSortFieldTest {
     // region codec
 
     @Test
-    fun `given no codec, when sortField is called, then the built-in one for the column type is used`() {
+    fun `given no value codec, when sortField is called, then the built-in one for the column type is used`() {
         val field = sortField(SortFieldTable.id)
 
-        val boundMapper = assertIs<ColumnBoundValueMapper<Int>>(field.valueMapper)
-        assertEquals("42", boundMapper.codec.encode(42))
+        assertEquals("42", field.valueCodec.encode(42))
     }
 
     @Test
-    fun `given a custom codec, when sortField is called, then that codec is used`() {
-        val customCodec = cursorValueCodecStub<Int>()
-        val field = sortField(SortFieldTable.id, codec = customCodec)
+    fun `given a custom value codec, when sortField is called, then that value codec is used`() {
+        val valueCodec = sortCursorValueCodecStub<Int>()
+        val field = sortField(SortFieldTable.id, valueCodec = valueCodec)
 
-        val boundMapper = assertIs<ColumnBoundValueMapper<Int>>(field.valueMapper)
-        assertEquals(customCodec, boundMapper.codec)
+        assertEquals(valueCodec, field.valueCodec)
     }
 
     // endregion

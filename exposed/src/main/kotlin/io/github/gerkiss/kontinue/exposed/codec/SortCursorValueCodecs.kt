@@ -1,6 +1,6 @@
 package io.github.gerkiss.kontinue.exposed.codec
 
-import io.github.gerkiss.kontinue.exposed.CursorValueCodec
+import io.github.gerkiss.kontinue.core.SortCursorValueCodec
 import io.github.gerkiss.kontinue.exposed.utils.qualifiedName
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -53,11 +53,11 @@ import java.util.UUID as JavaUUID
  * application starts rather than when a client asks for the second page. The JVM wraps a
  * failure at that point in an `ExceptionInInitializerError`, with this message on its cause.
  */
-internal fun <T : Comparable<T>> Column<T?>.requireCursorValueCodec(): CursorValueCodec<T> {
+internal fun <T : Comparable<T>> Column<T?>.requireSortCursorValueCodec(): SortCursorValueCodec<T> {
     // The codec was chosen from this column's own type, so it reads and writes the values this
     // column holds. The compiler just cannot prove it.
     @Suppress("UNCHECKED_CAST")
-    val builtIn = builtInCodecFor(columnType) as CursorValueCodec<T>?
+    val builtIn = builtInValueCodecFor(columnType) as SortCursorValueCodec<T>?
 
     return builtIn
         ?: throw IllegalArgumentException(
@@ -65,7 +65,7 @@ internal fun <T : Comparable<T>> Column<T?>.requireCursorValueCodec(): CursorVal
                 "cursor value codec for ${columnType::class.simpleName}, so its values could not " +
                 "be written into a cursor and read back. Supply one:\n" +
                 "    field($name, codec = myCodec)\n" +
-                "where myCodec implements CursorValueCodec."
+                "where myCodec implements SortCursorValueCodec."
         )
 }
 
@@ -77,7 +77,11 @@ internal fun <T : Comparable<T>> Column<T?>.requireCursorValueCodec(): CursorVal
  * The codec table this module ships, keyed on Exposed column types.
  *
  * Kept file-private on purpose: a column type with no branch here has to come back out through
- * [requireCursorValueCodec] and its message, never as a silent null nobody checks.
+ * [requireSortCursorValueCodec] and its message, never as a silent null nobody checks.
+ *
+ * None of these codecs goes through Exposed's `ColumnType.valueToDB` / `valueFromDB` pair. Those
+ * describe how a value is handed to the JDBC driver: they are asymmetric, they read
+ * `currentDialect`, and several of them go through binary or driver-specific representations.
  *
  * Two things about how it is keyed are deliberate.
  *
@@ -97,10 +101,10 @@ internal fun <T : Comparable<T>> Column<T?>.requireCursorValueCodec(): CursorVal
     "UNCHECKED_CAST", // The temporal branches narrow an erased column type to its own value type.
     "CyclomaticComplexMethod" // One branch per supported column type: a table, not a decision tree.
 )
-private fun builtInCodecFor(type: IColumnType<*>): CursorValueCodec<Any>? = when (type) {
+private fun builtInValueCodecFor(type: IColumnType<*>): SortCursorValueCodec<Any>? = when (type) {
     // An auto-increment column stores exactly what its delegate stores; a transformed column stores
     // something else, so its codec is composed rather than substituted.
-    is AutoIncColumnType<*> -> builtInCodecFor(type.delegate)
+    is AutoIncColumnType<*> -> builtInValueCodecFor(type.delegate)
     is ColumnWithTransform<*, *> -> transformed(type)
 
     is ByteColumnType -> codec<Byte>({ it.toString() }, { it.toByte() })
@@ -166,10 +170,10 @@ private fun builtInCodecFor(type: IColumnType<*>): CursorValueCodec<Any>? = when
     else -> null
 }
 
-private fun transformed(type: ColumnWithTransform<*, *>): CursorValueCodec<Any>? {
+private fun transformed(type: ColumnWithTransform<*, *>): SortCursorValueCodec<Any>? {
     @Suppress("UNCHECKED_CAST")
     val transform = type as ColumnWithTransform<Any, Any>
-    val delegate = builtInCodecFor(transform.delegate) ?: return null
+    val delegate = builtInValueCodecFor(transform.delegate) ?: return null
 
     return codec(
         { delegate.encode(transform.transformer.unwrap(it)) },
@@ -177,7 +181,7 @@ private fun transformed(type: ColumnWithTransform<*, *>): CursorValueCodec<Any>?
     )
 }
 
-private fun enumCodec(klass: KClass<*>): CursorValueCodec<Any> {
+private fun enumCodec(klass: KClass<*>): SortCursorValueCodec<Any> {
     val byName = klass.java.enumConstants.filterIsInstance<Enum<*>>().associateBy { it.name }
 
     return codec<Enum<*>>(
@@ -193,7 +197,7 @@ private fun enumCodec(klass: KClass<*>): CursorValueCodec<Any> {
 private inline fun <reified V : Any> codec(
     crossinline onEncode: (V) -> String,
     crossinline onDecode: (String) -> V
-): CursorValueCodec<Any> = object : CursorValueCodec<Any> {
+): SortCursorValueCodec<Any> = object : SortCursorValueCodec<Any> {
     override fun encode(value: Any): String = onEncode(value as V)
     override fun decode(raw: String): Any = onDecode(raw)
 }
