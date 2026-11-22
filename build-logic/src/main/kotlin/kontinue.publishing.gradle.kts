@@ -7,17 +7,13 @@ plugins {
     id("kontinue.documentation")
 }
 
-// Signing needs a key: in memory where a CI secret provides one, or through the local gpg
-// otherwise. Without either, publishToMavenLocal still works, and Central rejects the upload.
-val inMemorySigningKey = providers.gradleProperty("signingInMemoryKey")
-val gpgSigningKeyName = providers.gradleProperty("signing.gnupg.keyName")
-val signingKeyGiven = inMemorySigningKey.isPresent || gpgSigningKeyName.isPresent
-
 mavenPublishing {
     // An upload waits on Central until it is published by hand on central.sonatype.com.
     publishToMavenCentral(automaticRelease = false)
 
-    if (signingKeyGiven) signAllPublications()
+    // Signing is required for a release and optional for a SNAPSHOT, which is what lets
+    // publishToMavenLocal run without a key.
+    signAllPublications()
 
     // The javadoc tool cannot read Kotlin, so the javadoc jar carries the Dokka HTML instead.
     configure(
@@ -58,8 +54,4 @@ mavenPublishing {
             developerConnection = "scm:git:ssh://git@github.com/gerkiss/Kontinue.git"
         }
     }
-}
-
-if (signingKeyGiven && !inMemorySigningKey.isPresent) {
-    the<SigningExtension>().useGpgCmd()
 }
