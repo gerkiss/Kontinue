@@ -37,10 +37,11 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      # A published version can never be changed again, so the full build runs once more on
-      # exactly the tagged commit before anything leaves.
-      - name: Build
-        run: ./gradlew build
+      # A published version can never be changed again, so the published modules are checked once
+      # more on exactly the tagged commit before anything leaves. The jars themselves are built by
+      # the publishing step.
+      - name: Check the published modules
+        run: ./gradlew :core:check :exposed:check :ktor:check
 
       # Signs and uploads every module as one deployment. It waits on central.sonatype.com
       # until it is published by hand.
