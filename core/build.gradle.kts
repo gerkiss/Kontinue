@@ -29,4 +29,5 @@ dependencies {
 (components["java"] as AdhocComponentWithVariants).run {
     withVariantsFromConfiguration(configurations["testFixturesApiElements"]) { skip() }
     withVariantsFromConfiguration(configurations["testFixturesRuntimeElements"]) { skip() }
+    withVariantsFromConfiguration(configurations["testFixturesSourcesElements"]) { skip() }
 }

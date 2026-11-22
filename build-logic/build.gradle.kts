@@ -8,4 +8,5 @@ dependencies {
     compileOnly(libs.ktlint.gradlePlugin)
     compileOnly(libs.detekt.gradlePlugin)
     compileOnly(libs.dokka.gradlePlugin)
+    compileOnly(libs.vanniktech.publish.gradlePlugin)
 }

@@ -114,7 +114,8 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      # Builds the artifacts a release publishes: the jars, their sources jars and their javadoc jars.
+      # Builds the jars and sources jars a release publishes. Their javadoc jars are packed from
+      # the Dokka HTML at publish time, which the documentation job already generates.
       - name: Assemble
         run: ./gradlew assemble
 
