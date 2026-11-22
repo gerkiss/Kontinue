@@ -51,11 +51,11 @@ It pages through tables without `OFFSET`, so pages stay stable while the data ch
 
 ```kotlin
 dependencies {
-    implementation("io.github.gerkiss:kontinue-core:0.1.0")
-    implementation("io.github.gerkiss:kontinue-exposed:0.1.0")
+    implementation("io.github.gerkiss.kontinue:kontinue-core:0.1.0")
+    implementation("io.github.gerkiss.kontinue:kontinue-exposed:0.1.0")
 
     // optional: reads the page request from a Ktor call
-    implementation("io.github.gerkiss:kontinue-ktor:0.1.0")
+    implementation("io.github.gerkiss.kontinue:kontinue-ktor:0.1.0")
 }
 ```
 
