@@ -67,21 +67,21 @@ public class SortFieldRegistryBuilder internal constructor(private val table: Ta
      * The field is named after the column unless [name] says otherwise, and the column's own type
      * decides how its values are written into a cursor. Every sortable column type Exposed ships
      * with has a built-in codec, except `customEnumeration`, whose stored form only the code
-     * declaring it knows. Pass a [codec] for that, or for a column type of your own — registering
-     * such a column without one fails as the registry is built, naming the column.
+     * declaring it knows. Pass a [valueCodec] for that, or for a column type of your own —
+     * registering such a column without one fails as the registry is built, naming the column.
      *
      * @param column The column clients may sort by
      * @param name The name clients sort by, or null to use the column's own
-     * @param codec How this column's values travel in a cursor, or null for the built-in one
+     * @param valueCodec How this column's values travel in a cursor, or null for the built-in one
      * @throws IllegalArgumentException if [column] is already registered, or its type has no built-in
-     * codec and no [codec] is given
+     * codec and no [valueCodec] is given
      */
     @JvmName("fieldNonNullableColumn")
     public fun <T : Comparable<T>> field(
         column: Column<T>,
         name: String? = null,
-        codec: SortCursorValueCodec<T>? = null
-    ): Unit = add(column, sortField(column, name, valueCodec = codec), tieBreakerDirection = null)
+        valueCodec: SortCursorValueCodec<T>? = null
+    ): Unit = add(column, sortField(column, name, valueCodec = valueCodec), tieBreakerDirection = null)
 
     /**
      * Registers a nullable column as sortable by clients.
@@ -92,32 +92,32 @@ public class SortFieldRegistryBuilder internal constructor(private val table: Ta
      *
      * @param column The nullable column clients may sort by
      * @param name The name clients sort by, or null to use the column's own
-     * @param codec How this column's values travel in a cursor, or null for the built-in one
+     * @param valueCodec How this column's values travel in a cursor, or null for the built-in one
      * @throws IllegalArgumentException if [column] is already registered, or its type has no built-in
-     * codec and no [codec] is given
+     * codec and no [valueCodec] is given
      */
     @JvmName("fieldNullableColumn")
     public fun <T : Comparable<T>> field(
         column: Column<T?>,
         name: String? = null,
-        codec: SortCursorValueCodec<T>? = null
-    ): Unit = add(column, sortField(column, name, valueCodec = codec), tieBreakerDirection = null)
+        valueCodec: SortCursorValueCodec<T>? = null
+    ): Unit = add(column, sortField(column, name, valueCodec = valueCodec), tieBreakerDirection = null)
 
     /**
      * Registers an id column, which clients sort by the wrapped value rather than the `EntityID`.
      *
      * @param column The id column clients may sort by
      * @param name The name clients sort by, or null to use the column's own
-     * @param codec How the wrapped values travel in a cursor, or null for the built-in one
+     * @param valueCodec How the wrapped values travel in a cursor, or null for the built-in one
      * @throws IllegalArgumentException if [column] is already registered, or its type has no built-in
-     * codec and no [codec] is given
+     * codec and no [valueCodec] is given
      */
     @JvmName("fieldEntityIdColumn")
     public fun <T : Comparable<T>> field(
         column: Column<EntityID<T>>,
         name: String? = null,
-        codec: SortCursorValueCodec<T>? = null
-    ): Unit = add(column, sortField(column, name, valueCodec = codec), tieBreakerDirection = null)
+        valueCodec: SortCursorValueCodec<T>? = null
+    ): Unit = add(column, sortField(column, name, valueCodec = valueCodec), tieBreakerDirection = null)
 
     /**
      * Registers a column as sortable and appends it to the tie-breaker, in declaration order.
@@ -131,17 +131,17 @@ public class SortFieldRegistryBuilder internal constructor(private val table: Ta
      * @param column The column to register and append to the tie-breaker
      * @param direction Direction for this tie-breaker field, or null to inherit the pagination default
      * @param name The name clients sort by, or null to use the column's own
-     * @param codec How this column's values travel in a cursor, or null for the built-in one
+     * @param valueCodec How this column's values travel in a cursor, or null for the built-in one
      * @throws IllegalArgumentException if [column] is already registered, or its type has no built-in
-     * codec and no [codec] is given
+     * codec and no [valueCodec] is given
      */
     @JvmName("tieBreakerNonNullableColumn")
     public fun <T : Comparable<T>> tieBreaker(
         column: Column<T>,
         direction: SortDirection? = null,
         name: String? = null,
-        codec: SortCursorValueCodec<T>? = null
-    ): Unit = add(column, sortField(column, name, valueCodec = codec), tieBreakerDirection = Given(direction))
+        valueCodec: SortCursorValueCodec<T>? = null
+    ): Unit = add(column, sortField(column, name, valueCodec = valueCodec), tieBreakerDirection = Given(direction))
 
     /**
      * Registers an id column as sortable and appends it to the tie-breaker, in declaration order.
@@ -152,17 +152,17 @@ public class SortFieldRegistryBuilder internal constructor(private val table: Ta
      * @param column The id column to register and append to the tie-breaker
      * @param direction Direction for this tie-breaker field, or null to inherit the pagination default
      * @param name The name clients sort by, or null to use the column's own
-     * @param codec How the wrapped values travel in a cursor, or null for the built-in one
+     * @param valueCodec How the wrapped values travel in a cursor, or null for the built-in one
      * @throws IllegalArgumentException if [column] is already registered, or its type has no built-in
-     * codec and no [codec] is given
+     * codec and no [valueCodec] is given
      */
     @JvmName("tieBreakerEntityIdColumn")
     public fun <T : Comparable<T>> tieBreaker(
         column: Column<EntityID<T>>,
         direction: SortDirection? = null,
         name: String? = null,
-        codec: SortCursorValueCodec<T>? = null
-    ): Unit = add(column, sortField(column, name, valueCodec = codec), tieBreakerDirection = Given(direction))
+        valueCodec: SortCursorValueCodec<T>? = null
+    ): Unit = add(column, sortField(column, name, valueCodec = valueCodec), tieBreakerDirection = Given(direction))
 
     /** Returns the registry as declared, with the primary key as the tie-breaker when none was declared. */
     internal fun build(): SortFieldRegistry {

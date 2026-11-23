@@ -64,8 +64,8 @@ internal fun <T : Comparable<T>> Column<T?>.requireSortCursorValueCodec(): SortC
             "Column '$qualifiedName' cannot be used as a sort field because there is no built-in " +
                 "cursor value codec for ${columnType::class.simpleName}, so its values could not " +
                 "be written into a cursor and read back. Supply one:\n" +
-                "    field($name, codec = myCodec)\n" +
-                "where myCodec implements SortCursorValueCodec."
+                "    field($name, valueCodec = myValueCodec)\n" +
+                "where myValueCodec implements SortCursorValueCodec."
         )
 }
 

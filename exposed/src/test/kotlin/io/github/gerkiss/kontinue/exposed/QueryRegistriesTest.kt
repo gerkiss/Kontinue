@@ -27,7 +27,7 @@ private object RegistryBooks : Table("registry_books"), SortableTable {
 
     override val registry = sortFieldRegistry {
         field(title)
-        field(code, codec = ShoutingCodec)
+        field(code, valueCodec = ShoutingCodec)
     }
 }
 

@@ -705,7 +705,7 @@ object Products : LongIdTable("products"), SortableTable {
     val price = registerColumn<Money>("price", MoneyColumnType())
 
     override val registry = sortFieldRegistry {
-        field(price, codec = MoneyCodec)
+        field(price, valueCodec = MoneyCodec)
     }
 }
 ```
@@ -724,7 +724,7 @@ object Posts : LongIdTable("posts"), SortableTable {
     val status = customEnumeration(...)
 
     override val registry = sortFieldRegistry {
-        field(status, codec = StatusCodec)
+        field(status, valueCodec = StatusCodec)
     }
 }
 ```
