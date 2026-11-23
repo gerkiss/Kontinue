@@ -59,6 +59,27 @@ dependencies {
 }
 ```
 
+<details>
+<summary>Snapshots of the development version</summary>
+<br>
+
+Every commit on `main` is published to the Central Portal Snapshots repository.
+
+```kotlin
+repositories {
+    mavenCentral()
+    maven("https://central.sonatype.com/repository/maven-snapshots/") {
+        content { includeGroup("io.github.gerkiss.kontinue") }
+    }
+}
+
+dependencies {
+    implementation("io.github.gerkiss.kontinue:kontinue-core:<version>-SNAPSHOT")
+}
+```
+
+</details>
+
 ### Requirements
 
 |         | Minimum                         |

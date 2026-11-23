@@ -5,9 +5,12 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # Runs the checks on any branch by hand. On main it publishes the snapshot again too.
+  workflow_dispatch:
 
 # A further push to a pull request makes the run already in progress obsolete. On the default
-# branch every commit is checked.
+# branch a run is never cancelled; commits that land while one runs are checked together, by a
+# single run of the latest of them.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -177,3 +180,50 @@ jobs:
       - name: Fail if any job did not succeed
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: exit 1
+
+  # Publishes the main branch as a snapshot once every check above has passed, whether main was
+  # pushed or run by hand. A snapshot is public the moment it is uploaded, sources included, so a
+  # private repository publishes none.
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [ci-success]
+    if: >-
+      github.repository == 'gerkiss/Kontinue' &&
+      github.event_name != 'pull_request' &&
+      github.ref == 'refs/heads/main' &&
+      !github.event.repository.private
+    steps:
+      - uses: actions/checkout@v7
+
+      # Publishing picks the repository from the version, so a release version left on main would
+      # be uploaded as a release. The Release workflow publishes those, from their tag.
+      - name: Check the version is a snapshot
+        id: version
+        run: |
+          version=$(grep '^version=' gradle.properties | cut -d= -f2)
+          if [[ "$version" == *-SNAPSHOT ]]; then
+            echo "snapshot=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::version=$version is not a snapshot, so no snapshot is published."
+          fi
+
+      - name: Set up JDK 17
+        if: steps.version.outputs.snapshot == 'true'
+        uses: actions/setup-java@v6
+        with:
+          java-version: '17'
+          distribution: temurin
+
+      - name: Set up Gradle
+        if: steps.version.outputs.snapshot == 'true'
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Publish the snapshot
+        if: steps.version.outputs.snapshot == 'true'
+        run: ./gradlew publishToMavenCentral
+        env:
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.SONATYPE_CENTRAL_USERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.SONATYPE_CENTRAL_PASSWORD }}
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.GPG_SECRET_KEY }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.GPG_SECRET_PASSPHRASE }}
