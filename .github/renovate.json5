@@ -1,0 +1,68 @@
+{
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+  extends: [
+    'config:recommended',
+  ],
+  dependencyDashboard: false,
+  semanticCommits: 'disabled',
+  minimumReleaseAge: '7 days',
+  packageRules: [
+    {
+      // Kotlin and Ktor are grouped by Renovate's monorepo presets; Exposed is not among them.
+      matchPackageNames: [
+        'org.jetbrains.exposed:*',
+      ],
+      groupName: 'Exposed',
+    },
+    {
+      // The toolchain is the oldest JDK the library supports, so it moves only by hand.
+      matchDepNames: [
+        'java-jdk',
+      ],
+      enabled: false,
+    },
+    {
+      // The -0.6.x-compat artifacts keep the old API of an earlier line; they are not newer releases.
+      matchPackageNames: [
+        'org.jetbrains.kotlinx:kotlinx-datetime',
+      ],
+      allowedVersions: '!/-compat$/',
+    },
+  ],
+  customManagers: [
+    // The README badges show the versions the library is built against.
+    {
+      customType: 'regex',
+      managerFilePatterns: [
+        '/^README\\.md$/',
+      ],
+      matchStrings: [
+        'badge/Kotlin-(?<currentValue>[^-]+)-',
+      ],
+      datasourceTemplate: 'maven',
+      depNameTemplate: 'org.jetbrains.kotlin:kotlin-stdlib',
+    },
+    {
+      customType: 'regex',
+      managerFilePatterns: [
+        '/^README\\.md$/',
+      ],
+      matchStrings: [
+        'badge/Ktor-(?<currentValue>[^-]+)-',
+      ],
+      datasourceTemplate: 'maven',
+      depNameTemplate: 'io.ktor:ktor-server-core',
+    },
+    {
+      customType: 'regex',
+      managerFilePatterns: [
+        '/^README\\.md$/',
+      ],
+      matchStrings: [
+        'badge/Exposed-(?<currentValue>[^-]+)-',
+      ],
+      datasourceTemplate: 'maven',
+      depNameTemplate: 'org.jetbrains.exposed:exposed-core',
+    },
+  ],
+}
