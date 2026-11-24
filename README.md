@@ -14,7 +14,7 @@ It pages through tables without `OFFSET`, so pages stay stable while the data ch
 
 - ✅ **Unique ordering, usually derived for you** — from primary keys, join keys or the `GROUP BY`
 - ✅ **Joins, self-joins and grouped queries** — nullable sort fields included
-- ✅ **Fast mode for deep pages** — optional; keeps them cheap on PostgreSQL, H2 and others ([Benchmark](#benchmark))
+- ✅ **Fast mode for deep pages** — optional; the database seeks straight to the cursor ([Benchmark](#benchmark))
 - ✅ **Pluggable cursor format** — sign or encrypt it if you need to
 - ✅ **Self-describing pages** — which sorts were applied, added or dropped
 - ✅ **An allowlist of sort fields** — clients sort only by what you register
@@ -22,7 +22,7 @@ It pages through tables without `OFFSET`, so pages stay stable while the data ch
 ## Table of contents
 
 - [Installation](#installation)
-  - [Requirements](#requirements)
+  - [Minimum requirements](#minimum-requirements)
 - [Getting started](#getting-started)
 - [Configuration](#configuration)
 - [Advanced usage](#advanced-usage)
@@ -42,6 +42,7 @@ It pages through tables without `OFFSET`, so pages stay stable while the data ch
   - [Change the cursor format](#change-the-cursor-format)
   - [Sort by columns of unsupported types](#sort-by-columns-of-unsupported-types)
 - [Benchmark](#benchmark)
+  - [Why the modes differ](#why-the-modes-differ)
 - [Roadmap](#roadmap)
 - [Feedback](#feedback)
 - [Acknowledgements](#acknowledgements)
@@ -80,9 +81,9 @@ dependencies {
 
 </details>
 
-### Requirements
+### Minimum requirements
 
-|         | Minimum                         |
+|         | Version                         |
 | ------- | ------------------------------- |
 | JDK     | 17                              |
 | Kotlin  | 2.2.0                           |
@@ -98,7 +99,10 @@ val pagination = Pagination()
 ```
 
 The defaults work for most cases. Every option is listed under [Configuration](#configuration) and
-[Customization](#customization). For cheaper deep pages, see [`predicateMode`](#predicatemode).
+[Customization](#customization).
+
+Deep pages can run in Fast mode: [`predicateMode`](#predicatemode) turns it on, and
+[Why the modes differ](#why-the-modes-differ) shows when it pays off.
 
 **2. Declare what is sortable.**
 
@@ -161,7 +165,7 @@ val books: Page<Book> = page.map {
 <summary>Show the generated SQL</summary>
 <br>
 
-The first page, two rows, sorted by title descending. It's the same in both [modes](#predicatemode):
+The first page, two rows, sorted by title descending:
 
 ```http
 GET /books?sort=title,desc&limit=2
@@ -173,13 +177,14 @@ ORDER BY books.title DESC, books.id ASC
 LIMIT 3
 ```
 
+Kontinue appended `books.id` as the [tie-breaker](#tie-breaker). The `LIMIT` is one more than the page
+size, which shows whether there is a next page.
+
 The next page sends the same parameters plus the previous response's `nextCursor`:
 
 ```http
 GET /books?sort=title,desc&limit=2&cursor=eyJ2ZXJza...6IjMifV19
 ```
-
-In Normal mode (the default):
 
 ```sql
 SELECT books.id, books.title FROM books
@@ -188,7 +193,7 @@ ORDER BY books.title DESC, books.id ASC
 LIMIT 3
 ```
 
-In Fast mode (`predicateMode = PredicateMode.FAST`), a bound on `books.title` comes first:
+In [Fast mode](#predicatemode), a redundant bound on `books.title` comes first:
 
 ```sql
 SELECT books.id, books.title FROM books
@@ -197,9 +202,7 @@ ORDER BY books.title DESC, books.id ASC
 LIMIT 3
 ```
 
-Kontinue appended `books.id` as the [tie-breaker](#tie-breaker). It fetches one row more than the page
-size (`LIMIT 3`) to find out whether there is a next page. *SQL is shown with inlined values; at
-runtime they're bound parameters.*
+*The SQL is shown with inlined values; at runtime they're bound parameters.*
 
 </details>
 
@@ -313,14 +316,14 @@ Whether `?limit=0` may request all rows at once.
 ### `predicateMode`
 
 How Kontinue writes the condition that continues from a cursor. Both modes return the same rows; the
-[Benchmark](#benchmark) compares their speed.
+[Benchmark](#benchmark) compares their speed and [explains the difference](#why-the-modes-differ).
 
 **Values:**
 
 - `NORMAL` — the cursor's condition only.
-- `FAST` — the cursor's condition, led by a plain bound on the first sort field (`>=` the cursor's value
-  when ascending, `<=` when descending), which gives the database a range to start from. It isn't
-  applied when that field is nullable.
+- `FAST` — the cursor's condition, led by a redundant bound on the first sort field (`>=` the cursor's
+  value when ascending, `<=` when descending) that the database can seek on. It isn't applied when that
+  field is nullable.
 
 > [!NOTE]
 > **Default value:** `PredicateMode.NORMAL`
@@ -750,27 +753,6 @@ default configuration on an Apple M1 with 16 GB of RAM, with an index that match
 | MySQL 8.4.9 | title, descending | 50,000 | 88.4 | 0.30 | 0.32 |
 | MySQL 8.4.9 | a column with three values | 30,001 | 50.1 | 0.33 | 0.33 |
 
-<details>
-<summary>How Fast mode works</summary>
-<br>
-
-Fast mode (`predicateMode = PredicateMode.FAST`) adds one condition in front of the cursor's own: a plain
-bound on the first sort field, such as `books.title <= 'Delta'`.
-
-It never changes which rows come back. What it adds is a place to start: a database can find a plain
-bound in the index and begin reading there, skipping every row before it. With only the cursor's chain of
-`OR`s, some databases read every row before the cursor instead.
-
-</details>
-
-> [!NOTE]
-> MySQL already turns the cursor's condition into index ranges by itself, so Fast mode changes little there.
-> PostgreSQL and H2 do not, which is why the table shows such a difference for them.
-
-> [!NOTE]
-> When the first sort column has only a few distinct values, as in the three-value rows, the bound can
-> only start at the beginning of the cursor's group, so the gain is smaller.
-
 Absolute times depend on the machine: compare the modes within a row, not the databases with each other.
 To run it on your own databases:
 
@@ -780,6 +762,26 @@ To run it on your own databases:
 
 Enable the databases in `benchmark/benchmark.properties`; H2 needs no setup. The run creates its own
 tables and drops them afterwards, so point it at an empty database.
+
+### Why the modes differ
+
+Kontinue turns the cursor into a condition on the sort columns. With two or more columns that condition
+is a chain of `OR`s, and some databases use it only as a filter (PostgreSQL, H2): they read the index from
+its start and discard every row before the cursor. Others turn the chain into index ranges by themselves
+(MySQL), so Normal mode is already fast there.
+
+Fast mode puts a redundant bound on the first sort column in front of the chain, such as
+`books.title <= 'Delta'`. The chain already implies it, so the rows don't change, but a plain bound is
+something every database can seek on: the index range scan starts at the cursor instead of at the
+beginning. This is the *indexing equivalent logic* technique from Markus Winand's
+[*Use The Index, Luke*](https://use-the-index-luke.com/sql/partial-results/fetch-next-page#sb-equivalent-logic).
+
+The bound reaches only the start of the cursor's group of equal values. When the first column has few
+distinct values, as in the three-value rows, the rest of that group is still filtered, so the gain is
+smaller.
+
+Row values (`(title, id) > (?, ?)`) would avoid the chain, but they can't mix ascending and descending
+columns, and some databases don't seek on them (MySQL).
 
 ## Roadmap
 
@@ -793,7 +795,9 @@ Issues, suggestions and pull requests are welcome.
 
 ## Acknowledgements
 
-Kontinue was inspired by [exposed-pagination](https://github.com/perracodex/exposed-pagination).
+- Kontinue was inspired by [exposed-pagination](https://github.com/perracodex/exposed-pagination).
+- Fast mode is the *indexing equivalent logic* technique from Markus Winand's
+  [*Use The Index, Luke*](https://use-the-index-luke.com/sql/partial-results/fetch-next-page#sb-equivalent-logic).
 
 ## License
 
