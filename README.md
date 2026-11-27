@@ -36,6 +36,7 @@ New to cursor pagination? Start with the [introduction](articles/INTRODUCTION.md
   - [Tie-breaker](#tie-breaker)
     - [Implicit tie-breaker](#implicit-tie-breaker)
     - [Explicit tie-breaker](#explicit-tie-breaker)
+  - [Sort by nullable fields](#sort-by-nullable-fields)
   - [Page metadata](#page-metadata)
   - [Map rows to DAO entities](#map-rows-to-dao-entities)
   - [Use Kontinue without Ktor](#use-kontinue-without-ktor)
@@ -201,6 +202,14 @@ In [Fast mode](#predicatemode), a redundant bound on `books.title` comes first:
 SELECT books.id, books.title FROM books
 WHERE (books.title <= 'Delta') AND ((books.title < 'Delta') OR ((books.title = 'Delta') AND (books.id > 3)))
 ORDER BY books.title DESC, books.id ASC
+LIMIT 3
+```
+
+For a nullable field, such as `price`, a [null flag](#sort-by-nullable-fields) comes first:
+
+```sql
+SELECT books.id, books.title, books.price FROM books
+ORDER BY CASE WHEN books.price IS NULL THEN 1 ELSE 0 END ASC, books.price DESC, books.id ASC
 LIMIT 3
 ```
 
@@ -476,7 +485,7 @@ GET /books?sort=price,desc&sort=title
 ```
 
 Here the tie-breaker comes from the `GROUP BY`: the book's id and the author's name. `price` is
-nullable and still pages correctly. The count and the average are selected but not sortable (see
+nullable and [still pages correctly](#sort-by-nullable-fields). The count and the average are selected but not sortable (see
 [Roadmap](#roadmap)).
 
 #### Explicit tie-breaker
@@ -526,6 +535,24 @@ query, and non-nullable.
 > [!WARNING]
 > Kontinue doesn't check that the columns you pass make every row unique. If they don't, pages skip or
 > repeat rows.
+
+### Sort by nullable fields
+
+Clients can sort by nullable fields. To reject those sorts, set
+[`nullableSortFieldPolicy`](#nullablesortfieldpolicy) to `ERROR`.
+
+A cursor's condition, such as `books.price < 8.0`, is never true for a null, so on its own it would stop
+before the null rows. Kontinue sorts by a null flag first, which turns the null into a 0 or 1 the
+condition can compare:
+
+```sql
+CASE WHEN books.price IS NULL THEN 1 ELSE 0 END
+```
+
+[`nullSortOrder`](#nullsortorder) puts the null rows first or last.
+
+> [!NOTE]
+> An index on `price` doesn't contain the flag, so the database can't use it for this sort.
 
 ### Page metadata
 
