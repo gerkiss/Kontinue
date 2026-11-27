@@ -19,6 +19,8 @@ It pages through tables without `OFFSET`, so pages stay stable while the data ch
 - ✅ **Self-describing pages** — which sorts were applied, added or dropped
 - ✅ **An allowlist of sort fields** — clients sort only by what you register
 
+New to cursor pagination? Start with the [introduction](articles/INTRODUCTION.md).
+
 ## Table of contents
 
 - [Installation](#installation)
