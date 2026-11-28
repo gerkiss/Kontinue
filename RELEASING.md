@@ -2,9 +2,7 @@
 
 1. Update the `version` in `gradle.properties` to the release version.
 
-2. Update the `CHANGELOG.md`:
-   1. Change the `Unreleased` header to the release version and date.
-   2. Add a new `Unreleased` section to the top.
+2. Change the `Unreleased` header in the `CHANGELOG.md` to the release version and date.
 
 3. Update the `README.md` so the installation section reflects the new release version.
 
@@ -20,7 +18,9 @@
    $ git tag -am "Version X.Y.Z" X.Y.Z
    ```
 
-6. Update the `version` in `gradle.properties` to the next "SNAPSHOT" version.
+6. Prepare the next development version:
+   1. Update the `version` in `gradle.properties` to the next "SNAPSHOT" version.
+   2. Add a new `Unreleased` section to the top of the `CHANGELOG.md`.
 
 7. Commit
 
