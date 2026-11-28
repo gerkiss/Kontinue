@@ -15,6 +15,7 @@ jobs:
     if: github.repository == 'gerkiss/Kontinue'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    environment: maven-central
     steps:
       - uses: actions/checkout@v7
 

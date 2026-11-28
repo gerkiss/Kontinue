@@ -193,6 +193,7 @@ jobs:
       github.event_name != 'pull_request' &&
       github.ref == 'refs/heads/main' &&
       !github.event.repository.private
+    environment: maven-central
     steps:
       - uses: actions/checkout@v7
 
