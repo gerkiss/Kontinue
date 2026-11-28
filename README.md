@@ -8,9 +8,11 @@
 [![Tests](https://img.shields.io/github/actions/workflow/status/gerkiss/Kontinue/ci.yml?branch=main&label=Tests)](https://github.com/gerkiss/Kontinue/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
-**Kontinue is a Kotlin library for cursor pagination (also known as keyset pagination) on top of Exposed, with an optional Ktor module.**
+**Kontinue is a Kotlin library for cursor (aka keyset) pagination.**
 
-It pages through tables without `OFFSET`, so pages stay stable while the data changes.
+Pages stay stable while the data changes. Each page continues after the last row of the previous one: no `OFFSET`, no repeated or skipped rows.
+
+Built on Exposed, with an optional Ktor module.
 
 - ✅ **Unique ordering, usually derived for you** — from primary keys, join keys or the `GROUP BY`
 - ✅ **Joins, self-joins and grouped queries** — nullable sort fields included
