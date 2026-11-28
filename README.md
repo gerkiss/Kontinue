@@ -362,9 +362,11 @@ Books
 ```
 
 ```http
-GET /books?sort=authors.name
-GET /books?sort=books.title
+GET /books?sort=books.id
+GET /books?sort=authors.id
 ```
+
+An unqualified `id` resolves to `books.id`, the first table in the join.
 
 ### Rename a sort field
 
@@ -490,10 +492,9 @@ nullable and [still pages correctly](#sort-by-nullable-fields). The count and th
 
 #### Explicit tie-breaker
 
-**You must** pass one when Kontinue can't derive it; it throws an `InvalidSortException` instead of
-paging incorrectly:
+**You must** pass one when Kontinue can't derive it; it fails instead of paging incorrectly:
 
-- a table has no primary key — declare it on the table, or pass it at the call;
+- a table has no primary key — declare it on the table;
 - a joined table has no registry — pass it at the call;
 - the query groups by a column that isn't registered as a sort field — register it, or pass it at the
   call.
@@ -647,7 +648,7 @@ class PostRepository(private val pagination: Pagination) {
             RawPageRequest(
                 pageSize = pageSize.toString(),
                 cursor = cursor,
-                sorts = listOf("createdAt,desc")
+                sorts = listOf("created_at,desc")
             )
         )
 
@@ -683,7 +684,7 @@ val pagination = Pagination(
 )
 ```
 
-With it, `GET /books?sort=-createdAt,title` sorts by `createdAt` descending, then `title` ascending.
+With it, `GET /books?sort=-created_at,title` sorts by `created_at` descending, then `title` ascending.
 
 ### Change the cursor format
 

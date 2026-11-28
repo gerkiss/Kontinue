@@ -13,9 +13,9 @@ class PageExtTest {
             items = listOf(1, 2, 3),
             nextCursor = "cursor",
             metadata = PageMetadata(
-                removedSorts = emptyList(),
-                addedSorts = emptyList(),
                 appliedSorts = emptyList(),
+                addedSorts = emptyList(),
+                removedSorts = emptyList(),
                 ignoredSorts = emptyList(),
                 duplicateSorts = emptyList()
             )

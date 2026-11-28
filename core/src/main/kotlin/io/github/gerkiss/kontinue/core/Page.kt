@@ -51,20 +51,20 @@ public data class Page<T>(
  * A name comes back qualified with the table it resolved to. [ignoredSorts] is the exception and
  * keeps what the client wrote, because no registry could qualify it.
  *
- * @param removedSorts Requested sorts dropped because they follow the tie-breaker, where they can
- * no longer affect the order
- * @param addedSorts Tie-breaker fields appended because the client did not request them
  * @param appliedSorts The sorts that actually reached the ORDER BY clause. Each carries the cursor's
  * boundary value in [SortSpec.pivotValue], so do not send this list to clients as is.
+ * @param addedSorts Tie-breaker fields appended because the client did not request them
+ * @param removedSorts Requested sorts dropped because they follow the tie-breaker, where they can
+ * no longer affect the order
  * @param ignoredSorts Requested sorts whose field is not registered, dropped because
  * [PaginationConfig.unsupportedSortFieldPolicy] allows it
  * @param duplicateSorts Requested sorts naming a field another sort already named, dropped because
  * [PaginationConfig.duplicateSortPolicy] allows it
  */
 public data class PageMetadata(
-    val removedSorts: List<SortSpec>,
-    val addedSorts: List<SortSpec>,
     val appliedSorts: List<SortSpec>,
+    val addedSorts: List<SortSpec>,
+    val removedSorts: List<SortSpec>,
     val ignoredSorts: List<SortSpec>,
     val duplicateSorts: List<SortSpec>
 )

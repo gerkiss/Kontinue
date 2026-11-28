@@ -193,9 +193,9 @@ internal fun Query.paginated(
         items = pageRows,
         nextCursor = nextCursor?.let { pagination.cursorSerializer.serialize(it) },
         metadata = PageMetadata(
-            removedSorts = plan.removed,
-            addedSorts = plan.added,
             appliedSorts = plan.applied,
+            addedSorts = plan.added,
+            removedSorts = plan.removed,
             ignoredSorts = screened.ignored,
             duplicateSorts = screened.duplicates
         )

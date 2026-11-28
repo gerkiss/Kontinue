@@ -16,9 +16,9 @@ fun <T, K> Page<T>.toPageResponse(
 )
 
 fun PageMetadata.toPageMetadataResponse() = PageMetadataResponse(
-    removedSorts = removedSorts.map { it.asString() },
-    addedSorts = addedSorts.map { it.asString() },
     appliedSorts = appliedSorts.map { it.asString() },
+    addedSorts = addedSorts.map { it.asString() },
+    removedSorts = removedSorts.map { it.asString() },
     ignoredSorts = ignoredSorts.map { it.asString() },
     duplicateSorts = duplicateSorts.map { it.asString() }
 )

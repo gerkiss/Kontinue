@@ -12,9 +12,9 @@ data class PageResponse<T>(
 
 @Serializable
 data class PageMetadataResponse(
-    val removedSorts: List<String>,
-    val addedSorts: List<String>,
     val appliedSorts: List<String>,
+    val addedSorts: List<String>,
+    val removedSorts: List<String>,
     val ignoredSorts: List<String>,
     val duplicateSorts: List<String>
 )
