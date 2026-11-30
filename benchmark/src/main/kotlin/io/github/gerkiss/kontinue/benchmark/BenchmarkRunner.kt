@@ -1,6 +1,7 @@
 package io.github.gerkiss.kontinue.benchmark
 
 import io.github.gerkiss.kontinue.core.DefaultSortCursorSerializer
+import io.github.gerkiss.kontinue.core.NullSortOrder
 import io.github.gerkiss.kontinue.core.Pagination
 import io.github.gerkiss.kontinue.core.PaginationConfig
 import io.github.gerkiss.kontinue.core.PredicateMode
@@ -34,13 +35,13 @@ private const val NANOS_PER_MILLI = 1_000_000.0
  */
 internal class BenchmarkRunner(private val config: BenchmarkConfig, private val log: (String) -> Unit = ::println) {
 
-    private val normal = Pagination(paginationConfig(PredicateMode.NORMAL))
-    private val fast = Pagination(paginationConfig(PredicateMode.FAST))
-
     fun run(): List<DatabaseResult> = config.databases.map { run(it) }
 
-    private fun paginationConfig(mode: PredicateMode) =
-        PaginationConfig(maxPageSize = config.pageSize, predicateMode = mode)
+    private fun pagination(scenario: Scenario, mode: PredicateMode): Pagination {
+        val defaults = PaginationConfig(maxPageSize = config.pageSize, predicateMode = mode)
+
+        return Pagination(defaults.copy(nullSortOrder = scenario.nullSortOrder ?: defaults.nullSortOrder))
+    }
 
     private fun run(settings: DatabaseSettings): DatabaseResult {
         val database = Database.connect(
@@ -49,39 +50,37 @@ internal class BenchmarkRunner(private val config: BenchmarkConfig, private val 
             password = settings.password.orEmpty()
         )
 
-        log("${settings.engine.displayName}: loading ${config.rows} rows into ${scenarios.size} tables")
-        try {
-            prepare(database, settings.engine.dialect())
-
-            val results = scenarios.map { scenario ->
-                log("${settings.engine.displayName}: ${scenario.title}")
+        val results = scenarios.map { scenario ->
+            log("${settings.engine.displayName}: ${scenario.title}, loading ${config.rows} rows")
+            try {
+                prepare(database, settings.engine.dialect(), scenario)
                 ScenarioResult(scenario.title, measureAll(database, scenario))
+            } finally {
+                // One table at a time, so an in-memory database never holds more than one.
+                if (config.cleanup) drop(database, scenario)
             }
+        }
 
-            return DatabaseResult("${settings.engine.displayName} ${productVersion(database)}", results)
-        } finally {
-            if (config.cleanup) drop(database)
+        return DatabaseResult("${settings.engine.displayName} ${productVersion(database)}", results)
+    }
+
+    private fun prepare(database: Database, dialect: Dialect, scenario: Scenario) {
+        transaction(database) {
+            val table = scenario.table.tableName
+            val valueColumn = scenario.table.value.name
+            val notNull = if (scenario.table.value.columnType.nullable) "" else " NOT NULL"
+
+            exec("DROP TABLE IF EXISTS $table")
+            exec("CREATE TABLE $table (id BIGINT PRIMARY KEY, $valueColumn VARCHAR(40)$notNull)")
+            dialect.load(table, config.rows, scenario.fill).forEach { exec(it) }
+            exec("CREATE INDEX idx_$table ON $table (${scenario.indexColumns(dialect)})")
+            statement(dialect.analyze(table))
         }
     }
 
-    private fun prepare(database: Database, dialect: Dialect) {
+    private fun drop(database: Database, scenario: Scenario) {
         transaction(database) {
-            scenarios.forEach { scenario ->
-                val table = scenario.table.tableName
-                val valueColumn = scenario.table.value.name
-
-                exec("DROP TABLE IF EXISTS $table")
-                exec("CREATE TABLE $table (id BIGINT PRIMARY KEY, $valueColumn VARCHAR(40) NOT NULL)")
-                dialect.load(table, config.rows, scenario.fill).forEach { exec(it) }
-                exec("CREATE INDEX idx_$table ON $table (${scenario.indexColumns})")
-                statement(dialect.analyze(table))
-            }
-        }
-    }
-
-    private fun drop(database: Database) {
-        transaction(database) {
-            scenarios.forEach { exec("DROP TABLE IF EXISTS ${it.table.tableName}") }
+            exec("DROP TABLE IF EXISTS ${scenario.table.tableName}")
         }
     }
 
@@ -94,8 +93,8 @@ internal class BenchmarkRunner(private val config: BenchmarkConfig, private val 
         val cursor = cursorBefore(scenario, offset)
         val sort = "${scenario.table.value.name},${scenario.direction.name.lowercase()}"
         val offsetPage = timed(config) { offsetIds(scenario, offset) }
-        val normalPage = timed(config) { cursorIds(scenario, normal, cursor, sort) }
-        val fastPage = timed(config) { cursorIds(scenario, fast, cursor, sort) }
+        val normalPage = timed(config) { cursorIds(scenario, pagination(scenario, PredicateMode.NORMAL), cursor, sort) }
+        val fastPage = timed(config) { cursorIds(scenario, pagination(scenario, PredicateMode.FAST), cursor, sort) }
 
         check(normalPage.ids == offsetPage.ids && fastPage.ids == offsetPage.ids) {
             "${scenario.title}: the cursor pages at offset $offset are not the rows the OFFSET query returns."
@@ -108,7 +107,7 @@ internal class BenchmarkRunner(private val config: BenchmarkConfig, private val 
         val table = scenario.table
 
         return table.selectAll()
-            .orderBy(table.value to orderOf(scenario.direction), table.id to SortOrder.ASC)
+            .orderBy(table.value to orderOf(scenario), table.id to SortOrder.ASC)
             .limit(config.pageSize)
             .offset(offset.toLong())
             .map { it[table.id] }
@@ -126,7 +125,7 @@ internal class BenchmarkRunner(private val config: BenchmarkConfig, private val 
     private fun cursorBefore(scenario: Scenario, offset: Int): String {
         val table = scenario.table
         val last = table.selectAll()
-            .orderBy(table.value to orderOf(scenario.direction), table.id to SortOrder.ASC)
+            .orderBy(table.value to orderOf(scenario), table.id to SortOrder.ASC)
             .limit(1)
             .offset(offset - 1L)
             .single()
@@ -135,13 +134,22 @@ internal class BenchmarkRunner(private val config: BenchmarkConfig, private val 
             SortCursorAnchor("${table.tableName}.id", SortDirection.ASC, last[table.id].toString())
         )
 
-        return DefaultSortCursorSerializer.serialize(SortCursor(normal.config.cursorVersion, anchors))
+        return DefaultSortCursorSerializer.serialize(SortCursor(PaginationConfig().cursorVersion, anchors))
     }
 }
 
-private fun orderOf(direction: SortDirection): SortOrder = when (direction) {
-    SortDirection.ASC -> SortOrder.ASC
-    SortDirection.DESC -> SortOrder.DESC
+/** The order of the scenario's sort column, with its nulls placed explicitly when it has any. */
+private fun orderOf(scenario: Scenario): SortOrder = when (scenario.direction) {
+    SortDirection.ASC -> when (scenario.nullSortOrder) {
+        null -> SortOrder.ASC
+        NullSortOrder.NULLS_FIRST -> SortOrder.ASC_NULLS_FIRST
+        NullSortOrder.NULLS_LAST -> SortOrder.ASC_NULLS_LAST
+    }
+    SortDirection.DESC -> when (scenario.nullSortOrder) {
+        null -> SortOrder.DESC
+        NullSortOrder.NULLS_FIRST -> SortOrder.DESC_NULLS_FIRST
+        NullSortOrder.NULLS_LAST -> SortOrder.DESC_NULLS_LAST
+    }
 }
 
 /** Runs [block] through the warm-up, then times it, and reports the median with the rows it returned. */

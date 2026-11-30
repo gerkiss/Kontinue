@@ -12,35 +12,29 @@ internal interface OrderByBuilder {
 }
 
 /**
- * One term per sort, in plan order and in the sort's own direction. A nullable field is preceded by
- * its null flag, which [nullFlagSpecBuilder] builds from [PaginationConfig.nullSortOrder], so the null
- * rows are placed on one definite side of the others whatever the dialect would do.
+ * One term per sort, in plan order and in the sort's own direction. A nullable field's term also
+ * places its null rows, as [PaginationConfig.nullSortOrder] says, whatever the dialect would do on
+ * its own. Exposed writes that the way the dialect allows: `NULLS FIRST` or `NULLS LAST` where the
+ * dialect has them, the plain direction where it already places nulls there, and an extra sort key
+ * that sorts the nulls apart otherwise.
  *
- * The null flag has to come out the same way here and in [WhereClauseBuilder], or the ORDER BY and
- * the WHERE clause would disagree about where the null rows sit and paging would skip them.
- * Both default to [DefaultNullFlagSpecBuilder], which is what keeps the two sides in step.
+ * The null rows have to sit in the same place here and in [WhereClauseBuilder], or the ORDER BY and
+ * the WHERE clause would disagree about which rows come after the cursor and paging would skip them.
+ * Both read [PaginationConfig.nullSortOrder] for it.
  */
-internal class DefaultOrderByBuilder(
-    private val nullFlagSpecBuilder: NullFlagSpecBuilder = DefaultNullFlagSpecBuilder
-) : OrderByBuilder {
+internal class DefaultOrderByBuilder : OrderByBuilder {
 
     override fun build(
         config: PaginationConfig,
         plan: BoundSortPlan
-    ): List<OrderByEntry> = buildList(plan.fields.size * 2) {
-        for (sortField in plan.fields) {
-            val reference = sortField.field.reference.exposedColumnReference()
-
-            if (reference.isNullable) {
-                val nullFlagSpec = nullFlagSpecBuilder.build(
-                    column = reference.column,
-                    sortOrder = config.nullSortOrder,
-                    pivotValue = null
-                )
-                add(OrderByEntry(nullFlagSpec.expression, nullFlagSpec.direction.toSortOrder()))
-            }
-
-            add(OrderByEntry(reference.column, sortField.sort.direction.toSortOrder()))
+    ): List<OrderByEntry> = plan.fields.map { sortField ->
+        val reference = sortField.field.reference.exposedColumnReference()
+        val sortOrder = if (reference.isNullable) {
+            sortField.sort.direction.toSortOrder(config.nullSortOrder)
+        } else {
+            sortField.sort.direction.toSortOrder()
         }
+
+        OrderByEntry(reference.column, sortOrder)
     }
 }

@@ -1,11 +1,15 @@
 package io.github.gerkiss.kontinue.benchmark
 
+import io.github.gerkiss.kontinue.core.NullSortOrder
 import io.github.gerkiss.kontinue.core.SortDirection
 
 /**
  * One way of paging a benchmark [table], and the pages to time it at.
  *
- * @param indexColumns The index the database is given, matching the order the pages are read in
+ * @param nullSortOrder Where the null rows go, for a [table] whose sort column is nullable; null for
+ * one whose column holds a value in every row
+ * @param indexColumns The index the database is given, matching the order the pages are read in as
+ * closely as the database can declare it
  * @param offsets Where the timed pages start, as the number of rows before them
  */
 internal class Scenario(
@@ -13,8 +17,9 @@ internal class Scenario(
     val table: BenchmarkTable,
     val direction: SortDirection,
     val fill: Fill,
-    val indexColumns: String,
-    val offsets: (rows: Int, pageSize: Int) -> List<Int>
+    val indexColumns: (Dialect) -> String,
+    val offsets: (rows: Int, pageSize: Int) -> List<Int>,
+    val nullSortOrder: NullSortOrder? = null
 )
 
 private const val SHALLOW_PERCENT = 2
@@ -44,15 +49,73 @@ private fun insideTheMiddleGroup(rows: Int, pageSize: Int): List<Int> {
     return offsets.map { maxOf(it, pageSize) }.distinct()
 }
 
+private const val BEFORE_THE_NULLS_FIRST_BOUNDARY_PERCENT = 19
+private const val HALF_PERCENT = 50
+private const val BEFORE_THE_NULLS_LAST_BOUNDARY_PERCENT = 79
+private const val AFTER_THE_NULLS_LAST_BOUNDARY_PERCENT = 81
+
+/**
+ * Pages on both sides of the boundary between the null rows and the others, and the deepest page.
+ * A fifth of the rows is null ([Fill.NULLABLE_TITLE]), so with the nulls first the pages at 2% and
+ * 19% are inside them, and with the nulls last the pages at 81% and the last one are. The pages at
+ * 79% and 81% are the deepest ones just before and after the boundary of nulls placed last.
+ */
+private fun acrossTheNullBoundary(rows: Int, pageSize: Int): List<Int> {
+    val pages = rows / pageSize
+    val pageNumbers = listOf(
+        share(pages, SHALLOW_PERCENT),
+        share(pages, BEFORE_THE_NULLS_FIRST_BOUNDARY_PERCENT),
+        share(pages, HALF_PERCENT),
+        share(pages, BEFORE_THE_NULLS_LAST_BOUNDARY_PERCENT),
+        share(pages, AFTER_THE_NULLS_LAST_BOUNDARY_PERCENT),
+        pages - 1
+    )
+
+    return pageNumbers.map { maxOf(it, 1) * pageSize }.distinct()
+}
+
+private fun nullableScenario(
+    table: NullableTextTable,
+    direction: SortDirection,
+    nullSortOrder: NullSortOrder
+): Scenario {
+    val directionName = direction.name.lowercase()
+    val nullsName = when (nullSortOrder) {
+        NullSortOrder.NULLS_FIRST -> "nulls first"
+        NullSortOrder.NULLS_LAST -> "nulls last"
+    }
+
+    return Scenario(
+        title = "${directionName.replaceFirstChar { it.uppercase() }}ending by a nullable title, $nullsName",
+        table = table,
+        direction = direction,
+        fill = Fill.NULLABLE_TITLE,
+        indexColumns = { dialect -> "title ${direction.name}${dialect.indexNullOrdering(nullSortOrder)}, id" },
+        offsets = ::acrossTheNullBoundary,
+        nullSortOrder = nullSortOrder
+    )
+}
+
 internal val scenarios = listOf(
-    Scenario("Ascending by a title", AscendingTable, SortDirection.ASC, Fill.TITLE, "title, id", ::depths),
-    Scenario("Descending by a title", DescendingTable, SortDirection.DESC, Fill.TITLE, "title DESC, id", ::depths),
+    Scenario("Ascending by a title", AscendingTable, SortDirection.ASC, Fill.TITLE, { "title, id" }, ::depths),
+    Scenario(
+        "Descending by a title",
+        DescendingTable,
+        SortDirection.DESC,
+        Fill.TITLE,
+        { "title DESC, id" },
+        ::depths
+    ),
     Scenario(
         "Ascending by a column with three values",
         StatusTable,
         SortDirection.ASC,
         Fill.STATUS,
-        "status, id",
+        { "status, id" },
         ::insideTheMiddleGroup
-    )
+    ),
+    nullableScenario(NullableAscNullsLastTable, SortDirection.ASC, NullSortOrder.NULLS_LAST),
+    nullableScenario(NullableAscNullsFirstTable, SortDirection.ASC, NullSortOrder.NULLS_FIRST),
+    nullableScenario(NullableDescNullsLastTable, SortDirection.DESC, NullSortOrder.NULLS_LAST),
+    nullableScenario(NullableDescNullsFirstTable, SortDirection.DESC, NullSortOrder.NULLS_FIRST)
 )

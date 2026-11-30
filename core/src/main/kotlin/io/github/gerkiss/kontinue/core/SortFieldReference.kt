@@ -8,8 +8,8 @@ package io.github.gerkiss.kontinue.core
  * [SortFieldReferenceResolver] to read a row, and to the integration's own query building to order
  * and compare by. That is what keeps core free of any one framework's notion of a column.
  *
- * Only [isNullable] matters to core, because it decides whether the field needs a null flag in
- * the ordering, and whether a null pivot value is a legal cursor anchor or a corrupt one.
+ * Only [isNullable] matters to core, because it decides whether the field's null rows have to be
+ * placed in the ordering, and whether a null pivot value is a legal cursor anchor or a corrupt one.
  */
 public interface SortFieldReference<T : Comparable<T>> {
 

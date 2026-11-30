@@ -3,9 +3,9 @@ package io.github.gerkiss.kontinue.core
 /**
  * One term of a lexicographic comparison, expressed in the framework's own predicate type [P].
  *
- * A framework integration implements this over its columns. One sort field may need more than one
- * component: a nullable column contributes a flag saying whether the value is null, and then the
- * value itself, because a plain `column > pivot` would silently drop the null rows.
+ * A framework integration implements this over its columns. A nullable column has to account for its
+ * null rows in both predicates, because a plain `column > pivot` is never true for a null and would
+ * silently drop them.
  */
 public interface ComparableComponent<P : Any> {
 
@@ -16,10 +16,10 @@ public interface ComparableComponent<P : Any> {
      * Returns the predicate that this component's value comes strictly after the pivot row's.
      *
      * Returns null when there is no such comparison to make, which is not the same as a comparison
-     * that happens to be false. The case that produces it is a pivot value of null: nothing is strictly
-     * after null, and in SQL `column > NULL` is unknown rather than false. Such a component orders
-     * nothing on its own, and so contributes no term of its own to the predicate — but its [eq]
-     * still prefixes every term that follows, because rows matching it are ordered by what comes
+     * that happens to be false. The case that produces it is a pivot that nothing follows on this
+     * component, such as a null pivot whose null rows are placed after every value. Such a component
+     * orders nothing on its own, and so contributes no term of its own to the predicate — but its
+     * [eq] still prefixes every term that follows, because rows matching it are ordered by what comes
      * after it.
      */
     public fun after(): P?
@@ -72,14 +72,13 @@ public interface LexicographicPredicateBuilder<P : Any> {
  * [ComparableComponent.eq] still prefixes every term after it. When no term survives, the result is
  * null.
  *
- * For an ordering of `name ASC` and `score ASC NULLS_LAST`, where `score` is nullable and the pivot
- * row holds `('Alice', 3.14)`, the components are the name, then the score's null flag, then the
- * score, and the predicate is:
+ * For an ordering of `name ASC`, `score ASC NULLS_LAST` and `id ASC`, where `score` is nullable and
+ * the pivot row holds `('Alice', 3.14, 7)`, the predicate is:
  *
  * ```sql
  * name > 'Alice'
- * OR (name = 'Alice' AND scoreNullFlag > 0)
- * OR (name = 'Alice' AND scoreNullFlag = 0 AND score > 3.14)
+ * OR (name = 'Alice' AND (score > 3.14 OR score IS NULL))
+ * OR (name = 'Alice' AND score = 3.14 AND id > 7)
  * ```
  */
 public class DefaultLexicographicPredicateBuilder<P : Any>(

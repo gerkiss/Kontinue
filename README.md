@@ -207,11 +207,11 @@ ORDER BY books.title DESC, books.id ASC
 LIMIT 3
 ```
 
-For a nullable field, such as `price`, a [null flag](#sort-by-nullable-fields) comes first:
+For a nullable field, such as `price`, the [null rows](#sort-by-nullable-fields) are placed explicitly:
 
 ```sql
 SELECT books.id, books.title, books.price FROM books
-ORDER BY CASE WHEN books.price IS NULL THEN 1 ELSE 0 END ASC, books.price DESC, books.id ASC
+ORDER BY books.price DESC NULLS LAST, books.id ASC
 LIMIT 3
 ```
 
@@ -335,8 +335,8 @@ How Kontinue writes the condition that continues from a cursor. Both modes retur
 
 - `NORMAL` — the cursor's condition only.
 - `FAST` — the cursor's condition, led by a redundant bound on the first sort field (`>=` the cursor's
-  value when ascending, `<=` when descending) that the database can seek on. It isn't applied when that
-  field is nullable.
+  value when ascending, `<=` when descending) that the database can seek on. A nullable field gets it
+  only when the cursor is on a value and [`nullSortOrder`](#nullsortorder) is `NULLS_FIRST`.
 
 > [!NOTE]
 > **Default value:** `PredicateMode.NORMAL`
@@ -544,18 +544,21 @@ query, and non-nullable.
 Clients can sort by nullable fields. To reject those sorts, set
 [`nullableSortFieldPolicy`](#nullablesortfieldpolicy) to `ERROR`.
 
-A cursor's condition, such as `books.price < 8.0`, is never true for a null, so on its own it would stop
-before the null rows. Kontinue sorts by a null flag first, which turns the null into a 0 or 1 the
-condition can compare:
+[`nullSortOrder`](#nullsortorder) puts the null rows first or last, and the `ORDER BY` says so:
 
 ```sql
-CASE WHEN books.price IS NULL THEN 1 ELSE 0 END
+ORDER BY books.price DESC NULLS LAST, books.id ASC
 ```
 
-[`nullSortOrder`](#nullsortorder) puts the null rows first or last.
+A cursor's condition, such as `books.price < 8.0`, is never true for a null, so on its own it would stop
+before the null rows. Kontinue adds them where they belong:
 
-> [!NOTE]
-> An index on `price` doesn't contain the flag, so the database can't use it for this sort.
+```sql
+WHERE (books.price < 8.0) OR (books.price IS NULL) OR ((books.price = 8.0) AND (books.id > 3))
+```
+
+> [!TIP]
+> An index serves the sort when it places the nulls the same way, such as `(price DESC NULLS LAST, id)`.
 
 ### Page metadata
 
@@ -775,15 +778,36 @@ default configuration on an Apple M1 with 16 GB of RAM, with an index that match
 
 | Database | Sorted by | Page | `OFFSET` | Normal mode | Fast mode |
 | --- | --- | ---: | ---: | ---: | ---: |
-| H2 2.5.252 | title, ascending | 50,000 | 25.8 | 52.6 | 0.30 |
-| H2 2.5.252 | title, descending | 50,000 | 26.2 | 56.0 | 0.18 |
-| H2 2.5.252 | a column with three values | 30,001 | 19.7 | 37.9 | 21.4 |
-| PostgreSQL 17.12 | title, ascending | 50,000 | 75.2 | 106.7 | 0.24 |
-| PostgreSQL 17.12 | title, descending | 50,000 | 72.9 | 104.6 | 0.22 |
-| PostgreSQL 17.12 | a column with three values | 30,001 | 44.1 | 66.9 | 31.8 |
-| MySQL 8.4.9 | title, ascending | 50,000 | 88.5 | 0.39 | 0.38 |
-| MySQL 8.4.9 | title, descending | 50,000 | 88.4 | 0.30 | 0.32 |
-| MySQL 8.4.9 | a column with three values | 30,001 | 50.1 | 0.33 | 0.33 |
+| H2 2.5.252 | title, ascending | 50,000 | 37.7 | 68.1 | 0.32 |
+| H2 2.5.252 | title, descending | 50,000 | 57.8 | 85.9 | 0.19 |
+| H2 2.5.252 | a column with three values | 30,001 | 22.0 | 36.4 | 20.8 |
+| PostgreSQL 17.12 | title, ascending | 50,000 | 73.7 | 104.8 | 0.22 |
+| PostgreSQL 17.12 | title, descending | 50,000 | 70.5 | 101.9 | 0.18 |
+| PostgreSQL 17.12 | a column with three values | 30,001 | 41.7 | 64.6 | 30.8 |
+| MySQL 8.4.9 | title, ascending | 50,000 | 87.6 | 0.41 | 0.40 |
+| MySQL 8.4.9 | title, descending | 50,000 | 87.5 | 0.29 | 0.31 |
+| MySQL 8.4.9 | a column with three values | 30,001 | 49.2 | 0.30 | 0.34 |
+
+Sorted by a nullable title, with a fifth of the rows null, a page lands among the values or among the
+nulls:
+
+| Database | Sorted by | Page | `OFFSET` | Normal mode | Fast mode |
+| --- | --- | ---: | ---: | ---: | ---: |
+| H2 2.5.252 | nullable title, ascending, nulls last | 39,501 (values) | 25.1 | 63.3 | 62.3 |
+| H2 2.5.252 | nullable title, ascending, nulls last | 50,000 (nulls) | 30.6 | 0.10 | 0.08 |
+| H2 2.5.252 | nullable title, ascending, nulls first | 9,501 (nulls) | 6.8 | 24.6 | 24.6 |
+| H2 2.5.252 | nullable title, ascending, nulls first | 50,000 (values) | 36.1 | 80.8 | 0.07 |
+| PostgreSQL 17.12 | nullable title, ascending, nulls last | 39,501 (values) | 55.5 | 84.4 | 84.5 |
+| PostgreSQL 17.12 | nullable title, ascending, nulls last | 50,000 (nulls) | 74.2 | 0.14 | 0.13 |
+| PostgreSQL 17.12 | nullable title, ascending, nulls first | 9,501 (nulls) | 17.4 | 20.0 | 20.1 |
+| PostgreSQL 17.12 | nullable title, ascending, nulls first | 50,000 (values) | 74.2 | 103.0 | 0.15 |
+| MySQL 8.4.9 | nullable title, ascending, nulls last | 39,501 (values) | 336.4 | 34.5 | 34.5 |
+| MySQL 8.4.9 | nullable title, ascending, nulls last | 50,000 (nulls) | 343.6 | 0.27 | 0.26 |
+| MySQL 8.4.9 | nullable title, ascending, nulls first | 9,501 (nulls) | 15.1 | 0.31 | 0.26 |
+| MySQL 8.4.9 | nullable title, ascending, nulls first | 50,000 (values) | 87.6 | 0.26 | 0.30 |
+
+Fast mode bounds a nullable first column only when its nulls come first, so with the nulls last its
+value pages run as in Normal mode.
 
 Absolute times depend on the machine: compare the modes within a row, not the databases with each other.
 To run it on your own databases:
@@ -794,6 +818,8 @@ To run it on your own databases:
 
 Enable the databases in `benchmark/benchmark.properties`; H2 needs no setup. The run creates its own
 tables and drops them afterwards, so point it at an empty database.
+
+Every scenario at every measured page: [docs/BENCHMARK.md](docs/BENCHMARK.md).
 
 ### Why the modes differ
 

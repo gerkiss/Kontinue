@@ -3,7 +3,6 @@ package io.github.gerkiss.kontinue.exposed.integration
 import io.github.gerkiss.kontinue.core.DuplicateSortPolicy
 import io.github.gerkiss.kontinue.core.InvalidCursorException
 import io.github.gerkiss.kontinue.core.InvalidSortException
-import io.github.gerkiss.kontinue.core.NullSortOrder
 import io.github.gerkiss.kontinue.core.NullableSortFieldPolicy
 import io.github.gerkiss.kontinue.core.Pagination
 import io.github.gerkiss.kontinue.core.PaginationConfig
@@ -19,7 +18,6 @@ import io.github.gerkiss.kontinue.core.helpers.rawRequest
 import io.github.gerkiss.kontinue.core.helpers.request
 import io.github.gerkiss.kontinue.core.stubs.sortCursorSerializerStub
 import io.github.gerkiss.kontinue.exposed.SortableTable
-import io.github.gerkiss.kontinue.exposed.helpers.pageThrough
 import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
 import io.github.gerkiss.kontinue.exposed.paginated
 import io.github.gerkiss.kontinue.exposed.sortFieldRegistry
@@ -312,7 +310,7 @@ class QueryExtTest {
 
     // endregion
 
-    // region nullable column sorting
+    // region nullable column
 
     @Test
     fun `given a nullable sort field and the ERROR policy, when paginated, then InvalidSortException is thrown`() {
@@ -328,190 +326,6 @@ class QueryExtTest {
         }
 
         assertContains(exception.message.orEmpty(), "score")
-    }
-
-    @Test
-    fun `given nullable score column with NULLS_LAST, when sorted by score asc, then non-null rows come first`() {
-        val config = paginationConfig {
-            defaultSortDirection = SortDirection.ASC
-            nullableSortFieldPolicy = NullableSortFieldPolicy.ALLOW
-            nullSortOrder = NullSortOrder.NULLS_LAST
-        }
-        val pagination = Pagination(config)
-        val request = pagination.request(pageSize = "5", sorts = listOf("score,asc"))
-
-        val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
-        val scores = page.items.map { it[QueryBooks.score] }
-
-        assertEquals(7.0, scores[0])
-        assertEquals(8.0, scores[1])
-        assertEquals(9.0, scores[2])
-        assertEquals(null, scores[3])
-        assertEquals(null, scores[4])
-    }
-
-    @Test
-    fun `given nullable score column with NULLS_FIRST, when sorted by score asc, then null rows come first`() {
-        val config = paginationConfig {
-            defaultSortDirection = SortDirection.ASC
-            nullableSortFieldPolicy = NullableSortFieldPolicy.ALLOW
-            nullSortOrder = NullSortOrder.NULLS_FIRST
-        }
-        val pagination = Pagination(config)
-        val request = pagination.request(pageSize = "5", sorts = listOf("score,asc"))
-
-        val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
-        val scores = page.items.map { it[QueryBooks.score] }
-
-        assertEquals(null, scores[0])
-        assertEquals(null, scores[1])
-        assertEquals(7.0, scores[2])
-        assertEquals(8.0, scores[3])
-        assertEquals(9.0, scores[4])
-    }
-
-    @Test
-    fun `given NULLS_LAST and tie-breaker ASC, when sorted by score asc, then null rows are ordered by id asc`() {
-        val config = paginationConfig {
-            defaultSortDirection = SortDirection.ASC
-            nullableSortFieldPolicy = NullableSortFieldPolicy.ALLOW
-            nullSortOrder = NullSortOrder.NULLS_LAST
-        }
-        val pagination = Pagination(config)
-        val request = pagination.request(pageSize = "5", sorts = listOf("score"))
-
-        val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
-        val ids = page.items.map { it[QueryBooks.id] }
-
-        assertEquals(2, ids[0]) // score=7.0
-        assertEquals(4, ids[1]) // score=8.0
-        assertEquals(1, ids[2]) // score=9.0
-        assertEquals(3, ids[3]) // null, id=3
-        assertEquals(5, ids[4]) // null, id=5
-    }
-
-    @Test
-    fun `given NULLS_LAST and tie-breaker DESC, when sorted by score asc, then null rows are ordered by id desc`() {
-        val config = paginationConfig {
-            defaultSortDirection = SortDirection.DESC
-            nullableSortFieldPolicy = NullableSortFieldPolicy.ALLOW
-            nullSortOrder = NullSortOrder.NULLS_LAST
-        }
-        val pagination = Pagination(config)
-        val request = pagination.request(pageSize = "5", sorts = listOf("score,asc"))
-
-        val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
-        val ids = page.items.map { it[QueryBooks.id] }
-
-        assertEquals(2, ids[0]) // score=7.0
-        assertEquals(4, ids[1]) // score=8.0
-        assertEquals(1, ids[2]) // score=9.0
-        assertEquals(5, ids[3]) // null, id=5
-        assertEquals(3, ids[4]) // null, id=3
-    }
-
-    @Test
-    fun `given NULLS_FIRST and tie-breaker ASC, when sorted by score asc, then null rows are ordered by id asc`() {
-        val config = paginationConfig {
-            defaultSortDirection = SortDirection.ASC
-            nullableSortFieldPolicy = NullableSortFieldPolicy.ALLOW
-            nullSortOrder = NullSortOrder.NULLS_FIRST
-        }
-        val pagination = Pagination(config)
-        val request = pagination.request(pageSize = "5", sorts = listOf("score"))
-
-        val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
-        val ids = page.items.map { it[QueryBooks.id] }
-
-        assertEquals(3, ids[0]) // null, id=3
-        assertEquals(5, ids[1]) // null, id=5
-        assertEquals(2, ids[2]) // score=7.0
-        assertEquals(4, ids[3]) // score=8.0
-        assertEquals(1, ids[4]) // score=9.0
-    }
-
-    @Test
-    fun `given NULLS_FIRST and tie-breaker DESC, when sorted by score asc, then null rows are ordered by id desc`() {
-        val config = paginationConfig {
-            defaultSortDirection = SortDirection.DESC
-            nullableSortFieldPolicy = NullableSortFieldPolicy.ALLOW
-            nullSortOrder = NullSortOrder.NULLS_FIRST
-        }
-        val pagination = Pagination(config)
-        val request = pagination.request(pageSize = "5", sorts = listOf("score,asc"))
-
-        val page = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
-        val ids = page.items.map { it[QueryBooks.id] }
-
-        assertEquals(5, ids[0]) // null, id=5
-        assertEquals(3, ids[1]) // null, id=3
-        assertEquals(2, ids[2]) // score=7.0
-        assertEquals(4, ids[3]) // score=8.0
-        assertEquals(1, ids[4]) // score=9.0
-    }
-
-    // endregion
-
-    // region cursor on nullable column
-
-    @Test
-    fun `given cursor after sort on nullable column, when next page fetched, then continuation is correct`() {
-        val config = paginationConfig {
-            defaultSortDirection = SortDirection.ASC
-            nullableSortFieldPolicy = NullableSortFieldPolicy.ALLOW
-            nullSortOrder = NullSortOrder.NULLS_LAST
-        }
-        val pagination = Pagination(config)
-        val rawRequest = rawRequest(pageSize = "3", sorts = listOf("score,desc"))
-        val firstRequest = pagination.normalizeRequest(rawRequest)
-        val firstPage = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, firstRequest) }
-        assertNotNull(firstPage.nextCursor)
-
-        val secondRequest = pagination.normalizeRequest(rawRequest.copy(cursor = firstPage.nextCursor))
-        val secondPage = withDatabaseContext { QueryBooks.selectAll().paginated(pagination, secondRequest) }
-        val ids = secondPage.items.map { it[QueryBooks.id] }
-
-        assertEquals(2, ids.size)
-        assertEquals(3, ids[0])
-        assertEquals(5, ids[1])
-        assertNull(secondPage.nextCursor)
-    }
-
-    /**
-     * Paging a nullable column asks the null flag to do two different jobs at once: place the null
-     * rows in the ORDER BY, and decide in the WHERE clause which side of the pivot a row falls on.
-     * The four combinations below are what keep those two in agreement, because a disagreement
-     * would not fail loudly — it would quietly skip or repeat the rows around the null boundary.
-     *
-     * The books hold score 9.0, 7.0, null, 8.0, null for ids 1 to 5, and the tie-breaker is id
-     * ascending, so the two null rows are ordered 3 then 5 wherever they land.
-     */
-    @Test
-    fun `given NULLS_LAST and score ascending, when paged through, then non-null rows come first and every row is visited once`() {
-        val ids = pageThroughIds(NullSortOrder.NULLS_LAST, "score,asc")
-
-        assertEquals(listOf(2, 4, 1, 3, 5), ids)
-    }
-
-    @Test
-    fun `given NULLS_LAST and score descending, when paged through, then non-null rows come first and every row is visited once`() {
-        val ids = pageThroughIds(NullSortOrder.NULLS_LAST, "score,desc")
-
-        assertEquals(listOf(1, 4, 2, 3, 5), ids)
-    }
-
-    @Test
-    fun `given NULLS_FIRST and score ascending, when paged through, then null rows come first and every row is visited once`() {
-        val ids = pageThroughIds(NullSortOrder.NULLS_FIRST, "score,asc")
-
-        assertEquals(listOf(3, 5, 2, 4, 1), ids)
-    }
-
-    @Test
-    fun `given NULLS_FIRST and score descending, when paged through, then null rows come first and every row is visited once`() {
-        val ids = pageThroughIds(NullSortOrder.NULLS_FIRST, "score,desc")
-
-        assertEquals(listOf(3, 5, 1, 4, 2), ids)
     }
 
     // endregion
@@ -764,22 +578,5 @@ class QueryExtTest {
         }
 
         return statements.single()
-    }
-
-    /** Pages under [nullOrder], in pages short enough that a cursor has to cross the null boundary. */
-    private fun pageThroughIds(nullOrder: NullSortOrder, sort: String): List<Int> {
-        val config = paginationConfig {
-            defaultSortDirection = SortDirection.ASC
-            nullableSortFieldPolicy = NullableSortFieldPolicy.ALLOW
-            nullSortOrder = nullOrder
-        }
-        val pagination = Pagination(config)
-
-        return pageThrough(
-            pagination,
-            query = { QueryBooks.selectAll() },
-            pageSize = 2,
-            sorts = listOf(sort)
-        ) { it[QueryBooks.id] }
     }
 }

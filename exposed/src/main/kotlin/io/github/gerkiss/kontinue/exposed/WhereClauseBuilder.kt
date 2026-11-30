@@ -20,20 +20,17 @@ internal interface WhereClauseBuilder {
 }
 
 /**
- * Compares every sort of the plan against the pivot row and folds the comparisons with
- * [predicateBuilder]. A field that is not nullable is compared by its value, and a cursor that holds
- * no value for it is rejected with an [InvalidCursorException]. A nullable field is compared by its
- * null flag first, then by its value unless the pivot holds none.
+ * Compares every sort of the plan against the pivot row, one [ValueComponent] per sort, and folds the
+ * comparisons with [predicateBuilder]. A cursor that holds no value for a field that is not nullable
+ * is rejected with an [InvalidCursorException]. A nullable field's null rows are placed by
+ * [PaginationConfig.nullSortOrder], the same as on the ORDER BY side; see [DefaultOrderByBuilder] on
+ * why the two have to agree.
  *
- * With [PredicateMode.FAST] and a first sort field that is not nullable, the result is led by a
- * bound on that field, `>=` the pivot for ASC and `<=` for DESC. Every row the predicate admits
- * already satisfies it, so it selects nothing more; it is there because a database can start an
- * index range scan from a plain comparison and cannot from the predicate's OR chain alone. A nullable
- * first field orders by its null flag, which is not a column an index can serve, so it gets no
- * bound. [PredicateMode.NORMAL] returns the predicate alone.
- *
- * The null flag comes from [nullFlagSpecBuilder], the same as on the ORDER BY side; see
- * [DefaultOrderByBuilder] on why the two have to agree.
+ * With [PredicateMode.FAST] the result is led by the first sort's [ValueComponent.atOrAfter] bound,
+ * where it has one: `>=` the pivot for ASC and `<=` for DESC. Every row the predicate admits already
+ * satisfies it, so it selects nothing more; it is there because a database can start an index range
+ * scan from a plain comparison and cannot from the predicate's OR chain alone.
+ * [PredicateMode.NORMAL] returns the predicate alone.
  *
  * @param algebra Joins the bound to the predicate, and is what the default predicate builder folds
  * the components with
@@ -41,14 +38,13 @@ internal interface WhereClauseBuilder {
 internal class DefaultWhereClauseBuilder(
     private val algebra: PredicateAlgebra<Op<Boolean>> = ExposedPredicateAlgebra,
     private val predicateBuilder: LexicographicPredicateBuilder<Op<Boolean>> =
-        DefaultLexicographicPredicateBuilder(algebra),
-    private val nullFlagSpecBuilder: NullFlagSpecBuilder = DefaultNullFlagSpecBuilder
+        DefaultLexicographicPredicateBuilder(algebra)
 ) : WhereClauseBuilder {
 
     override fun build(config: PaginationConfig, plan: BoundSortPlan): Op<Boolean>? {
         val components = buildComparisonComponents(config, plan)
         val predicate = predicateBuilder.build(components) ?: return null
-        val bound = (components.firstOrNull() as? ValueComponent<*>)
+        val bound = components.firstOrNull()
             ?.takeIf { config.predicateMode == PredicateMode.FAST }
             ?.atOrAfter()
 
@@ -58,28 +54,13 @@ internal class DefaultWhereClauseBuilder(
     private fun buildComparisonComponents(
         config: PaginationConfig,
         plan: BoundSortPlan
-    ): List<ExposedComponent> = buildList(plan.fields.size * 2) {
-        for (sortField in plan.fields) {
-            val pivotValue = sortField.pivotValue
-
-            if (sortField.field.reference.isNullable) {
-                val reference = sortField.field.reference.exposedColumnReference()
-                val nullFlagSpec = nullFlagSpecBuilder.build(
-                    column = reference.column,
-                    sortOrder = config.nullSortOrder,
-                    pivotValue = pivotValue
-                )
-                add(NullComponent(nullFlagSpec))
-
-                if (pivotValue != null) add(ValueComponent(sortField))
-            } else {
-                if (!sortField.field.reference.isNullable && pivotValue == null)
-                    throw InvalidCursorException(
-                        "Cursor value for non-nullable field '${sortField.field.qualifiedName}' cannot be null."
-                    )
-
-                add(ValueComponent(sortField))
-            }
+    ): List<ValueComponent<*>> = plan.fields.map { sortField ->
+        if (!sortField.field.reference.isNullable && sortField.pivotValue == null) {
+            throw InvalidCursorException(
+                "Cursor value for non-nullable field '${sortField.field.qualifiedName}' cannot be null."
+            )
         }
+
+        ValueComponent(sortField, config.nullSortOrder)
     }
 }

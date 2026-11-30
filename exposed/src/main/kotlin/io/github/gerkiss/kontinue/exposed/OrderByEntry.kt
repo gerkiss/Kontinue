@@ -8,8 +8,7 @@ import org.jetbrains.exposed.v1.core.SortOrder
  *
  * Exposed's own `orderBy` takes `Pair<Expression<*>, SortOrder>`, which this becomes again at the
  * query boundary through [toExposedOrderBy]. Everything above that boundary works with named parts,
- * because a nullable sort field contributes two terms — its null flag and then the column itself —
- * and `first` / `second` says nothing about which of them is being looked at.
+ * because `first` / `second` says nothing about which of them is being looked at.
  */
 internal data class OrderByEntry(
     val expression: Expression<*>,
