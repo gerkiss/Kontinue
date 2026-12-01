@@ -310,16 +310,13 @@ class QueryExtTest {
 
     // endregion
 
-    // region nullable column
+    // region nullable field
 
     @Test
     fun `given a nullable sort field and the ERROR policy, when paginated, then InvalidSortException is thrown`() {
-        val config = paginationConfig {
-            defaultSortDirection = SortDirection.ASC
-            nullableSortFieldPolicy = NullableSortFieldPolicy.ERROR
-        }
+        val config = paginationConfig { nullableSortFieldPolicy = NullableSortFieldPolicy.ERROR }
         val pagination = Pagination(config)
-        val request = pagination.request(pageSize = "5", sorts = listOf("score,asc"))
+        val request = pagination.request(sorts = listOf("score,asc"))
 
         val exception = assertFailsWith<InvalidSortException> {
             withDatabaseContext { QueryBooks.selectAll().paginated(pagination, request) }
@@ -507,23 +504,17 @@ class QueryExtTest {
     // region predicate mode
 
     @Test
-    fun `given a cursor and the FAST predicate mode, when the next page is fetched, then the query is bounded on the first sort field`() {
-        val config = paginationConfig {
-            defaultSortDirection = SortDirection.ASC
-            predicateMode = PredicateMode.FAST
-        }
+    fun `given a cursor and the FAST predicate mode, when the next page is fetched, then the query carries a bound at the cursor`() {
+        val config = paginationConfig { predicateMode = PredicateMode.FAST }
 
         val sql = nextPageSql(config)
 
-        assertContains(sql, ">= 'Bravo'")
+        assertContains(sql, Regex(""">= \(?'Bravo'"""))
     }
 
     @Test
-    fun `given a cursor and the NORMAL predicate mode, when the next page is fetched, then the query is not bounded on the first sort field`() {
-        val config = paginationConfig {
-            defaultSortDirection = SortDirection.ASC
-            predicateMode = PredicateMode.NORMAL
-        }
+    fun `given a cursor and the NORMAL predicate mode, when the next page is fetched, then the query carries no bound`() {
+        val config = paginationConfig { predicateMode = PredicateMode.NORMAL }
 
         val sql = nextPageSql(config)
 

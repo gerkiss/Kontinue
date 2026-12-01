@@ -5,7 +5,8 @@
 ### Changes
 
 - Index support for nullable sort fields through native null ordering
-- Fast mode bounds a nullable first sort field when the cursor is on a value and the nulls come first
+- Fast mode support for nullable sort fields with nulls first
+- Index seek to the cursor's row through row value bounds on supported dialects
 
 ## 0.1.0 - 2026-11-28
 

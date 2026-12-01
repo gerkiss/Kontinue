@@ -10,6 +10,7 @@ datetime = "0.8.0"
 h2 = "2.5.252"
 postgresql = "42.7.14"
 mysql-connector = "26.10.0"
+sqlite-jdbc = "3.50.3.0"
 hikariCP = "7.1.0"
 kover = "0.9.11"
 ktlint = "14.2.0"
@@ -37,6 +38,7 @@ exposed-java-time = { group = "org.jetbrains.exposed", name = "exposed-java-time
 h2 = { group = "com.h2database", name = "h2", version.ref = "h2" }
 postgresql = { group = "org.postgresql", name = "postgresql", version.ref = "postgresql" }
 mysql-connector-j = { group = "com.mysql", name = "mysql-connector-j", version.ref = "mysql-connector" }
+sqlite-jdbc = { group = "org.xerial", name = "sqlite-jdbc", version.ref = "sqlite-jdbc" }
 hikariCP = { group = "com.zaxxer", name = "HikariCP", version.ref = "hikariCP" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serialization" }
 kotlinx-datetime = { group = "org.jetbrains.kotlinx", name = "kotlinx-datetime", version.ref = "datetime" }

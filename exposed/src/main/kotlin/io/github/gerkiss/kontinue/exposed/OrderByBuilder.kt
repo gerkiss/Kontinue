@@ -13,10 +13,8 @@ internal interface OrderByBuilder {
 
 /**
  * One term per sort, in plan order and in the sort's own direction. A nullable field's term also
- * places its null rows, as [PaginationConfig.nullSortOrder] says, whatever the dialect would do on
- * its own. Exposed writes that the way the dialect allows: `NULLS FIRST` or `NULLS LAST` where the
- * dialect has them, the plain direction where it already places nulls there, and an extra sort key
- * that sorts the nulls apart otherwise.
+ * places its null rows where [PaginationConfig.nullSortOrder] says, whatever the dialect would do on
+ * its own.
  *
  * The null rows have to sit in the same place here and in [WhereClauseBuilder], or the ORDER BY and
  * the WHERE clause would disagree about which rows come after the cursor and paging would skip them.

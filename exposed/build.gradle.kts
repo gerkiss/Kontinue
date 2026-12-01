@@ -21,5 +21,6 @@ dependencies {
     testImplementation(libs.exposed.java.time)
 
     testRuntimeOnly(libs.h2)
+    testRuntimeOnly(libs.sqlite.jdbc)
     testRuntimeOnly(libs.logback.classic)
 }

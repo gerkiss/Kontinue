@@ -7,11 +7,9 @@ import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greater
-import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.less
-import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.core.or
 
 /**
@@ -56,27 +54,8 @@ internal data class ValueComponent<T : Comparable<T>>(
         }
     }
 
-    /**
-     * Returns the one comparison that every row from the pivot onwards satisfies, such as
-     * `score >= 3.14` for `score ASC`, or null where there is none. A database can start an index
-     * range scan from it.
-     *
-     * There is none on a null pivot, and none when the null rows are placed last, because the rows
-     * from the pivot onwards are then values and nulls together.
-     */
-    fun atOrAfter(): Op<Boolean>? {
-        val pivot = field.pivotValue
-
-        return if (pivot == null || nullsLast) null else atOrBeyond(pivot)
-    }
-
     private fun beyond(pivot: T): Op<Boolean> = when (field.sort.direction) {
         SortDirection.ASC -> column.greater(pivot)
         SortDirection.DESC -> column.less(pivot)
-    }
-
-    private fun atOrBeyond(pivot: T): Op<Boolean> = when (field.sort.direction) {
-        SortDirection.ASC -> column.greaterEq(pivot)
-        SortDirection.DESC -> column.lessEq(pivot)
     }
 }

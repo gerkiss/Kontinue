@@ -21,6 +21,7 @@ dependencies {
     runtimeOnly(libs.h2)
     runtimeOnly(libs.postgresql)
     runtimeOnly(libs.mysql.connector.j)
+    runtimeOnly(libs.sqlite.jdbc)
 
     runtimeOnly(libs.logback.classic)
 

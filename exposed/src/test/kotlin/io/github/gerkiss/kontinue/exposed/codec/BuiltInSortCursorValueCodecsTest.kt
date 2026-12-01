@@ -4,8 +4,8 @@ import io.github.gerkiss.kontinue.core.InvalidCursorException
 import io.github.gerkiss.kontinue.exposed.helpers.ColumnTypeMatrixTable
 import io.github.gerkiss.kontinue.exposed.helpers.assertAll
 import io.github.gerkiss.kontinue.exposed.helpers.columnTypeMatrixCases
-import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
-import io.github.gerkiss.kontinue.exposed.helpers.withMysqlModeDatabaseContext
+import io.github.gerkiss.kontinue.exposed.helpers.withH2Context
+import io.github.gerkiss.kontinue.exposed.helpers.withH2MysqlModeContext
 import io.github.gerkiss.kontinue.exposed.sortField
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -58,10 +58,10 @@ class BuiltInSortCursorValueCodecsTest {
      */
     @Test
     fun `given the same value on two different dialects, when encoded, then the cursor text is identical`() {
-        val onH2 = withDatabaseContext { columnTypeMatrixCases.map { it.label to it.encode() } }
-        val onMysqlMode = withMysqlModeDatabaseContext { columnTypeMatrixCases.map { it.label to it.encode() } }
+        val onH2 = withH2Context { columnTypeMatrixCases.map { it.label to it.encode() } }
+        val onH2MysqlMode = withH2MysqlModeContext { columnTypeMatrixCases.map { it.label to it.encode() } }
 
-        val differing = onH2.zip(onMysqlMode)
+        val differing = onH2.zip(onH2MysqlMode)
             .filter { (h2, mysql) -> h2.second != mysql.second }
             .map { (h2, mysql) -> "  - ${h2.first}: H2 encoded '${h2.second}', MySQL mode encoded '${mysql.second}'" }
 
@@ -74,7 +74,7 @@ class BuiltInSortCursorValueCodecsTest {
      */
     @Test
     fun `given a uuid value on MySQL mode, when encoded, then the cursor text is hex-and-dash rather than an array identity`() {
-        val encoded = withMysqlModeDatabaseContext {
+        val encoded = withH2MysqlModeContext {
             columnTypeMatrixCases.first { it.columnName == "uuid_value" }.encode()
         }
 

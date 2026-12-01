@@ -20,17 +20,14 @@ internal interface WhereClauseBuilder {
 }
 
 /**
- * Compares every sort of the plan against the pivot row, one [ValueComponent] per sort, and folds the
+ * Compares every sort of the plan against the pivot row, one [ValueComponent] each, and folds the
  * comparisons with [predicateBuilder]. A cursor that holds no value for a field that is not nullable
  * is rejected with an [InvalidCursorException]. A nullable field's null rows are placed by
- * [PaginationConfig.nullSortOrder], the same as on the ORDER BY side; see [DefaultOrderByBuilder] on
- * why the two have to agree.
+ * [PaginationConfig.nullSortOrder], as on the ORDER BY side; see [DefaultOrderByBuilder] on why the
+ * two have to agree.
  *
- * With [PredicateMode.FAST] the result is led by the first sort's [ValueComponent.atOrAfter] bound,
- * where it has one: `>=` the pivot for ASC and `<=` for DESC. Every row the predicate admits already
- * satisfies it, so it selects nothing more; it is there because a database can start an index range
- * scan from a plain comparison and cannot from the predicate's OR chain alone.
- * [PredicateMode.NORMAL] returns the predicate alone.
+ * [PredicateMode.NORMAL] returns the predicate alone. [PredicateMode.FAST] leads it with the
+ * [FastBound] that [FastBound.over] builds for the plan, and returns it alone where none is built.
  *
  * @param algebra Joins the bound to the predicate, and is what the default predicate builder folds
  * the components with
@@ -44,11 +41,11 @@ internal class DefaultWhereClauseBuilder(
     override fun build(config: PaginationConfig, plan: BoundSortPlan): Op<Boolean>? {
         val components = buildComparisonComponents(config, plan)
         val predicate = predicateBuilder.build(components) ?: return null
-        val bound = components.firstOrNull()
-            ?.takeIf { config.predicateMode == PredicateMode.FAST }
-            ?.atOrAfter()
+        if (config.predicateMode != PredicateMode.FAST) return predicate
 
-        return if (bound == null) predicate else algebra.and(bound, predicate)
+        val bound = FastBound.over(plan.fields, config.nullSortOrder) ?: return predicate
+
+        return algebra.and(bound, predicate)
     }
 
     private fun buildComparisonComponents(

@@ -55,3 +55,6 @@ internal object NullableDescNullsLastTable : NullableTextTable("kontinue_bench_n
 
 /** Read in descending order on a nullable column, nulls first. */
 internal object NullableDescNullsFirstTable : NullableTextTable("kontinue_bench_null_desc_first", "title")
+
+/** Read in ascending order on a nullable column with only four values, nulls first. */
+internal object NullableGradeNullsFirstTable : NullableTextTable("kontinue_bench_null_grade_first", "grade")

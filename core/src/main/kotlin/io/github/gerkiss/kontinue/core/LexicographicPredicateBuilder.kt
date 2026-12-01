@@ -3,9 +3,8 @@ package io.github.gerkiss.kontinue.core
 /**
  * One term of a lexicographic comparison, expressed in the framework's own predicate type [P].
  *
- * A framework integration implements this over its columns. A nullable column has to account for its
- * null rows in both predicates, because a plain `column > pivot` is never true for a null and would
- * silently drop them.
+ * A framework integration implements this over its columns. For a nullable column both predicates
+ * account for the null rows, because a comparison with null is never true.
  */
 public interface ComparableComponent<P : Any> {
 
@@ -13,14 +12,13 @@ public interface ComparableComponent<P : Any> {
     public fun eq(): P
 
     /**
-     * Returns the predicate that this component's value comes strictly after the pivot row's.
+     * Returns the predicate that this component's value comes strictly after the pivot row's, or null
+     * when no row comes after the pivot on this component, as for a null pivot with the null rows
+     * placed last.
      *
-     * Returns null when there is no such comparison to make, which is not the same as a comparison
-     * that happens to be false. The case that produces it is a pivot that nothing follows on this
-     * component, such as a null pivot whose null rows are placed after every value. Such a component
-     * orders nothing on its own, and so contributes no term of its own to the predicate — but its
-     * [eq] still prefixes every term that follows, because rows matching it are ordered by what comes
-     * after it.
+     * Null is not a predicate that happens to be false. Such a component contributes no term of its
+     * own, but its [eq] still prefixes every term that follows, because the rows equal to the pivot
+     * on it are ordered by what comes after it.
      */
     public fun after(): P?
 }

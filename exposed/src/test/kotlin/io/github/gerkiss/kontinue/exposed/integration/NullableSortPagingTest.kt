@@ -322,7 +322,7 @@ class NullableSortPagingTest {
 
     // endregion
 
-    // region score then bonus
+    // region score then bonus, normal mode
 
     @Test
     fun `given score then bonus ascending, NULLS_LAST and the NORMAL predicate mode, when paged through, then every row is visited once in order`() {
@@ -353,6 +353,40 @@ class NullableSortPagingTest {
 
         assertEquals(listOf(5, 10, 2, 7, 3, 8, 6, 11, 4, 9, 1), ids)
     }
+
+    @Test
+    fun `given score then bonus descending, NULLS_LAST and the NORMAL predicate mode, when paged through, then every row is visited once in order`() {
+        val config = paginationConfig {
+            defaultSortDirection = SortDirection.ASC
+            nullableSortFieldPolicy = NullableSortFieldPolicy.ALLOW
+            nullSortOrder = NullSortOrder.NULLS_LAST
+            predicateMode = PredicateMode.NORMAL
+        }
+        val pagination = Pagination(config)
+
+        val ids = pageThroughIds(pagination, "score,desc", "bonus,desc")
+
+        assertEquals(listOf(1, 9, 4, 11, 6, 8, 3, 2, 7, 5, 10), ids)
+    }
+
+    @Test
+    fun `given score then bonus descending, NULLS_FIRST and the NORMAL predicate mode, when paged through, then every row is visited once in order`() {
+        val config = paginationConfig {
+            defaultSortDirection = SortDirection.ASC
+            nullableSortFieldPolicy = NullableSortFieldPolicy.ALLOW
+            nullSortOrder = NullSortOrder.NULLS_FIRST
+            predicateMode = PredicateMode.NORMAL
+        }
+        val pagination = Pagination(config)
+
+        val ids = pageThroughIds(pagination, "score,desc", "bonus,desc")
+
+        assertEquals(listOf(5, 10, 2, 7, 4, 1, 9, 11, 6, 3, 8), ids)
+    }
+
+    // endregion
+
+    // region score then bonus, fast mode
 
     @Test
     fun `given score then bonus ascending, NULLS_LAST and the FAST predicate mode, when paged through, then every row is visited once in order`() {

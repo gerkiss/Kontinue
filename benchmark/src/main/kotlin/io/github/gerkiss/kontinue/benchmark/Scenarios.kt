@@ -49,6 +49,24 @@ private fun insideTheMiddleGroup(rows: Int, pageSize: Int): List<Int> {
     return offsets.map { maxOf(it, pageSize) }.distinct()
 }
 
+private const val INSIDE_THE_FIRST_GRADE_PERCENT = 30
+private const val INSIDE_THE_THIRD_GRADE_PERCENT = 70
+
+/**
+ * The rows at 2%, 30% and 70% of the table. With a fifth of the rows null and placed first
+ * ([Fill.NULLABLE_GRADE]), the first is among the nulls and the others inside the groups of the
+ * first and the third grade.
+ */
+private fun insideTheGrades(rows: Int, pageSize: Int): List<Int> {
+    val offsets = listOf(
+        share(rows, SHALLOW_PERCENT),
+        share(rows, INSIDE_THE_FIRST_GRADE_PERCENT),
+        share(rows, INSIDE_THE_THIRD_GRADE_PERCENT)
+    )
+
+    return offsets.map { maxOf(it, pageSize) }.distinct()
+}
+
 private const val BEFORE_THE_NULLS_FIRST_BOUNDARY_PERCENT = 19
 private const val HALF_PERCENT = 50
 private const val BEFORE_THE_NULLS_LAST_BOUNDARY_PERCENT = 79
@@ -117,5 +135,14 @@ internal val scenarios = listOf(
     nullableScenario(NullableAscNullsLastTable, SortDirection.ASC, NullSortOrder.NULLS_LAST),
     nullableScenario(NullableAscNullsFirstTable, SortDirection.ASC, NullSortOrder.NULLS_FIRST),
     nullableScenario(NullableDescNullsLastTable, SortDirection.DESC, NullSortOrder.NULLS_LAST),
-    nullableScenario(NullableDescNullsFirstTable, SortDirection.DESC, NullSortOrder.NULLS_FIRST)
+    nullableScenario(NullableDescNullsFirstTable, SortDirection.DESC, NullSortOrder.NULLS_FIRST),
+    Scenario(
+        title = "Ascending by a nullable column with four values, nulls first",
+        table = NullableGradeNullsFirstTable,
+        direction = SortDirection.ASC,
+        fill = Fill.NULLABLE_GRADE,
+        indexColumns = { dialect -> "grade${dialect.indexNullOrdering(NullSortOrder.NULLS_FIRST)}, id" },
+        offsets = ::insideTheGrades,
+        nullSortOrder = NullSortOrder.NULLS_FIRST
+    )
 )

@@ -30,11 +30,11 @@ package io.github.gerkiss.kontinue.core
  * @param unlimitedPageSizePolicy What a requested page size of 0 means, which is a request for
  * every row at once. Rejected by default, so the page cap cannot be lifted from outside; an
  * application that wants the whole result builds its own [PageRequest] instead.
- * @param predicateMode How the condition that continues from a cursor is written. With
- * [PredicateMode.FAST] it is led by a plain bound on the first sort field, unless that field is
- * nullable and null rows can follow the cursor. The bound selects nothing more, but it gives the database a range to start from where the condition
- * alone is only a filter. [PredicateMode.NORMAL] writes the cursor's condition only. The same rows
- * come back either way.
+ * @param predicateMode How the condition that continues from a cursor is written.
+ * [PredicateMode.NORMAL] writes the cursor's condition only. [PredicateMode.FAST] puts a redundant
+ * bound at the cursor's position in front of it, which selects nothing more but gives the database
+ * a range to start from where the condition alone is only a filter. The same rows come back either
+ * way.
  * @param cursorVersion The cursor shape this configuration issues and accepts. A cursor whose
  * version differs is rejected as invalid, so raising this retires every token handed out before a
  * change that made them unreadable — see [SortCursor].
@@ -73,9 +73,11 @@ public enum class PredicateMode {
     NORMAL,
 
     /**
-     * The condition led by a plain bound on the first sort field, `>=` the cursor's value for an
-     * ascending sort and `<=` for a descending one. A nullable field gets it only when the cursor is
-     * on a value and the nulls come first, so that only values follow the cursor.
+     * The cursor's condition, led by a bound at the cursor's position: `>=` it for an ascending sort,
+     * `<=` for a descending one. The bound covers the leading sort fields while they share one
+     * direction, and a nullable one while the cursor holds a value for it and its nulls come first.
+     * Where the database seeks on row values it compares them as one, as in `(status, id) >= ('B', 7)`;
+     * elsewhere it compares the first field alone.
      */
     FAST
 }

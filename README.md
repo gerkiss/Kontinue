@@ -334,9 +334,10 @@ How Kontinue writes the condition that continues from a cursor. Both modes retur
 **Values:**
 
 - `NORMAL` — the cursor's condition only.
-- `FAST` — the cursor's condition, led by a redundant bound on the first sort field (`>=` the cursor's
-  value when ascending, `<=` when descending) that the database can seek on. A nullable field gets it
-  only when the cursor is on a value and [`nullSortOrder`](#nullsortorder) is `NULLS_FIRST`.
+- `FAST` — the cursor's condition, led by a redundant bound at the cursor's position that the database
+  can seek on: `books.title >= 'Delta'`, or `(books.title, books.id) >= ('Delta', 3)` where it seeks on
+  row values. A nullable field takes part when the cursor is on a value and
+  [`nullSortOrder`](#nullsortorder) is `NULLS_FIRST`.
 
 > [!NOTE]
 > **Default value:** `PredicateMode.NORMAL`
@@ -778,36 +779,42 @@ default configuration on an Apple M1 with 16 GB of RAM, with an index that match
 
 | Database | Sorted by | Page | `OFFSET` | Normal mode | Fast mode |
 | --- | --- | ---: | ---: | ---: | ---: |
-| H2 2.5.252 | title, ascending | 50,000 | 37.7 | 68.1 | 0.32 |
-| H2 2.5.252 | title, descending | 50,000 | 57.8 | 85.9 | 0.19 |
-| H2 2.5.252 | a column with three values | 30,001 | 22.0 | 36.4 | 20.8 |
-| PostgreSQL 17.12 | title, ascending | 50,000 | 73.7 | 104.8 | 0.22 |
-| PostgreSQL 17.12 | title, descending | 50,000 | 70.5 | 101.9 | 0.18 |
-| PostgreSQL 17.12 | a column with three values | 30,001 | 41.7 | 64.6 | 30.8 |
-| MySQL 8.4.9 | title, ascending | 50,000 | 87.6 | 0.41 | 0.40 |
-| MySQL 8.4.9 | title, descending | 50,000 | 87.5 | 0.29 | 0.31 |
-| MySQL 8.4.9 | a column with three values | 30,001 | 49.2 | 0.30 | 0.34 |
+| H2 2.5.252 | title, ascending | 50,000 | 41.1 | 74.4 | 0.68 |
+| H2 2.5.252 | title, descending | 50,000 | 38.6 | 66.6 | 0.20 |
+| H2 2.5.252 | a column with three values | 30,001 | 20.3 | 34.3 | 19.7 |
+| PostgreSQL 17.12 | title, ascending | 50,000 | 39.2 | 70.4 | 0.22 |
+| PostgreSQL 17.12 | title, descending | 50,000 | 70.5 | 101.9 | 0.20 |
+| PostgreSQL 17.12 | a column with three values | 30,001 | 41.7 | 64.6 | 0.19 |
+| MySQL 8.4.9 | title, ascending | 50,000 | 87.7 | 0.43 | 0.40 |
+| MySQL 8.4.9 | title, descending | 50,000 | 87.9 | 0.31 | 0.32 |
+| MySQL 8.4.9 | a column with three values | 30,001 | 49.2 | 0.33 | 0.33 |
+| SQLite 3.50.3 | title, ascending | 50,000 | 11.7 | 0.05 | 0.06 |
+| SQLite 3.50.3 | title, descending | 50,000 | 11.6 | 0.05 | 0.05 |
+| SQLite 3.50.3 | a column with three values | 30,001 | 5.5 | 29.3 | 0.05 |
 
-Sorted by a nullable title, with a fifth of the rows null, a page lands among the values or among the
-nulls:
+Sorted by a nullable title, a fifth of the rows null:
 
 | Database | Sorted by | Page | `OFFSET` | Normal mode | Fast mode |
 | --- | --- | ---: | ---: | ---: | ---: |
-| H2 2.5.252 | nullable title, ascending, nulls last | 39,501 (values) | 25.1 | 63.3 | 62.3 |
-| H2 2.5.252 | nullable title, ascending, nulls last | 50,000 (nulls) | 30.6 | 0.10 | 0.08 |
-| H2 2.5.252 | nullable title, ascending, nulls first | 9,501 (nulls) | 6.8 | 24.6 | 24.6 |
-| H2 2.5.252 | nullable title, ascending, nulls first | 50,000 (values) | 36.1 | 80.8 | 0.07 |
-| PostgreSQL 17.12 | nullable title, ascending, nulls last | 39,501 (values) | 55.5 | 84.4 | 84.5 |
-| PostgreSQL 17.12 | nullable title, ascending, nulls last | 50,000 (nulls) | 74.2 | 0.14 | 0.13 |
-| PostgreSQL 17.12 | nullable title, ascending, nulls first | 9,501 (nulls) | 17.4 | 20.0 | 20.1 |
-| PostgreSQL 17.12 | nullable title, ascending, nulls first | 50,000 (values) | 74.2 | 103.0 | 0.15 |
-| MySQL 8.4.9 | nullable title, ascending, nulls last | 39,501 (values) | 336.4 | 34.5 | 34.5 |
-| MySQL 8.4.9 | nullable title, ascending, nulls last | 50,000 (nulls) | 343.6 | 0.27 | 0.26 |
-| MySQL 8.4.9 | nullable title, ascending, nulls first | 9,501 (nulls) | 15.1 | 0.31 | 0.26 |
-| MySQL 8.4.9 | nullable title, ascending, nulls first | 50,000 (values) | 87.6 | 0.26 | 0.30 |
+| H2 2.5.252 | nullable title, ascending, nulls last | 39,501 (values) | 32.2 | 73.9 | 74.1 |
+| H2 2.5.252 | nullable title, ascending, nulls last | 50,000 (nulls) | 41.6 | 0.09 | 0.08 |
+| H2 2.5.252 | nullable title, ascending, nulls first | 9,501 (nulls) | 6.0 | 25.7 | 25.7 |
+| H2 2.5.252 | nullable title, ascending, nulls first | 50,000 (values) | 32.7 | 77.0 | 0.07 |
+| PostgreSQL 17.12 | nullable title, ascending, nulls last | 39,501 (values) | 55.5 | 84.4 | 84.4 |
+| PostgreSQL 17.12 | nullable title, ascending, nulls last | 50,000 (nulls) | 74.7 | 0.15 | 0.14 |
+| PostgreSQL 17.12 | nullable title, ascending, nulls first | 9,501 (nulls) | 17.9 | 20.4 | 20.6 |
+| PostgreSQL 17.12 | nullable title, ascending, nulls first | 50,000 (values) | 74.5 | 103.3 | 0.13 |
+| MySQL 8.4.9 | nullable title, ascending, nulls last | 39,501 (values) | 337.1 | 34.5 | 34.5 |
+| MySQL 8.4.9 | nullable title, ascending, nulls last | 50,000 (nulls) | 343.7 | 0.19 | 0.25 |
+| MySQL 8.4.9 | nullable title, ascending, nulls first | 9,501 (nulls) | 15.1 | 0.31 | 0.29 |
+| MySQL 8.4.9 | nullable title, ascending, nulls first | 50,000 (values) | 87.5 | 0.24 | 0.26 |
+| SQLite 3.50.3 | nullable title, ascending, nulls last | 39,501 (values) | 11.9 | 50.6 | 50.8 |
+| SQLite 3.50.3 | nullable title, ascending, nulls last | 50,000 (nulls) | 15.9 | 0.04 | 0.04 |
+| SQLite 3.50.3 | nullable title, ascending, nulls first | 9,501 (nulls) | 1.7 | 6.9 | 7.0 |
+| SQLite 3.50.3 | nullable title, ascending, nulls first | 50,000 (values) | 11.6 | 0.05 | 0.05 |
 
-Fast mode bounds a nullable first column only when its nulls come first, so with the nulls last its
-value pages run as in Normal mode.
+With the nulls last, Fast mode puts no bound on a nullable column, so its pages among the values take
+as long as in Normal mode.
 
 Absolute times depend on the machine: compare the modes within a row, not the databases with each other.
 To run it on your own databases:
@@ -816,30 +823,29 @@ To run it on your own databases:
 ./gradlew :benchmark:run
 ```
 
-Enable the databases in `benchmark/benchmark.properties`; H2 needs no setup. The run creates its own
-tables and drops them afterwards, so point it at an empty database.
+Enable the databases in `benchmark/benchmark.properties`; H2 and SQLite need no setup. The run creates
+its own tables and drops them afterwards, so point it at an empty database.
 
 Every scenario at every measured page: [docs/BENCHMARK.md](docs/BENCHMARK.md).
 
 ### Why the modes differ
 
 Kontinue turns the cursor into a condition on the sort columns. With two or more columns that condition
-is a chain of `OR`s, and some databases use it only as a filter (PostgreSQL, H2): they read the index from
-its start and discard every row before the cursor. Others turn the chain into index ranges by themselves
-(MySQL), so Normal mode is already fast there.
+is a chain of `OR`s, and some databases use it only as a filter (PostgreSQL, H2, SQLite): they read the
+index from its start and discard every row before the cursor. Others turn the chain into index ranges by
+themselves (MySQL), so Normal mode is already fast there.
 
-Fast mode puts a redundant bound on the first sort column in front of the chain, such as
+Fast mode puts a redundant bound at the cursor's position in front of the chain, such as
 `books.title <= 'Delta'`. The chain already implies it, so the rows don't change, but a plain bound is
 something every database can seek on: the index range scan starts at the cursor instead of at the
 beginning. This is the *indexing equivalent logic* technique from Markus Winand's
 [*Use The Index, Luke*](https://use-the-index-luke.com/sql/partial-results/fetch-next-page#sb-equivalent-logic).
 
-The bound reaches only the start of the cursor's group of equal values. When the first column has few
-distinct values, as in the three-value rows, the rest of that group is still filtered, so the gain is
-smaller.
-
-Row values (`(title, id) > (?, ?)`) would avoid the chain, but they can't mix ascending and descending
-columns, and some databases don't seek on them (MySQL).
+A bound on one column starts the scan at the first row holding the cursor's value. When that column
+has few distinct values, as in the three-value rows, the rest of that group is still read and filtered.
+Where the database seeks on row values (PostgreSQL, SQLite), the bound spans the following columns as
+well, `(status, id) >= ('B', 600001)`, and the scan starts at the cursor's own row. A row value compares
+in one direction, so the bound ends at the first column sorted the other way.
 
 ## Roadmap
 

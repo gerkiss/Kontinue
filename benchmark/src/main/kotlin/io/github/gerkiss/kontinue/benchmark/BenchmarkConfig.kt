@@ -6,7 +6,8 @@ import java.util.Properties
 internal enum class Engine(val key: String, val displayName: String) {
     H2("h2", "H2"),
     POSTGRESQL("postgresql", "PostgreSQL"),
-    MYSQL("mysql", "MySQL")
+    MYSQL("mysql", "MySQL"),
+    SQLITE("sqlite", "SQLite")
 }
 
 /** Where to connect to run the benchmark on one [engine]. */
