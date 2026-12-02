@@ -128,7 +128,7 @@ PaginationConfig(predicateMode = PredicateMode.FAST)
 
 *The deepest page of 1,000,000 rows sorted by title, 20 rows per page, median of 15 calls. Apple M1, each database in its default configuration, with an index that matches the sort.*
 
-The gain is smaller when the first sort column has few distinct values, and the bound isn't applied when that column is nullable.
+The gain is smaller when the first sort column has few distinct values, unless the database seeks on row values: there the bound covers the leading sort columns, as in `(books.title, books.id) <= ('Delta', 4)`. A nullable column takes part when its nulls come first.
 
 ## Limitations
 
@@ -144,11 +144,11 @@ A cursor only knows where the previous page ended, so there is no jumping to pag
 
 ```kotlin
 dependencies {
-    implementation("io.github.gerkiss.kontinue:kontinue-core:0.1.0")
-    implementation("io.github.gerkiss.kontinue:kontinue-exposed:0.1.0")
+    implementation("io.github.gerkiss.kontinue:kontinue-core:0.2.0")
+    implementation("io.github.gerkiss.kontinue:kontinue-exposed:0.2.0")
 
     // optional: reads the page request from a Ktor call
-    implementation("io.github.gerkiss.kontinue:kontinue-ktor:0.1.0")
+    implementation("io.github.gerkiss.kontinue:kontinue-ktor:0.2.0")
 }
 ```
 
