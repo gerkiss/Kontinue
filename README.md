@@ -178,7 +178,7 @@ GET /books?sort=title,desc&limit=2
 
 ```sql
 SELECT books.id, books.title FROM books
-ORDER BY books.title DESC, books.id ASC
+ORDER BY books.title DESC, books.id DESC
 LIMIT 3
 ```
 
@@ -193,17 +193,28 @@ GET /books?sort=title,desc&limit=2&cursor=eyJ2ZXJza...6IjMifV19
 
 ```sql
 SELECT books.id, books.title FROM books
-WHERE (books.title < 'Delta') OR ((books.title = 'Delta') AND (books.id > 3))
-ORDER BY books.title DESC, books.id ASC
+WHERE (books.title < 'Delta') OR ((books.title = 'Delta') AND (books.id < 3))
+ORDER BY books.title DESC, books.id DESC
 LIMIT 3
 ```
 
-In [Fast mode](#predicatemode), a redundant bound on `books.title` comes first:
+In [Fast mode](#predicatemode), a redundant bound at the cursor comes first. Where the database seeks on
+row values, the bound is a row value:
 
 ```sql
 SELECT books.id, books.title FROM books
-WHERE (books.title <= 'Delta') AND ((books.title < 'Delta') OR ((books.title = 'Delta') AND (books.id > 3)))
-ORDER BY books.title DESC, books.id ASC
+WHERE ((books.title, books.id) <= ('Delta', 3)) AND ((books.title < 'Delta') OR ((books.title = 'Delta') AND (books.id < 3)))
+ORDER BY books.title DESC, books.id DESC
+LIMIT 3
+```
+
+Elsewhere, it is a bound on the first column, Markus Winand's
+[*indexing equivalent logic*](https://use-the-index-luke.com/sql/partial-results/fetch-next-page#sb-equivalent-logic):
+
+```sql
+SELECT books.id, books.title FROM books
+WHERE (books.title <= 'Delta') AND ((books.title < 'Delta') OR ((books.title = 'Delta') AND (books.id < 3)))
+ORDER BY books.title DESC, books.id DESC
 LIMIT 3
 ```
 
@@ -211,7 +222,7 @@ For a nullable field, such as `price`, the [null rows](#sort-by-nullable-fields)
 
 ```sql
 SELECT books.id, books.title, books.price FROM books
-ORDER BY books.price DESC NULLS LAST, books.id ASC
+ORDER BY books.price DESC NULLS LAST, books.id DESC
 LIMIT 3
 ```
 
@@ -253,8 +264,8 @@ The largest page size a client can request. A larger `limit` is silently capped 
 
 ### `defaultSortDirection`
 
-The direction of a sort that doesn't specify one, like `?sort=title`, and of
-[tie-breaker](#explicit-tie-breaker) columns declared without one.
+The direction of a sort that doesn't specify one, like `?sort=title`. A [tie-breaker](#tie-breaker)
+column declared without one follows the sort before it, and takes this direction only when there is none.
 
 **Values:** `ASC`, `DESC`.
 
@@ -522,7 +533,7 @@ object AuditLog : Table("audit_log"), SortableTable {
 ```
 
 `tieBreaker` registers the column as a sort field and adds it to the tie-breaker. A column without a
-direction, like `sequence`, uses `defaultSortDirection`.
+direction, like `sequence`, follows the sort before it, here `occurredAt`.
 
 **At the call**, when it holds for this query only:
 
@@ -548,14 +559,14 @@ Clients can sort by nullable fields. To reject those sorts, set
 [`nullSortOrder`](#nullsortorder) puts the null rows first or last, and the `ORDER BY` says so:
 
 ```sql
-ORDER BY books.price DESC NULLS LAST, books.id ASC
+ORDER BY books.price DESC NULLS LAST, books.id DESC
 ```
 
 A cursor's condition, such as `books.price < 8.0`, is never true for a null, so on its own it would stop
 before the null rows. Kontinue adds them where they belong:
 
 ```sql
-WHERE (books.price < 8.0) OR (books.price IS NULL) OR ((books.price = 8.0) AND (books.id > 3))
+WHERE (books.price < 8.0) OR (books.price IS NULL) OR ((books.price = 8.0) AND (books.id < 3))
 ```
 
 > [!TIP]
@@ -779,39 +790,43 @@ default configuration on an Apple M1 with 16 GB of RAM, with an index that match
 
 | Database | Sorted by | Page | `OFFSET` | Normal mode | Fast mode |
 | --- | --- | ---: | ---: | ---: | ---: |
-| H2 2.5.252 | title, ascending | 50,000 | 41.1 | 74.4 | 0.68 |
-| H2 2.5.252 | title, descending | 50,000 | 38.6 | 66.6 | 0.20 |
-| H2 2.5.252 | a column with three values | 30,001 | 20.3 | 34.3 | 19.7 |
-| PostgreSQL 17.12 | title, ascending | 50,000 | 39.2 | 70.4 | 0.22 |
-| PostgreSQL 17.12 | title, descending | 50,000 | 70.5 | 101.9 | 0.20 |
-| PostgreSQL 17.12 | a column with three values | 30,001 | 41.7 | 64.6 | 0.19 |
-| MySQL 8.4.9 | title, ascending | 50,000 | 87.7 | 0.43 | 0.40 |
-| MySQL 8.4.9 | title, descending | 50,000 | 87.9 | 0.31 | 0.32 |
-| MySQL 8.4.9 | a column with three values | 30,001 | 49.2 | 0.33 | 0.33 |
-| SQLite 3.50.3 | title, ascending | 50,000 | 11.7 | 0.05 | 0.06 |
-| SQLite 3.50.3 | title, descending | 50,000 | 11.6 | 0.05 | 0.05 |
-| SQLite 3.50.3 | a column with three values | 30,001 | 5.5 | 29.3 | 0.05 |
+| H2 2.5.252 | title, ascending | 50,000 | 31.5 | 55.7 | 0.32 |
+| H2 2.5.252 | title, descending | 50,000 | 46.2 | 89.7 | 0.50 |
+| H2 2.5.252 | a column with three values, ascending | 30,001 | 22.8 | 36.9 | 21.0 |
+| H2 2.5.252 | a column with three values, descending | 30,001 | 31.1 | 56.8 | 21.4 |
+| PostgreSQL 17.12 | title, ascending | 50,000 | 70.2 | 101.8 | 0.21 |
+| PostgreSQL 17.12 | title, descending | 50,000 | 71.8 | 103.0 | 0.22 |
+| PostgreSQL 17.12 | a column with three values, ascending | 30,001 | 41.7 | 64.7 | 0.19 |
+| PostgreSQL 17.12 | a column with three values, descending | 30,001 | 42.6 | 65.8 | 0.16 |
+| MySQL 8.4.9 | title, ascending | 50,000 | 88.5 | 0.41 | 0.41 |
+| MySQL 8.4.9 | title, descending | 50,000 | 136.5 | 0.31 | 0.31 |
+| MySQL 8.4.9 | a column with three values, ascending | 30,001 | 49.3 | 0.31 | 0.28 |
+| MySQL 8.4.9 | a column with three values, descending | 30,001 | 92.7 | 0.42 | 0.43 |
+| SQLite 3.50.3 | title, ascending | 50,000 | 12.2 | 0.05 | 0.06 |
+| SQLite 3.50.3 | title, descending | 50,000 | 12.0 | 0.05 | 0.05 |
+| SQLite 3.50.3 | a column with three values, ascending | 30,001 | 5.5 | 29.3 | 0.05 |
+| SQLite 3.50.3 | a column with three values, descending | 30,001 | 6.0 | 30.0 | 0.06 |
 
 Sorted by a nullable title, a fifth of the rows null:
 
 | Database | Sorted by | Page | `OFFSET` | Normal mode | Fast mode |
 | --- | --- | ---: | ---: | ---: | ---: |
-| H2 2.5.252 | nullable title, ascending, nulls last | 39,501 (values) | 32.2 | 73.9 | 74.1 |
-| H2 2.5.252 | nullable title, ascending, nulls last | 50,000 (nulls) | 41.6 | 0.09 | 0.08 |
-| H2 2.5.252 | nullable title, ascending, nulls first | 9,501 (nulls) | 6.0 | 25.7 | 25.7 |
-| H2 2.5.252 | nullable title, ascending, nulls first | 50,000 (values) | 32.7 | 77.0 | 0.07 |
-| PostgreSQL 17.12 | nullable title, ascending, nulls last | 39,501 (values) | 55.5 | 84.4 | 84.4 |
-| PostgreSQL 17.12 | nullable title, ascending, nulls last | 50,000 (nulls) | 74.7 | 0.15 | 0.14 |
-| PostgreSQL 17.12 | nullable title, ascending, nulls first | 9,501 (nulls) | 17.9 | 20.4 | 20.6 |
-| PostgreSQL 17.12 | nullable title, ascending, nulls first | 50,000 (values) | 74.5 | 103.3 | 0.13 |
-| MySQL 8.4.9 | nullable title, ascending, nulls last | 39,501 (values) | 337.1 | 34.5 | 34.5 |
-| MySQL 8.4.9 | nullable title, ascending, nulls last | 50,000 (nulls) | 343.7 | 0.19 | 0.25 |
-| MySQL 8.4.9 | nullable title, ascending, nulls first | 9,501 (nulls) | 15.1 | 0.31 | 0.29 |
-| MySQL 8.4.9 | nullable title, ascending, nulls first | 50,000 (values) | 87.5 | 0.24 | 0.26 |
-| SQLite 3.50.3 | nullable title, ascending, nulls last | 39,501 (values) | 11.9 | 50.6 | 50.8 |
-| SQLite 3.50.3 | nullable title, ascending, nulls last | 50,000 (nulls) | 15.9 | 0.04 | 0.04 |
-| SQLite 3.50.3 | nullable title, ascending, nulls first | 9,501 (nulls) | 1.7 | 6.9 | 7.0 |
-| SQLite 3.50.3 | nullable title, ascending, nulls first | 50,000 (values) | 11.6 | 0.05 | 0.05 |
+| H2 2.5.252 | nullable title, ascending, nulls last | 39,501 (values) | 21.0 | 58.0 | 58.0 |
+| H2 2.5.252 | nullable title, ascending, nulls last | 50,000 (nulls) | 26.8 | 0.08 | 0.08 |
+| H2 2.5.252 | nullable title, ascending, nulls first | 9,501 (nulls) | 7.9 | 26.4 | 26.4 |
+| H2 2.5.252 | nullable title, ascending, nulls first | 50,000 (values) | 42.2 | 95.7 | 0.06 |
+| PostgreSQL 17.12 | nullable title, ascending, nulls last | 39,501 (values) | 56.8 | 84.6 | 90.9 |
+| PostgreSQL 17.12 | nullable title, ascending, nulls last | 50,000 (nulls) | 76.4 | 0.15 | 0.14 |
+| PostgreSQL 17.12 | nullable title, ascending, nulls first | 9,501 (nulls) | 17.6 | 20.2 | 20.5 |
+| PostgreSQL 17.12 | nullable title, ascending, nulls first | 50,000 (values) | 81.5 | 106.5 | 0.21 |
+| MySQL 8.4.9 | nullable title, ascending, nulls last | 39,501 (values) | 326.1 | 34.4 | 34.4 |
+| MySQL 8.4.9 | nullable title, ascending, nulls last | 50,000 (nulls) | 336.3 | 0.21 | 0.25 |
+| MySQL 8.4.9 | nullable title, ascending, nulls first | 9,501 (nulls) | 15.1 | 0.28 | 0.30 |
+| MySQL 8.4.9 | nullable title, ascending, nulls first | 50,000 (values) | 87.5 | 0.25 | 0.28 |
+| SQLite 3.50.3 | nullable title, ascending, nulls last | 39,501 (values) | 12.0 | 53.5 | 50.8 |
+| SQLite 3.50.3 | nullable title, ascending, nulls last | 50,000 (nulls) | 16.0 | 0.04 | 0.04 |
+| SQLite 3.50.3 | nullable title, ascending, nulls first | 9,501 (nulls) | 1.7 | 6.9 | 7.1 |
+| SQLite 3.50.3 | nullable title, ascending, nulls first | 50,000 (values) | 11.6 | 0.04 | 0.05 |
 
 With the nulls last, Fast mode puts no bound on a nullable column, so its pages among the values take
 as long as in Normal mode.

@@ -39,8 +39,8 @@ package io.github.gerkiss.kontinue.core
  *
  * @param name Name of a field registered in the same [SortFieldRegistry], either simple ("id")
  * or qualified ("books.id")
- * @param direction Direction to sort this field by, or null to inherit
- * [PaginationConfig.defaultSortDirection]
+ * @param direction Direction to sort this field by, or null to follow the sort before it, and
+ * [PaginationConfig.defaultSortDirection] when there is none
  */
 public data class TieBreakerField(
     val name: String,

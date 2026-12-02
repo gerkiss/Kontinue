@@ -129,7 +129,7 @@ public class SortFieldRegistryBuilder internal constructor(private val table: Ta
      * can still be registered with [field].
      *
      * @param column The column to register and append to the tie-breaker
-     * @param direction Direction for this tie-breaker field, or null to inherit the pagination default
+     * @param direction Direction for this tie-breaker field, or null to follow the sort before it
      * @param name The name clients sort by, or null to use the column's own
      * @param valueCodec How this column's values travel in a cursor, or null for the built-in one
      * @throws IllegalArgumentException if [column] is already registered, or its type has no built-in
@@ -150,7 +150,7 @@ public class SortFieldRegistryBuilder internal constructor(private val table: Ta
      * Declaring any tie-breaker replaces the primary key derivation entirely.
      *
      * @param column The id column to register and append to the tie-breaker
-     * @param direction Direction for this tie-breaker field, or null to inherit the pagination default
+     * @param direction Direction for this tie-breaker field, or null to follow the sort before it
      * @param name The name clients sort by, or null to use the column's own
      * @param valueCodec How the wrapped values travel in a cursor, or null for the built-in one
      * @throws IllegalArgumentException if [column] is already registered, or its type has no built-in
@@ -217,7 +217,7 @@ public class SortFieldRegistryBuilder internal constructor(private val table: Ta
         val tieBreakerDirection: Given?
     )
 
-    /** Distinguishes "no direction given, inherit the default" from "not a tie-breaker". */
+    /** Distinguishes "no direction given, follow the sort before it" from "not a tie-breaker". */
     private class Given(val direction: SortDirection?)
 }
 

@@ -13,7 +13,8 @@ import org.jetbrains.exposed.v1.jdbc.transactions.transaction
  * Walks every page of [query] on [database], following each cursor into the next request, and
  * returns what [row] reads from the rows in the order they were visited. Repeating or skipping a row
  * is what the tests built on this are looking for, so the pages are kept small enough that several
- * cursors have to decode.
+ * cursors have to decode. Once more rows come back than [query] holds, it fails, so paging that never
+ * ends fails the test instead of hanging it.
  */
 internal fun <T> pageThrough(
     pagination: Pagination,
@@ -24,6 +25,7 @@ internal fun <T> pageThrough(
     database: Database = TestDatabase.default,
     row: (ResultRow) -> T
 ): List<T> {
+    val rowCount = transaction(database) { query().count() }
     val seen = mutableListOf<T>()
     var cursor: String? = null
 
@@ -32,6 +34,7 @@ internal fun <T> pageThrough(
         val page = transaction(database) { query().paginated(pagination, request, tieBreaker = tieBreaker) }
 
         seen += page.items.map(row)
+        check(seen.size <= rowCount) { "Paging returned ${seen.size} rows from a query of $rowCount." }
         cursor = page.nextCursor
     } while (cursor != null)
 

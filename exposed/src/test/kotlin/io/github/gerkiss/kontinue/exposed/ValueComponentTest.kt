@@ -45,7 +45,7 @@ class ValueComponentTest {
     @Test
     fun `given null pivot, when eq, then column isNull`() {
         val field = BoundSortField(
-            sort = sort("score"),
+            sort = sort("score", pivotValue = null),
             field = sortField(ComponentTable.score)
         )
         val component = ValueComponent(field, nullSortOrder = NullSortOrder.NULLS_LAST)

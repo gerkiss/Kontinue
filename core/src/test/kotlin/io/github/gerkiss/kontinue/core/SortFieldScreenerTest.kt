@@ -278,7 +278,10 @@ class SortFieldScreenerTest {
 
             val result = screen(config, sort("name"), sort("id", SortDirection.DESC))
 
-            result.assertHasOnlySupported(sort("books.name"), sort("books.id", SortDirection.DESC))
+            result.assertHasOnlySupported(
+                sort("books.name"),
+                sort("books.id", SortDirection.DESC)
+            )
         }
     }
 

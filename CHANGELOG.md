@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Breaking Changes
+
+- Tie-breaker fields follow the direction of the sort before them
+
 ### Changes
 
 - Index support for nullable sort fields through native null ordering

@@ -38,11 +38,14 @@ internal sealed class NullableTextTable(name: String, valueName: String) : Bench
 /** Read in ascending order, from an index on `(title, id)`. */
 internal object AscendingTable : TextTable("kontinue_bench_asc", "title")
 
-/** Read in descending order, from an index on `(title DESC, id)`. */
+/** Read in descending order, from an index on `(title, id)` read backwards. */
 internal object DescendingTable : TextTable("kontinue_bench_desc", "title")
 
 /** Read in ascending order on a column with only three values. */
 internal object StatusTable : TextTable("kontinue_bench_status", "status")
+
+/** Read in descending order on a column with only three values. */
+internal object StatusDescendingTable : TextTable("kontinue_bench_status_desc", "status")
 
 /** Read in ascending order on a nullable column, nulls last. */
 internal object NullableAscNullsLastTable : NullableTextTable("kontinue_bench_null_asc_last", "title")

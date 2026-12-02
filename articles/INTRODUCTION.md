@@ -15,8 +15,8 @@ Sorted by one column, `?sort=title,desc&limit=2`, the cursor holds the title and
 ```sql
 SELECT books.title, books.id FROM books
 WHERE (books.title < 'Delta')
-   OR ((books.title = 'Delta') AND (books.id > 4))
-ORDER BY books.title DESC, books.id ASC
+   OR ((books.title = 'Delta') AND (books.id < 4))
+ORDER BY books.title DESC, books.id DESC
 LIMIT 3
 ```
 
@@ -43,7 +43,7 @@ Two books with the same title: a page that ends between them skips or repeats on
 
 ### Problem #2 — Mixed directions
 
-`title DESC, id ASC` can't be written as a row comparison like `(title, id) < (?, ?)`. It needs one `OR` branch per sort column, as in the queries above.
+`price DESC, title ASC` can't be written as a row comparison like `(price, title) < (?, ?)`. It needs one `OR` branch per sort column, as in the queries above.
 
 ### Problem #3 — Nullable columns
 
@@ -113,7 +113,7 @@ The structure of the condition allows a trick that changes this: a redundant bou
 ```sql
 WHERE (books.title <= 'Delta')
   AND ((books.title < 'Delta')
-       OR ((books.title = 'Delta') AND (books.id > 4)))
+       OR ((books.title = 'Delta') AND (books.id < 4)))
 ```
 
 The returned rows stay the same, but the database starts reading at the cursor instead of at the beginning of the index.

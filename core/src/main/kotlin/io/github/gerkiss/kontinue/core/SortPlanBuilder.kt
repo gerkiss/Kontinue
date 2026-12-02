@@ -28,7 +28,8 @@ public interface SortPlanBuilder {
     /**
      * Returns the order the query runs in, with the cursor bound to it.
      *
-     * @param config Supplies the direction for a tie-breaker field declared without one
+     * @param config Supplies the direction for a tie-breaker field declared without one when no sort
+     * precedes it
      * @param tieBreaker What makes a row of this query unique, in the order it is applied
      * @param sorts The client's sorts, already screened and qualified
      * @param cursor The cursor to bind to the resulting order, or null for a first page
@@ -43,10 +44,13 @@ public interface SortPlanBuilder {
 }
 
 /**
- * Appends each tie-breaker field the client did not ask for, in tie-breaker order and in its own
- * direction or [PaginationConfig.defaultSortDirection], then drops every sort after the last
- * tie-breaker field, since the order is unique by then. The dropped client sorts become
- * [SortPlan.removed] and the appended fields [SortPlan.added].
+ * Appends each tie-breaker field the client did not ask for, in tie-breaker order, then drops every
+ * sort after the last tie-breaker field, since the order is unique by then. The dropped client sorts
+ * become [SortPlan.removed] and the appended fields [SortPlan.added].
+ *
+ * An appended field takes its own direction where it declares one, and otherwise the direction of
+ * the sort before it, so that a single index read forwards or backwards serves the whole order. With
+ * no sort before it, it takes [PaginationConfig.defaultSortDirection].
  *
  * A cursor has to match the result anchor for anchor, field and direction alike and in the same
  * order, or it is rejected with an [InvalidCursorException]. When it matches, each sort takes its
@@ -85,10 +89,11 @@ public object DefaultSortPlanBuilder : SortPlanBuilder {
 
         for (tieBreakerField in tieBreaker) {
             if (applied.none { it.field == tieBreakerField.name }) {
-                applied += SortSpec(
-                    field = tieBreakerField.name,
-                    direction = tieBreakerField.direction ?: config.defaultSortDirection
-                )
+                val direction = tieBreakerField.direction
+                    ?: applied.lastOrNull()?.direction
+                    ?: config.defaultSortDirection
+
+                applied += SortSpec(field = tieBreakerField.name, direction = direction)
             }
         }
 

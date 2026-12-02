@@ -108,7 +108,9 @@ private fun nullableScenario(
         table = table,
         direction = direction,
         fill = Fill.NULLABLE_TITLE,
-        indexColumns = { dialect -> "title ${direction.name}${dialect.indexNullOrdering(nullSortOrder)}, id" },
+        indexColumns = { dialect ->
+            "title ${direction.name}${dialect.indexNullOrdering(nullSortOrder)}, id ${direction.name}"
+        },
         offsets = ::acrossTheNullBoundary,
         nullSortOrder = nullSortOrder
     )
@@ -121,13 +123,21 @@ internal val scenarios = listOf(
         DescendingTable,
         SortDirection.DESC,
         Fill.TITLE,
-        { "title DESC, id" },
+        { "title, id" },
         ::depths
     ),
     Scenario(
         "Ascending by a column with three values",
         StatusTable,
         SortDirection.ASC,
+        Fill.STATUS,
+        { "status, id" },
+        ::insideTheMiddleGroup
+    ),
+    Scenario(
+        "Descending by a column with three values",
+        StatusDescendingTable,
+        SortDirection.DESC,
         Fill.STATUS,
         { "status, id" },
         ::insideTheMiddleGroup

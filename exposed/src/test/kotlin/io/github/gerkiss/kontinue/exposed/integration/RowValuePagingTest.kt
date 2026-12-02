@@ -4,7 +4,6 @@ import io.github.gerkiss.kontinue.core.NullSortOrder
 import io.github.gerkiss.kontinue.core.NullableSortFieldPolicy
 import io.github.gerkiss.kontinue.core.Pagination
 import io.github.gerkiss.kontinue.core.PredicateMode
-import io.github.gerkiss.kontinue.core.SortDirection
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.exposed.SortableTable
 import io.github.gerkiss.kontinue.exposed.helpers.TestDatabase
@@ -70,10 +69,7 @@ class RowValuePagingTest {
 
     @Test
     fun `given team ascending and the FAST predicate mode, when paged through, then every row is visited once in order`() {
-        val config = paginationConfig {
-            defaultSortDirection = SortDirection.ASC
-            predicateMode = PredicateMode.FAST
-        }
+        val config = paginationConfig { predicateMode = PredicateMode.FAST }
         val pagination = Pagination(config)
 
         val ids = pageThroughIds(pagination, "team,asc")
@@ -88,7 +84,6 @@ class RowValuePagingTest {
     @Test
     fun `given score ascending, NULLS_FIRST and the FAST predicate mode, when paged through, then every row is visited once in order`() {
         val config = paginationConfig {
-            defaultSortDirection = SortDirection.ASC
             nullableSortFieldPolicy = NullableSortFieldPolicy.ALLOW
             nullSortOrder = NullSortOrder.NULLS_FIRST
             predicateMode = PredicateMode.FAST
@@ -101,9 +96,8 @@ class RowValuePagingTest {
     }
 
     @Test
-    fun `given score descending, NULLS_FIRST, the DESC default direction and the FAST predicate mode, when paged through, then every row is visited once in order`() {
+    fun `given score descending, NULLS_FIRST and the FAST predicate mode, when paged through, then every row is visited once in order`() {
         val config = paginationConfig {
-            defaultSortDirection = SortDirection.DESC
             nullableSortFieldPolicy = NullableSortFieldPolicy.ALLOW
             nullSortOrder = NullSortOrder.NULLS_FIRST
             predicateMode = PredicateMode.FAST
@@ -118,7 +112,6 @@ class RowValuePagingTest {
     @Test
     fun `given team then score ascending, NULLS_FIRST and the FAST predicate mode, when paged through, then every row is visited once in order`() {
         val config = paginationConfig {
-            defaultSortDirection = SortDirection.ASC
             nullableSortFieldPolicy = NullableSortFieldPolicy.ALLOW
             nullSortOrder = NullSortOrder.NULLS_FIRST
             predicateMode = PredicateMode.FAST
@@ -137,7 +130,6 @@ class RowValuePagingTest {
     @Test
     fun `given team then score ascending, NULLS_LAST and the FAST predicate mode, when paged through, then every row is visited once in order`() {
         val config = paginationConfig {
-            defaultSortDirection = SortDirection.ASC
             nullableSortFieldPolicy = NullableSortFieldPolicy.ALLOW
             nullSortOrder = NullSortOrder.NULLS_LAST
             predicateMode = PredicateMode.FAST
@@ -152,7 +144,6 @@ class RowValuePagingTest {
     @Test
     fun `given team ascending then score descending, NULLS_FIRST and the FAST predicate mode, when paged through, then every row is visited once in order`() {
         val config = paginationConfig {
-            defaultSortDirection = SortDirection.ASC
             nullableSortFieldPolicy = NullableSortFieldPolicy.ALLOW
             nullSortOrder = NullSortOrder.NULLS_FIRST
             predicateMode = PredicateMode.FAST
@@ -161,7 +152,7 @@ class RowValuePagingTest {
 
         val ids = pageThroughIds(pagination, "team,asc", "score,desc")
 
-        assertEquals(listOf(2, 10, 4, 6, 8, 5, 7, 1, 9, 11, 3), ids)
+        assertEquals(listOf(10, 2, 4, 6, 8, 7, 5, 9, 1, 11, 3), ids)
     }
 
     // endregion

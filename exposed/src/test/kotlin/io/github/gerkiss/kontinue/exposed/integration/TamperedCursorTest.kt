@@ -79,11 +79,11 @@ class TamperedCursorTest {
      */
     @Test
     fun `given a cursor value crafted to break out of its string literal, when paginated, then it narrows the query as an ordinary value`() {
-        val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
+        val config = paginationConfig()
         val pagination = Pagination(config)
         val cursor = cursor(
-            anchor("tamper_books.title", value = "Alpha' OR '1'='1"),
-            anchor("tamper_books.id", value = "1"),
+            anchor("tamper_books.title", SortDirection.ASC, value = "Alpha' OR '1'='1"),
+            anchor("tamper_books.id", SortDirection.ASC, value = "1"),
             version = config.cursorVersion
         )
         val token = cursorSerializer.serialize(cursor)
@@ -102,11 +102,11 @@ class TamperedCursorTest {
      */
     @Test
     fun `given a cursor value carrying a statement terminator, when paginated, then nothing is executed beyond the query`() {
-        val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
+        val config = paginationConfig()
         val pagination = Pagination(config)
         val cursor = cursor(
-            anchor("tamper_books.title", value = "zzz'; DROP TABLE tamper_books; --"),
-            anchor("tamper_books.id", value = "5"),
+            anchor("tamper_books.title", SortDirection.ASC, value = "zzz'; DROP TABLE tamper_books; --"),
+            anchor("tamper_books.id", SortDirection.ASC, value = "5"),
             version = config.cursorVersion
         )
         val token = cursorSerializer.serialize(cursor)
@@ -154,7 +154,7 @@ class TamperedCursorTest {
     fun `given a cursor value the column's type cannot read, when paginated, then InvalidCursorException is thrown`() {
         val config = paginationConfig()
         val pagination = Pagination(config)
-        val cursor = cursor(anchor("tamper_books.id", value = "not-a-number"), version = config.cursorVersion)
+        val cursor = cursor(anchor("tamper_books.id", SortDirection.ASC, value = "not-a-number"), version = config.cursorVersion)
         val token = cursorSerializer.serialize(cursor)
 
         val craftedRequest = pagination.request("10", cursor = token, sorts = listOf("id,asc"))
@@ -192,7 +192,7 @@ class TamperedCursorTest {
         val pagination = Pagination(config)
         val cursor = cursor(
             anchor("tamper_books.title", SortDirection.DESC, value = "Alpha"),
-            anchor("tamper_books.id", value = "1"),
+            anchor("tamper_books.id", SortDirection.ASC, value = "1"),
             version = config.cursorVersion
         )
         val token = cursorSerializer.serialize(cursor)
@@ -210,11 +210,11 @@ class TamperedCursorTest {
 
     @Test
     fun `given a cursor carrying null for a non-nullable field, when paginated, then InvalidCursorException is thrown`() {
-        val config = paginationConfig { defaultSortDirection = SortDirection.ASC }
+        val config = paginationConfig()
         val pagination = Pagination(config)
         val cursor = cursor(
-            anchor("tamper_books.title", value = null),
-            anchor("tamper_books.id", value = "1"),
+            anchor("tamper_books.title", SortDirection.ASC, value = null),
+            anchor("tamper_books.id", SortDirection.ASC, value = "1"),
             version = config.cursorVersion
         )
         val token = cursorSerializer.serialize(cursor)

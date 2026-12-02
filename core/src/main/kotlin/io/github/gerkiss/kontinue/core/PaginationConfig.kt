@@ -10,7 +10,8 @@ package io.github.gerkiss.kontinue.core
  * because a page is fetched with room for one row beyond it, which is what reveals whether a
  * next page exists.
  * @param defaultSortDirection The direction for a sort that names none — a request of "title"
- * rather than "title,desc" — and for a [TieBreakerField] declared without one.
+ * rather than "title,desc" — and for a [TieBreakerField] declared without one when no sort comes
+ * before it. Otherwise such a field follows the direction of the sort before it.
  * @param nullableSortFieldPolicy Whether a client may sort by a field that is nullable. Rejecting
  * one is a request failure, not a declaration failure: registering a nullable field stays legal,
  * and only a request that asks to order by it is turned away. When they are allowed,

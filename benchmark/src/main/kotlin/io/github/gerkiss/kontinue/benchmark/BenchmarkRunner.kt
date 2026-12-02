@@ -107,7 +107,7 @@ internal class BenchmarkRunner(private val config: BenchmarkConfig, private val 
         val table = scenario.table
 
         return table.selectAll()
-            .orderBy(table.value to orderOf(scenario), table.id to SortOrder.ASC)
+            .orderBy(table.value to orderOf(scenario), table.id to idOrderOf(scenario))
             .limit(config.pageSize)
             .offset(offset.toLong())
             .map { it[table.id] }
@@ -125,13 +125,13 @@ internal class BenchmarkRunner(private val config: BenchmarkConfig, private val 
     private fun cursorBefore(scenario: Scenario, offset: Int): String {
         val table = scenario.table
         val last = table.selectAll()
-            .orderBy(table.value to orderOf(scenario), table.id to SortOrder.ASC)
+            .orderBy(table.value to orderOf(scenario), table.id to idOrderOf(scenario))
             .limit(1)
             .offset(offset - 1L)
             .single()
         val anchors = listOf(
             SortCursorAnchor("${table.tableName}.${table.value.name}", scenario.direction, last[table.value]),
-            SortCursorAnchor("${table.tableName}.id", SortDirection.ASC, last[table.id].toString())
+            SortCursorAnchor("${table.tableName}.id", scenario.direction, last[table.id].toString())
         )
 
         return DefaultSortCursorSerializer.serialize(SortCursor(PaginationConfig().cursorVersion, anchors))
@@ -150,6 +150,12 @@ private fun orderOf(scenario: Scenario): SortOrder = when (scenario.direction) {
         NullSortOrder.NULLS_FIRST -> SortOrder.DESC_NULLS_FIRST
         NullSortOrder.NULLS_LAST -> SortOrder.DESC_NULLS_LAST
     }
+}
+
+/** The order of the id, which follows the scenario's direction as Kontinue's tie-breaker does. */
+private fun idOrderOf(scenario: Scenario): SortOrder = when (scenario.direction) {
+    SortDirection.ASC -> SortOrder.ASC
+    SortDirection.DESC -> SortOrder.DESC
 }
 
 /** Runs [block] through the warm-up, then times it, and reports the median with the rows it returned. */

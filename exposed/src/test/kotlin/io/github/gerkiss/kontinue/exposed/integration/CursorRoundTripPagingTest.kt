@@ -11,7 +11,6 @@ import io.github.gerkiss.kontinue.exposed.helpers.pageThrough
 import io.github.gerkiss.kontinue.exposed.sortFieldRegistry
 import io.github.gerkiss.kontinue.exposed.utils.toSortOrder
 import org.jetbrains.exposed.v1.core.Column
-import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.datetime.duration
 import org.jetbrains.exposed.v1.jdbc.Database
@@ -242,7 +241,10 @@ class CursorRoundTripPagingTest {
     ) {
         val expected = transaction(database) {
             RoundTripProducts.selectAll()
-                .orderBy(column to direction.toSortOrder(), RoundTripProducts.id to SortOrder.ASC)
+                .orderBy(
+                    column to direction.toSortOrder(),
+                    RoundTripProducts.id to direction.toSortOrder()
+                )
                 .map { it[RoundTripProducts.id] }
         }
 
@@ -252,10 +254,7 @@ class CursorRoundTripPagingTest {
     }
 
     private fun pageThroughIds(sort: String, predicateMode: PredicateMode, database: Database): List<Int> {
-        val config = paginationConfig {
-            defaultSortDirection = SortDirection.ASC
-            this.predicateMode = predicateMode
-        }
+        val config = paginationConfig { this.predicateMode = predicateMode }
         val pagination = Pagination(config)
 
         return pageThrough(
