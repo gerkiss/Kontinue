@@ -57,11 +57,11 @@ New to cursor pagination? Start with the [introduction](articles/INTRODUCTION.md
 
 ```kotlin
 dependencies {
-    implementation("io.github.gerkiss.kontinue:kontinue-core:0.2.0")
-    implementation("io.github.gerkiss.kontinue:kontinue-exposed:0.2.0")
+    implementation("io.github.gerkiss.kontinue:kontinue-core:0.2.1")
+    implementation("io.github.gerkiss.kontinue:kontinue-exposed:0.2.1")
 
     // optional: reads the page request from a Ktor call
-    implementation("io.github.gerkiss.kontinue:kontinue-ktor:0.2.0")
+    implementation("io.github.gerkiss.kontinue:kontinue-ktor:0.2.1")
 }
 ```
 
