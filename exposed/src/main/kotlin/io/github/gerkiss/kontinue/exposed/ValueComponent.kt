@@ -23,9 +23,9 @@ import org.jetbrains.exposed.v1.core.or
  * - on null, nulls first: `score IS NOT NULL`
  * - on null, nulls last: none, so [after] returns null
  *
- * A column that is not nullable has only the first case.
+ * A field that is not nullable has only the first case.
  *
- * @param nullSortOrder Where the null rows of a nullable column are placed. Ignored for a column that
+ * @param nullSortOrder Where the null rows of a nullable field are placed. Ignored for a field that
  * is not nullable.
  */
 internal data class ValueComponent<T : Comparable<T>>(
@@ -35,7 +35,7 @@ internal data class ValueComponent<T : Comparable<T>>(
 
     private val column: Column<T?> = field.field.reference.exposedColumnReference().column
 
-    private val nullsLast: Boolean = column.columnType.nullable && nullSortOrder == NullSortOrder.NULLS_LAST
+    private val nullsLast: Boolean = field.field.reference.isNullable && nullSortOrder == NullSortOrder.NULLS_LAST
 
     override fun eq(): Op<Boolean> {
         val pivot = field.pivotValue

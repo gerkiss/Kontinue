@@ -10,14 +10,18 @@ import org.jetbrains.exposed.v1.core.dao.id.EntityID
  *
  * The column is held as nullable whatever it is declared as, so one type serves both, and an id
  * column is unwrapped to the column it wraps, so the field reads and compares the plain value.
+ *
+ * @param isNullable Whether the column can hold null in the rows being paged: its declared
+ * nullability, unless [asNullable] marks it as nullable regardless
  */
 @ConsistentCopyVisibility
 internal data class ColumnReference<T : Comparable<T>> private constructor(
-    val column: Column<T?>
+    val column: Column<T?>,
+    override val isNullable: Boolean = column.columnType.nullable
 ) : SortFieldReference<T> {
 
-    override val isNullable: Boolean
-        get() = column.columnType.nullable
+    /** Returns this reference as nullable, for rows that can hold null in the column whatever its type declares. */
+    fun asNullable(): ColumnReference<T> = copy(isNullable = true)
 
     companion object {
 

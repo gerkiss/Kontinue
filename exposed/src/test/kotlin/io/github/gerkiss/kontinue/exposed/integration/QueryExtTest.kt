@@ -21,7 +21,6 @@ import io.github.gerkiss.kontinue.exposed.SortableTable
 import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
 import io.github.gerkiss.kontinue.exposed.paginated
 import io.github.gerkiss.kontinue.exposed.sortFieldRegistry
-import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.SqlLogger
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.Transaction
@@ -54,24 +53,12 @@ private object QueryBooks : Table("query_books"), SortableTable {
     }
 }
 
-private object QueryAuthors : Table("query_authors"), SortableTable {
-    val id = integer("id")
-    val name = varchar("name", 255)
-    val bookId = integer("book_id") references QueryBooks.id
-
-    override val primaryKey = PrimaryKey(id)
-
-    override val registry = sortFieldRegistry {
-        field(name)
-    }
-}
-
 class QueryExtTest {
 
     @BeforeTest
     fun setup() {
         withDatabaseContext {
-            SchemaUtils.create(QueryBooks, QueryAuthors)
+            SchemaUtils.create(QueryBooks)
 
             QueryBooks.insert {
                 it[id] = 1
@@ -98,29 +85,13 @@ class QueryExtTest {
                 it[title] = "Echo"
                 it[score] = null
             }
-
-            QueryAuthors.insert {
-                it[id] = 1
-                it[name] = "AuthorA"
-                it[bookId] = 1
-            }
-            QueryAuthors.insert {
-                it[id] = 2
-                it[name] = "AuthorB"
-                it[bookId] = 2
-            }
-            QueryAuthors.insert {
-                it[id] = 3
-                it[name] = "AuthorC"
-                it[bookId] = 3
-            }
         }
     }
 
     @AfterTest
     fun teardown() {
         withDatabaseContext {
-            SchemaUtils.drop(QueryAuthors, QueryBooks)
+            SchemaUtils.drop(QueryBooks)
         }
     }
 
@@ -432,30 +403,6 @@ class QueryExtTest {
 
         val duplicates = page.metadata.duplicateSorts.map { it.field to it.direction }
         assertEquals(listOf("query_books.title" to SortDirection.DESC), duplicates)
-    }
-
-    // endregion
-
-    // region join
-
-    @Test
-    fun `given join between QueryBooks and QueryAuthors, when paginated by author name desc, then correct rows returned`() {
-        val pagination = Pagination(paginationConfig())
-        val request = pagination.request(pageSize = "5", sorts = listOf("query_authors.name,desc"))
-
-        val page = withDatabaseContext {
-            QueryBooks.join(QueryAuthors, JoinType.LEFT, onColumn = QueryBooks.id, otherColumn = QueryAuthors.bookId)
-                .selectAll()
-                .paginated(pagination, listOf(QueryBooks, QueryAuthors), request)
-        }
-        val ids = page.items.map { it[QueryBooks.id] }
-
-        assertEquals(5, ids.size)
-        assertEquals(3, ids[0]) // AuthorC
-        assertEquals(2, ids[1]) // AuthorB
-        assertEquals(1, ids[2]) // AuthorA
-        assertEquals(5, ids[3]) // null name, id=5
-        assertEquals(4, ids[4]) // null name, id=4
     }
 
     // endregion

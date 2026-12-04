@@ -1,5 +1,7 @@
 package io.github.gerkiss.kontinue.exposed.helpers
 
+import io.github.gerkiss.kontinue.core.Page
+import io.github.gerkiss.kontinue.core.PageRequest
 import io.github.gerkiss.kontinue.core.Pagination
 import io.github.gerkiss.kontinue.core.helpers.request
 import io.github.gerkiss.kontinue.exposed.paginated
@@ -14,7 +16,8 @@ import org.jetbrains.exposed.v1.jdbc.transactions.transaction
  * returns what [row] reads from the rows in the order they were visited. Repeating or skipping a row
  * is what the tests built on this are looking for, so the pages are kept small enough that several
  * cursors have to decode. Once more rows come back than [query] holds, it fails, so paging that never
- * ends fails the test instead of hanging it.
+ * ends fails the test instead of hanging it. Each page comes from [paginate], which calls the
+ * overload that reads the registries from the query unless a test needs another one.
  */
 internal fun <T> pageThrough(
     pagination: Pagination,
@@ -23,6 +26,7 @@ internal fun <T> pageThrough(
     sorts: List<String> = emptyList(),
     tieBreaker: List<Column<*>>? = null,
     database: Database = TestDatabase.default,
+    paginate: Query.(PageRequest) -> Page<ResultRow> = { paginated(pagination, it, tieBreaker = tieBreaker) },
     row: (ResultRow) -> T
 ): List<T> {
     val rowCount = transaction(database) { query().count() }
@@ -31,7 +35,7 @@ internal fun <T> pageThrough(
 
     do {
         val request = pagination.request(pageSize = pageSize.toString(), cursor = cursor, sorts = sorts)
-        val page = transaction(database) { query().paginated(pagination, request, tieBreaker = tieBreaker) }
+        val page = transaction(database) { query().paginate(request) }
 
         seen += page.items.map(row)
         check(seen.size <= rowCount) { "Paging returned ${seen.size} rows from a query of $rowCount." }

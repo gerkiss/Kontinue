@@ -15,7 +15,7 @@ Pages stay stable while the data changes. Each page continues after the last row
 Built on Exposed, with an optional Ktor module.
 
 - ✅ **Unique ordering, usually derived for you** — from primary keys, join keys or the `GROUP BY`
-- ✅ **Joins, self-joins and grouped queries** — nullable sort fields included
+- ✅ **Inner and outer joins, self-joins and grouped queries** — nullable sort fields included
 - ✅ **Fast mode for deep pages** — optional; the database seeks straight to the cursor ([Benchmark](#benchmark))
 - ✅ **Pluggable cursor format** — sign or encrypt it if you need to
 - ✅ **Self-describing pages** — which sorts were applied, added or dropped
@@ -274,7 +274,8 @@ column declared without one follows the sort before it, and takes this direction
 
 ### `nullableSortFieldPolicy`
 
-Whether clients can sort by a nullable field. Registering one is allowed either way.
+Whether clients can sort by a nullable field, including one on the optional side of an outer join.
+Registering one is allowed either way.
 
 **Values:**
 
@@ -545,7 +546,7 @@ Books
 ```
 
 It replaces the implicit tie-breaker. Each column must be a registered sort field, selected by the
-query, and non-nullable.
+query, and declared non-nullable.
 
 > [!WARNING]
 > Kontinue doesn't check that the columns you pass make every row unique. If they don't, pages skip or
@@ -555,6 +556,9 @@ query, and non-nullable.
 
 Clients can sort by nullable fields. To reject those sorts, set
 [`nullableSortFieldPolicy`](#nullablesortfieldpolicy) to `ERROR`.
+
+A field on the optional side of a `LEFT`, `RIGHT` or `FULL` join is nullable too: a row without a
+match holds null in it.
 
 [`nullSortOrder`](#nullsortorder) puts the null rows first or last, and the `ORDER BY` says so:
 

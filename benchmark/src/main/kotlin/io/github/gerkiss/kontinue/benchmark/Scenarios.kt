@@ -11,6 +11,7 @@ import io.github.gerkiss.kontinue.core.SortDirection
  * @param indexColumns The index the database is given, matching the order the pages are read in as
  * closely as the database can declare it
  * @param offsets Where the timed pages start, as the number of rows before them
+ * @param leftJoined Whether [table] is LEFT joined to [JoinedExtrasTable] by its id
  */
 internal class Scenario(
     val title: String,
@@ -19,7 +20,8 @@ internal class Scenario(
     val fill: Fill,
     val indexColumns: (Dialect) -> String,
     val offsets: (rows: Int, pageSize: Int) -> List<Int>,
-    val nullSortOrder: NullSortOrder? = null
+    val nullSortOrder: NullSortOrder? = null,
+    val leftJoined: Boolean = false
 )
 
 private const val SHALLOW_PERCENT = 2
@@ -118,6 +120,15 @@ private fun nullableScenario(
 
 internal val scenarios = listOf(
     Scenario("Ascending by a title", AscendingTable, SortDirection.ASC, Fill.TITLE, { "title, id" }, ::depths),
+    Scenario(
+        title = "Ascending by a title, LEFT joined to a table missing every fifth row",
+        table = JoinedAscendingTable,
+        direction = SortDirection.ASC,
+        fill = Fill.TITLE,
+        indexColumns = { "title, id" },
+        offsets = ::depths,
+        leftJoined = true
+    ),
     Scenario(
         "Descending by a title",
         DescendingTable,

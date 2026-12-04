@@ -38,6 +38,24 @@ internal sealed class NullableTextTable(name: String, valueName: String) : Bench
 /** Read in ascending order, from an index on `(title, id)`. */
 internal object AscendingTable : TextTable("kontinue_bench_asc", "title")
 
+/** Read in ascending order, from an index on `(title, id)`, LEFT joined to [JoinedExtrasTable]. */
+internal object JoinedAscendingTable : TextTable("kontinue_bench_join_asc", "title")
+
+/**
+ * A row for four ids in five of [JoinedAscendingTable], so a LEFT join to it leaves every fifth row
+ * with nulls on this side.
+ */
+internal object JoinedExtrasTable : Table("kontinue_bench_join_extra"), SortableTable {
+    val id = long("id")
+    val note = varchar("note", VALUE_LENGTH)
+
+    override val primaryKey = PrimaryKey(id)
+
+    override val registry = sortFieldRegistry {
+        field(note)
+    }
+}
+
 /** Read in descending order, from an index on `(title, id)` read backwards. */
 internal object DescendingTable : TextTable("kontinue_bench_desc", "title")
 

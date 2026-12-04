@@ -138,11 +138,12 @@ public fun Query.paginated(
 )
 
 /**
- * The whole pipeline, in order: screen out the sorts this query cannot serve, decide what makes a
- * row unique, plan the sort order and bind the cursor to it, bind the plan's names to the fields the
- * registries expose, translate that into an ORDER BY and, for a page after the first, a WHERE clause,
- * fetch one row more than asked for to find out whether another page exists, and read the last row
- * of this page back into the next cursor.
+ * The whole pipeline, in order: decide what makes a row unique, on the registries as declared;
+ * make the fields of the tables a row can lack nullable, which is how the rows hold them; against
+ * those fields, screen out the sorts this query cannot serve, plan the sort order, bind the cursor to
+ * it and bind the plan's names; translate that into an ORDER BY and, for a page after the first, a
+ * WHERE clause; fetch one row more than asked for to find out whether another page exists, and read
+ * the last row of this page back into the next cursor.
  *
  * Every stage is taken as a parameter rather than reached for directly, so that this stays the one
  * place the pipeline is composed.
@@ -159,20 +160,23 @@ internal fun Query.paginated(
     whereClauseBuilder: WhereClauseBuilder,
     sortCursorBuilder: SortCursorBuilder
 ): Page<ResultRow> {
+    val tieBreakerFields = resolveTieBreaker(registries, tieBreaker)
+    val queriedRegistries = registries.withNullableFieldsIn(optionalTables())
+
     val screened = sortFieldScreener.screen(
         config = pagination.config,
-        registries = registries,
+        registries = queriedRegistries,
         sorts = request.sorts
     )
 
     val plan = sortPlanBuilder.build(
         config = pagination.config,
-        tieBreaker = resolveTieBreaker(registries, tieBreaker),
+        tieBreaker = tieBreakerFields,
         sorts = screened.supported,
         cursor = request.cursor
     )
 
-    val boundPlan = sortPlanBinder.bind(registries, plan.applied)
+    val boundPlan = sortPlanBinder.bind(queriedRegistries, plan.applied)
 
     orderBy(*orderByBuilder.build(pagination.config, boundPlan).toExposedOrderBy())
 

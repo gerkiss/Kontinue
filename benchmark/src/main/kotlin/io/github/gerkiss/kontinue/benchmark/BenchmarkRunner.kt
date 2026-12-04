@@ -10,9 +10,11 @@ import io.github.gerkiss.kontinue.core.SortCursor
 import io.github.gerkiss.kontinue.core.SortCursorAnchor
 import io.github.gerkiss.kontinue.core.SortDirection
 import io.github.gerkiss.kontinue.exposed.paginated
+import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
+import org.jetbrains.exposed.v1.jdbc.Query
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.sql.Connection
@@ -27,6 +29,9 @@ internal class DatabaseResult(val label: String, val scenarios: List<ScenarioRes
 private class Timed(val ms: Double, val ids: List<Long>)
 
 private const val NANOS_PER_MILLI = 1_000_000.0
+
+/** [JoinedExtrasTable] has no row for every fifth id. */
+private const val MISSING_EVERY = 5
 
 /**
  * Pages the benchmark tables three ways, at the same depths: with an OFFSET, and with Kontinue's
@@ -75,12 +80,24 @@ internal class BenchmarkRunner(private val config: BenchmarkConfig, private val 
             dialect.load(table, config.rows, scenario.fill).forEach { exec(it) }
             exec("CREATE INDEX idx_$table ON $table (${scenario.indexColumns(dialect)})")
             statement(dialect.analyze(table))
+
+            if (scenario.leftJoined) {
+                val extras = JoinedExtrasTable.tableName
+
+                exec("DROP TABLE IF EXISTS $extras")
+                exec("CREATE TABLE $extras (id BIGINT PRIMARY KEY, note VARCHAR(40) NOT NULL)")
+                val matched = "${dialect.mod("id", MISSING_EVERY)} <> 0"
+
+                exec("INSERT INTO $extras SELECT id, $valueColumn FROM $table WHERE $matched")
+                statement(dialect.analyze(extras))
+            }
         }
     }
 
     private fun drop(database: Database, scenario: Scenario) {
         transaction(database) {
             exec("DROP TABLE IF EXISTS ${scenario.table.tableName}")
+            if (scenario.leftJoined) exec("DROP TABLE IF EXISTS ${JoinedExtrasTable.tableName}")
         }
     }
 
@@ -106,7 +123,7 @@ internal class BenchmarkRunner(private val config: BenchmarkConfig, private val 
     private fun offsetIds(scenario: Scenario, offset: Int): List<Long> {
         val table = scenario.table
 
-        return table.selectAll()
+        return scenario.rows()
             .orderBy(table.value to orderOf(scenario), table.id to idOrderOf(scenario))
             .limit(config.pageSize)
             .offset(offset.toLong())
@@ -118,13 +135,13 @@ internal class BenchmarkRunner(private val config: BenchmarkConfig, private val 
         val raw = RawPageRequest(pageSize = config.pageSize.toString(), cursor = cursor, sorts = listOf(sort))
         val request = pagination.normalizeRequest(raw)
 
-        return table.selectAll().paginated(pagination, request).items.map { it[table.id] }
+        return scenario.rows().paginated(pagination, request).items.map { it[table.id] }
     }
 
     /** The cursor a client holds after the page that ends just before [offset]. */
     private fun cursorBefore(scenario: Scenario, offset: Int): String {
         val table = scenario.table
-        val last = table.selectAll()
+        val last = scenario.rows()
             .orderBy(table.value to orderOf(scenario), table.id to idOrderOf(scenario))
             .limit(1)
             .offset(offset - 1L)
@@ -133,9 +150,24 @@ internal class BenchmarkRunner(private val config: BenchmarkConfig, private val 
             SortCursorAnchor("${table.tableName}.${table.value.name}", scenario.direction, last[table.value]),
             SortCursorAnchor("${table.tableName}.id", scenario.direction, last[table.id].toString())
         )
+        val joinedAnchors = if (scenario.leftJoined) {
+            val extrasId = last.getOrNull(JoinedExtrasTable.id)?.toString()
+            listOf(SortCursorAnchor("${JoinedExtrasTable.tableName}.id", scenario.direction, extrasId))
+        } else {
+            emptyList()
+        }
 
-        return DefaultSortCursorSerializer.serialize(SortCursor(PaginationConfig().cursorVersion, anchors))
+        val cursor = SortCursor(PaginationConfig().cursorVersion, anchors + joinedAnchors)
+
+        return DefaultSortCursorSerializer.serialize(cursor)
     }
+}
+
+/** The rows the scenario pages through, LEFT joined to [JoinedExtrasTable] when it says so. */
+private fun Scenario.rows(): Query = if (leftJoined) {
+    table.join(JoinedExtrasTable, JoinType.LEFT, table.id, JoinedExtrasTable.id).selectAll()
+} else {
+    table.selectAll()
 }
 
 /** The order of the scenario's sort column, with its nulls placed explicitly when it has any. */

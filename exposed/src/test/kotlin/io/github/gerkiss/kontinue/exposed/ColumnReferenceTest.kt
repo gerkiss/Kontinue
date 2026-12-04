@@ -36,6 +36,13 @@ class ColumnReferenceTest {
         assertFalse(reference.isNullable)
     }
 
+    @Test
+    fun `given non-nullable column marked as nullable, when isNullable is accessed, then it returns true`() {
+        val reference = ColumnReference.from(ReferenceTable.id).asNullable()
+
+        assertTrue(reference.isNullable)
+    }
+
     // endregion
 
     // region from

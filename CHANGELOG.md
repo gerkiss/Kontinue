@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixes
+
+- Paging over LEFT, RIGHT and FULL joins
+
 ## 0.2.0 - 2026-12-02
 
 ### Breaking Changes
