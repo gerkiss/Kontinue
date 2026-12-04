@@ -129,6 +129,8 @@ public fun Query.paginated(
     registries = registries,
     request = request,
     tieBreaker = tieBreaker,
+    tieBreakerResolver = DefaultTieBreakerResolver(),
+    optionalTablesReader = DefaultOptionalTablesReader(),
     sortFieldScreener = DefaultSortFieldScreener,
     sortPlanBuilder = DefaultSortPlanBuilder,
     sortPlanBinder = DefaultSortPlanBinder,
@@ -153,6 +155,8 @@ internal fun Query.paginated(
     registries: List<SortFieldRegistry>,
     request: PageRequest,
     tieBreaker: List<Column<*>>?,
+    tieBreakerResolver: TieBreakerResolver,
+    optionalTablesReader: OptionalTablesReader,
     sortFieldScreener: SortFieldScreener,
     sortPlanBuilder: SortPlanBuilder,
     sortPlanBinder: SortPlanBinder,
@@ -160,8 +164,9 @@ internal fun Query.paginated(
     whereClauseBuilder: WhereClauseBuilder,
     sortCursorBuilder: SortCursorBuilder
 ): Page<ResultRow> {
-    val tieBreakerFields = resolveTieBreaker(registries, tieBreaker)
-    val queriedRegistries = registries.withNullableFieldsIn(optionalTables())
+    val tieBreakerFields = tieBreakerResolver.resolve(this, registries, tieBreaker)
+    val optionalTables = optionalTablesReader.read(this)
+    val queriedRegistries = registries.withNullableFieldsIn(optionalTables)
 
     val screened = sortFieldScreener.screen(
         config = pagination.config,

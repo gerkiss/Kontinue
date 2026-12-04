@@ -5,7 +5,6 @@ import io.github.gerkiss.kontinue.core.SortDirection
 import io.github.gerkiss.kontinue.core.SortField
 import io.github.gerkiss.kontinue.core.SortFieldRegistry
 import io.github.gerkiss.kontinue.core.TieBreakerField
-import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.alias
@@ -57,28 +56,36 @@ class QueryRegistriesTest {
 
     @Test
     fun `given a single table, when its sides are taken, then that table is the only one`() {
-        val sides = withDatabaseContext { RegistryBooks.selectAll().sides() }
+        val query = RegistryBooks.selectAll()
+
+        val sides = query.sides()
 
         assertEquals(listOf(RegistryBooks), sides)
     }
 
     @Test
     fun `given an INNER join of two tables, when its sides are taken, then both tables are sides in join order`() {
-        val sides = withDatabaseContext { booksWithTags().sides() }
+        val query = booksWithTags()
+
+        val sides = query.sides()
 
         assertEquals(listOf(RegistryBooks, RegistryTags), sides)
     }
 
     @Test
     fun `given a self-join, when its sides are taken, then the alias and the table it aliases are separate sides`() {
-        val sides = withDatabaseContext { bookPairs().sides() }
+        val query = bookPairs()
+
+        val sides = query.sides()
 
         assertEquals(listOf(RegistryBooks, OtherBooks), sides)
     }
 
     @Test
     fun `given a join to a subquery, when its sides are taken, then the subquery's table under its alias is a side`() {
-        val sides = withDatabaseContext { booksWithBookRows().sides() }
+        val query = booksWithBookRows()
+
+        val sides = query.sides()
 
         assertEquals(listOf(RegistryBooks, RegistryBooks.alias("book_rows")), sides)
     }
@@ -159,14 +166,18 @@ class QueryRegistriesTest {
 
     @Test
     fun `given a join with an unregistered table, when its registries are collected, then only the registered table contributes`() {
-        val registries = withDatabaseContext { booksWithTags().sortFieldRegistries() }
+        val query = booksWithTags()
+
+        val registries = query.sortFieldRegistries()
 
         assertEquals(listOf(RegistryBooks.registry), registries)
     }
 
     @Test
     fun `given a self-join, when its registries are collected, then both sides contribute a registry`() {
-        val registries = withDatabaseContext { bookPairs().sortFieldRegistries() }
+        val query = bookPairs()
+
+        val registries = query.sortFieldRegistries()
 
         assertEquals(2, registries.size)
         assertEquals(RegistryBooks.registry, registries[0])
@@ -176,7 +187,9 @@ class QueryRegistriesTest {
 
     @Test
     fun `given a join to a subquery, when its registries are collected, then the subquery contributes one named after its alias`() {
-        val registries = withDatabaseContext { booksWithBookRows().sortFieldRegistries() }
+        val query = booksWithBookRows()
+
+        val registries = query.sortFieldRegistries()
 
         assertEquals(2, registries.size)
         val fields = registries[1].fields.map { it.qualifiedName }

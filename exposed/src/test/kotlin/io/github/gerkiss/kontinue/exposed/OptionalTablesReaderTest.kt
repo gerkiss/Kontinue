@@ -22,7 +22,9 @@ private object ShapePublishers : Table("shape_publishers") {
 }
 
 /** Which tables a result row of a query can lack, for every shape of join. */
-class OptionalTablesTest {
+class OptionalTablesReaderTest {
+
+    private val reader = DefaultOptionalTablesReader()
 
     // region single joins
 
@@ -30,7 +32,7 @@ class OptionalTablesTest {
     fun `given a single table, when its optional tables are taken, then no table is optional`() {
         val query = ShapeBooks.selectAll()
 
-        val tables = query.optionalTables()
+        val tables = reader.read(query)
 
         assertEquals(emptySet(), tables)
     }
@@ -39,7 +41,7 @@ class OptionalTablesTest {
     fun `given an INNER join, when its optional tables are taken, then no table is optional`() {
         val query = ShapeBooks.join(ShapeAuthors, JoinType.INNER, ShapeBooks.authorId, ShapeAuthors.id).selectAll()
 
-        val tables = query.optionalTables()
+        val tables = reader.read(query)
 
         assertEquals(emptySet(), tables)
     }
@@ -48,7 +50,7 @@ class OptionalTablesTest {
     fun `given a CROSS join, when its optional tables are taken, then no table is optional`() {
         val query = ShapeBooks.join(ShapeAuthors, JoinType.CROSS).selectAll()
 
-        val tables = query.optionalTables()
+        val tables = reader.read(query)
 
         assertEquals(emptySet(), tables)
     }
@@ -57,7 +59,7 @@ class OptionalTablesTest {
     fun `given a LEFT join, when its optional tables are taken, then only the joined table is optional`() {
         val query = ShapeBooks.join(ShapeAuthors, JoinType.LEFT, ShapeBooks.authorId, ShapeAuthors.id).selectAll()
 
-        val tables = query.optionalTables()
+        val tables = reader.read(query)
 
         assertEquals(setOf(ShapeAuthors), tables)
     }
@@ -66,7 +68,7 @@ class OptionalTablesTest {
     fun `given a RIGHT join, when its optional tables are taken, then only the table joined to is optional`() {
         val query = ShapeBooks.join(ShapeAuthors, JoinType.RIGHT, ShapeBooks.authorId, ShapeAuthors.id).selectAll()
 
-        val tables = query.optionalTables()
+        val tables = reader.read(query)
 
         assertEquals(setOf(ShapeBooks), tables)
     }
@@ -75,7 +77,7 @@ class OptionalTablesTest {
     fun `given a FULL join, when its optional tables are taken, then both tables are optional`() {
         val query = ShapeBooks.join(ShapeAuthors, JoinType.FULL, ShapeBooks.authorId, ShapeAuthors.id).selectAll()
 
-        val tables = query.optionalTables()
+        val tables = reader.read(query)
 
         assertEquals(setOf(ShapeBooks, ShapeAuthors), tables)
     }
@@ -91,7 +93,7 @@ class OptionalTablesTest {
             .join(ShapePublishers, JoinType.INNER, ShapeAuthors.publisherId, ShapePublishers.id)
             .selectAll()
 
-        val tables = query.optionalTables()
+        val tables = reader.read(query)
 
         assertEquals(setOf(ShapeAuthors), tables)
     }
@@ -103,7 +105,7 @@ class OptionalTablesTest {
             .join(ShapePublishers, JoinType.LEFT, ShapeAuthors.publisherId, ShapePublishers.id)
             .selectAll()
 
-        val tables = query.optionalTables()
+        val tables = reader.read(query)
 
         assertEquals(setOf(ShapePublishers), tables)
     }
@@ -115,7 +117,7 @@ class OptionalTablesTest {
             .join(ShapePublishers, JoinType.RIGHT, ShapeAuthors.publisherId, ShapePublishers.id)
             .selectAll()
 
-        val tables = query.optionalTables()
+        val tables = reader.read(query)
 
         assertEquals(setOf(ShapeBooks, ShapeAuthors), tables)
     }
@@ -127,7 +129,7 @@ class OptionalTablesTest {
             .join(ShapePublishers, JoinType.FULL, ShapeAuthors.publisherId, ShapePublishers.id)
             .selectAll()
 
-        val tables = query.optionalTables()
+        val tables = reader.read(query)
 
         assertEquals(setOf(ShapeBooks, ShapeAuthors, ShapePublishers), tables)
     }
@@ -142,7 +144,7 @@ class OptionalTablesTest {
             .join(ShapePublishers, JoinType.INNER, ShapeAuthors.publisherId, ShapePublishers.id)
         val query = ShapeBooks.join(publishedAuthors, JoinType.LEFT, ShapeBooks.authorId, ShapeAuthors.id).selectAll()
 
-        val tables = query.optionalTables()
+        val tables = reader.read(query)
 
         assertEquals(setOf(ShapeAuthors, ShapePublishers), tables)
     }
@@ -155,7 +157,7 @@ class OptionalTablesTest {
             .join(authorsWithPublishers, JoinType.INNER, ShapeBooks.authorId, ShapeAuthors.id)
             .selectAll()
 
-        val tables = query.optionalTables()
+        val tables = reader.read(query)
 
         assertEquals(setOf(ShapePublishers), tables)
     }
@@ -171,7 +173,7 @@ class OptionalTablesTest {
             .join(coAuthors, JoinType.LEFT, ShapeBooks.authorId, coAuthors[ShapeAuthors.id])
             .selectAll()
 
-        val tables = query.optionalTables()
+        val tables = reader.read(query)
 
         assertEquals(setOf(coAuthors), tables)
     }
@@ -183,7 +185,7 @@ class OptionalTablesTest {
             .join(authorRows, JoinType.LEFT, ShapeBooks.authorId, authorRows[ShapeAuthors.id])
             .selectAll()
 
-        val tables = query.optionalTables()
+        val tables = reader.read(query)
 
         assertEquals(setOf(ShapeAuthors.alias("author_rows")), tables)
     }
@@ -196,7 +198,7 @@ class OptionalTablesTest {
             .alias("book_rows")
         val query = bookRows.selectAll()
 
-        val tables = query.optionalTables()
+        val tables = reader.read(query)
 
         assertEquals(setOf(ShapeAuthors.alias("book_rows")), tables)
     }
@@ -211,7 +213,7 @@ class OptionalTablesTest {
             .join(ShapePublishers, JoinType.INNER, bookRows[ShapeAuthors.publisherId], ShapePublishers.id)
             .selectAll()
 
-        val tables = query.optionalTables()
+        val tables = reader.read(query)
 
         assertEquals(setOf(ShapeAuthors.alias("book_rows")), tables)
     }

@@ -8,17 +8,29 @@ import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.alias
 import org.jetbrains.exposed.v1.jdbc.Query
 
+/** Reads which tables a result row of a query can lack. */
+internal interface OptionalTablesReader {
+
+    /**
+     * Returns the tables a result row of [query] can lack, so that their columns read null in that
+     * row whatever their type declares.
+     */
+    fun read(query: Query): Set<Table>
+}
+
 /**
- * Returns the tables a result row of this query can lack, so that their columns read null in that
- * row whatever their type declares: the table a LEFT join adds, every table before a RIGHT join,
- * and both sides of a FULL join. A nested join or a subquery adds the optional tables inside it, and
- * all of its tables when it is itself joined as optional.
+ * Reads the type of every join in the query's source: the table a LEFT join adds, every table before
+ * a RIGHT join, and both sides of a FULL join are optional. A nested join or a subquery adds the
+ * optional tables inside it, and all of its tables when it is itself joined as optional.
  *
  * Exposed keeps the type of each join internal, so it is read reflectively. When it cannot be read,
  * every table of the join counts as optional, which keeps the pages correct at the cost of null
  * handling the query may not need.
  */
-internal fun Query.optionalTables(): Set<Table> = set.source.optionalTables()
+internal class DefaultOptionalTablesReader : OptionalTablesReader {
+
+    override fun read(query: Query): Set<Table> = query.set.source.optionalTables()
+}
 
 private fun ColumnSet.optionalTables(): Set<Table> = when (this) {
     is Join -> optionalTables()

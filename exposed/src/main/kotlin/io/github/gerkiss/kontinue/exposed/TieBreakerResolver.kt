@@ -10,42 +10,63 @@ import org.jetbrains.exposed.v1.core.Expression
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.jdbc.Query
 
+/** Decides what makes every row of a query's result unique, so that the rows have a unique order to page by. */
+internal interface TieBreakerResolver {
+
+    /**
+     * Returns the tie-breaker fields of [query], from the registries as declared, before any field is
+     * made nullable for the query; [explicitColumns] are the columns passed to `paginated`, or null.
+     *
+     * @throws InvalidSortException if no tie-breaker can be found for the query
+     */
+    fun resolve(
+        query: Query,
+        registries: List<SortFieldRegistry>,
+        explicitColumns: List<Column<*>>?
+    ): List<TieBreakerField>
+}
+
 /**
- * Determines the tie-breaker for one query.
- *
  * The tie-breaker belongs to the query rather than to any single table, because the same tables
- * produce different result grains depending on how they are joined and grouped. When it is not
- * given explicitly, it is derived from the participating registries and then checked against
- * what the query actually selects.
+ * produce different result grains depending on how they are joined and grouped. Explicit columns
+ * are taken as given, each resolved to the sort field registered for it. Otherwise the tie-breaker
+ * is derived from the participating registries: from the grouping columns of a grouped query, and
+ * from every registry's own tie-breaker otherwise. Either way, every tie-breaker field must be
+ * registered, not nullable and selected by the query, or it is rejected with an
+ * [InvalidSortException].
  */
-internal fun Query.resolveTieBreaker(
-    registries: List<SortFieldRegistry>,
-    explicitColumns: List<Column<*>>?
-): List<TieBreakerField> {
-    val tieBreaker = when {
-        explicitColumns != null -> explicitColumns.map { registries.tieBreakerFor(it) }
-        else -> deriveTieBreaker(registries)
-    }
+internal class DefaultTieBreakerResolver : TieBreakerResolver {
 
-    if (tieBreaker.isEmpty()) {
-        throw InvalidSortException(
-            "No tie-breaker could be determined for this query, so its rows would have no unique " +
-                "order to page by. Declare one on the table's sortFieldRegistry, or pass it to " +
-                "paginated(tieBreaker = ...)."
-        )
-    }
+    override fun resolve(
+        query: Query,
+        registries: List<SortFieldRegistry>,
+        explicitColumns: List<Column<*>>?
+    ): List<TieBreakerField> {
+        val tieBreaker = when {
+            explicitColumns != null -> explicitColumns.map { registries.tieBreakerFor(it) }
+            else -> query.deriveTieBreaker(registries)
+        }
 
-    tieBreaker.forEach { tieBreakerField ->
-        val field = registries.firstNotNullOfOrNull { it.lookupField(tieBreakerField.name) }
-            ?: throw InvalidSortException(
-                "Tie-breaker field '${tieBreakerField.name}' is not registered by any of this query's tables."
+        if (tieBreaker.isEmpty()) {
+            throw InvalidSortException(
+                "No tie-breaker could be determined for this query, so its rows would have no unique " +
+                    "order to page by. Declare one on the table's sortFieldRegistry, or pass it to " +
+                    "paginated(tieBreaker = ...)."
             )
+        }
 
-        requireNotNullable(field)
-        requireProjected(field)
+        tieBreaker.forEach { tieBreakerField ->
+            val field = registries.firstNotNullOfOrNull { it.lookupField(tieBreakerField.name) }
+                ?: throw InvalidSortException(
+                    "Tie-breaker field '${tieBreakerField.name}' is not registered by any of this query's tables."
+                )
+
+            requireNotNullable(field)
+            query.requireProjected(field)
+        }
+
+        return tieBreaker
     }
-
-    return tieBreaker
 }
 
 /**
