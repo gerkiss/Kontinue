@@ -37,6 +37,8 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
+        with:
+          add-job-summary: on-failure
 
       # A published version can never be changed again, so the published modules are checked once
       # more on exactly the tagged commit before anything leaves. The jars themselves are built by
@@ -73,6 +75,8 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
+        with:
+          add-job-summary: on-failure
 
       - name: Generate the API reference
         run: ./gradlew :dokkaGenerate

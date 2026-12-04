@@ -34,6 +34,8 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
+        with:
+          add-job-summary: on-failure
 
       # Formatting and static analysis. Neither needs compiled output, so this reports without
       # waiting on a build.
@@ -64,6 +66,8 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
+        with:
+          add-job-summary: on-failure
 
       # Compares the public ABI against its committed dump. A failure means the change is
       # breaking for consumers; `./gradlew updateKotlinAbi` records the new surface, so the
@@ -95,6 +99,8 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
+        with:
+          add-job-summary: on-failure
 
       # Generates the API reference of the published modules as one site. The build treats every
       # Dokka warning as an error, so a KDoc link that resolves to nothing fails here, naming the
@@ -116,6 +122,8 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
+        with:
+          add-job-summary: on-failure
 
       # Builds the jars and sources jars a release publishes. Their javadoc jars are packed from
       # the Dokka HTML at publish time, which the documentation job already generates.
@@ -141,6 +149,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
+          add-job-summary: on-failure
           add-job-summary-as-pr-comment: on-failure
 
       # Runs the test suites and holds coverage at the bound the build declares. --continue
@@ -219,6 +228,8 @@ jobs:
       - name: Set up Gradle
         if: steps.version.outputs.snapshot == 'true'
         uses: gradle/actions/setup-gradle@v6
+        with:
+          add-job-summary: on-failure
 
       - name: Publish the snapshot
         if: steps.version.outputs.snapshot == 'true'
