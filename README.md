@@ -4,7 +4,7 @@
 
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-7F52FF.svg?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![Exposed](https://img.shields.io/badge/Exposed-1.6.1-3E7CE0.svg)](https://github.com/JetBrains/Exposed)
-[![Ktor](https://img.shields.io/badge/Ktor-3.6.1-087CFA.svg)](https://ktor.io)
+[![Ktor](https://img.shields.io/badge/Ktor-3.6.2-087CFA.svg)](https://ktor.io)
 [![Tests](https://img.shields.io/github/actions/workflow/status/gerkiss/Kontinue/ci.yml?branch=main&label=Tests)](https://github.com/gerkiss/Kontinue/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
