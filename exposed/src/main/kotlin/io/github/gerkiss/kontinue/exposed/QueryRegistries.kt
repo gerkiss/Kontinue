@@ -28,6 +28,13 @@ internal fun ColumnSet.sides(): List<Table> = columns.map { it.table }.distinct(
 internal fun Query.sortFieldRegistries(): List<SortFieldRegistry> =
     sides().mapNotNull { it.sortFieldRegistryOrNull() }
 
+/** Returns the fields of this registry's tie-breaker. */
+private fun SortFieldRegistry.tieBreakerFields(): List<SortField<*>> =
+    tieBreaker.map { checkNotNull(lookupField(it.name)) }
+
+/** Returns the columns of this registry's tie-breaker. */
+internal fun SortFieldRegistry.keyColumns(): List<Column<*>> = tieBreakerFields().map { it.column }
+
 /**
  * Returns these registries with every field whose column belongs to one of [tables] made nullable,
  * for a query whose rows can lack those tables.
@@ -37,11 +44,8 @@ internal fun Query.sortFieldRegistries(): List<SortFieldRegistry> =
  */
 internal fun List<SortFieldRegistry>.withNullableFieldsIn(tables: Set<Table>): List<SortFieldRegistry> =
     map { registry ->
-        SortFieldRegistry(fields = registry.fields.map { if (it.columnTable() in tables) it.asNullable() else it })
+        SortFieldRegistry(fields = registry.fields.map { if (it.column.table in tables) it.asNullable() else it })
     }
-
-/** Returns the Exposed table, or alias, of this field's column. [SortField.table] holds only its name. */
-private fun SortField<*>.columnTable(): Table = reference.exposedColumnReference().column.table
 
 private fun <T : Comparable<T>> SortField<T>.asNullable(): SortField<T> =
     copy(reference = reference.exposedColumnReference().asNullable())
@@ -78,7 +82,6 @@ private fun SortFieldRegistry.rebasedOn(alias: Alias<*>): SortFieldRegistry {
  */
 @Suppress("UNCHECKED_CAST")
 private fun <T : Comparable<T>> SortField<T>.rebase(alias: Alias<*>): SortField<T> {
-    val column = reference.exposedColumnReference().column
     val aliased = Column(alias, column.name, column.columnType) as Column<T?>
 
     return copy(reference = ColumnReference.from(aliased), table = alias.alias)

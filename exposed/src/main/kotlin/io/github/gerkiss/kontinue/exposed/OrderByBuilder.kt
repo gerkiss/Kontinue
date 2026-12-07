@@ -26,13 +26,13 @@ internal class DefaultOrderByBuilder : OrderByBuilder {
         config: PaginationConfig,
         plan: BoundSortPlan
     ): List<OrderByEntry> = plan.fields.map { sortField ->
-        val reference = sortField.field.reference.exposedColumnReference()
-        val sortOrder = if (reference.isNullable) {
+        val field = sortField.field
+        val sortOrder = if (field.reference.isNullable) {
             sortField.sort.direction.toSortOrder(config.nullSortOrder)
         } else {
             sortField.sort.direction.toSortOrder()
         }
 
-        OrderByEntry(reference.column, sortOrder)
+        OrderByEntry(field.column, sortOrder)
     }
 }

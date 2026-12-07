@@ -464,7 +464,8 @@ Kontinue usually derives it for you. When it can't, you pass it yourself.
 Kontinue derives the tie-breaker from:
 
 - **a single table** — its primary key, composite keys included;
-- **a join** — the keys of all joined tables;
+- **a join** — the keys of the joined tables, except a table joined on its whole key, like a book's
+  author;
 - **a grouped query** — its `GROUP BY` columns.
 
 A self-join from the `demo/` module pairs each book with the other books by the same author, so
@@ -514,10 +515,9 @@ nullable and [still pages correctly](#sort-by-nullable-fields). The count and th
 - the query groups by a column that isn't registered as a sort field — register it, or pass it at the
   call.
 
-**You should** pass one when fewer columns are enough. A book joined with its author appears once, so
-`books.id` alone is unique, but the implicit tie-breaker also includes `authors.id`. Passing `books.id`
-gives a shorter `ORDER BY` and a shorter cursor. A book joined with its reviews appears once per review,
-so there the reviews' key is needed too.
+**You should** pass one when fewer columns are enough but the join doesn't show it: a condition written
+as an expression, or a join on a unique column that isn't the key. Passing the key that is enough gives
+a shorter `ORDER BY` and a shorter cursor.
 
 **On the table**, when the same holds for every query. An audit log without a primary key:
 
@@ -540,7 +540,7 @@ direction, like `sequence`, follows the sort before it, here `occurredAt`.
 
 ```kotlin
 Books
-    .join(Authors, JoinType.INNER, Books.authorId, Authors.id)
+    .join(Authors, JoinType.INNER, additionalConstraint = { Books.authorId eq Authors.id })
     .selectAll()
     .paginated(pagination, request, tieBreaker = listOf(Books.id))
 ```

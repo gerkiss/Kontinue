@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Breaking Changes
+
+- Derive a minimal tie-breaker for join queries
+
 ## 0.2.1 - 2026-12-04
 
 ### Fixes

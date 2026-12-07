@@ -140,12 +140,12 @@ public fun Query.paginated(
 )
 
 /**
- * The whole pipeline, in order: decide what makes a row unique, on the registries as declared;
- * make the fields of the tables a row can lack nullable, which is how the rows hold them; against
- * those fields, screen out the sorts this query cannot serve, plan the sort order, bind the cursor to
- * it and bind the plan's names; translate that into an ORDER BY and, for a page after the first, a
- * WHERE clause; fetch one row more than asked for to find out whether another page exists, and read
- * the last row of this page back into the next cursor.
+ * The whole pipeline, in order: find the tables a row can lack; decide what makes a row unique, on
+ * the registries as declared; make the fields of those tables nullable, which is how the rows hold
+ * them; against those fields, screen out the sorts this query cannot serve, plan the sort order, bind
+ * the cursor to it and bind the plan's names; translate that into an ORDER BY and, for a page after
+ * the first, a WHERE clause; fetch one row more than asked for to find out whether another page
+ * exists, and read the last row of this page back into the next cursor.
  *
  * Every stage is taken as a parameter rather than reached for directly, so that this stays the one
  * place the pipeline is composed.
@@ -164,8 +164,8 @@ internal fun Query.paginated(
     whereClauseBuilder: WhereClauseBuilder,
     sortCursorBuilder: SortCursorBuilder
 ): Page<ResultRow> {
-    val tieBreakerFields = tieBreakerResolver.resolve(this, registries, tieBreaker)
     val optionalTables = optionalTablesReader.read(this)
+    val tieBreakerFields = tieBreakerResolver.resolve(this, registries, optionalTables, tieBreaker)
     val queriedRegistries = registries.withNullableFieldsIn(optionalTables)
 
     val screened = sortFieldScreener.screen(

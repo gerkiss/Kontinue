@@ -1,5 +1,6 @@
 package io.github.gerkiss.kontinue.exposed
 
+import io.github.gerkiss.kontinue.core.SortField
 import io.github.gerkiss.kontinue.core.SortFieldReference
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.EntityIDColumnType
@@ -63,3 +64,14 @@ internal fun <T : Comparable<T>> SortFieldReference<T>.exposedColumnReference():
 @Suppress("UNCHECKED_CAST")
 internal fun <T : Comparable<T>> Column<EntityID<T>>.unwrapEntityId(): Column<T> =
     (columnType as EntityIDColumnType<*>).idColumn as Column<T>
+
+/** The Exposed column behind this field. */
+internal val <T : Comparable<T>> SortField<T>.column: Column<T?>
+    get() = reference.exposedColumnReference().column
+
+/**
+ * The column's name in the same "table.column" form the library uses to identify sort fields.
+ * For an aliased column the table part is the alias, which is what tells the two sides of a
+ * self-join apart.
+ */
+internal val Column<*>.qualifiedName: String get() = "${table.tableName}.$name"

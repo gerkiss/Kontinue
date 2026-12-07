@@ -1,7 +1,7 @@
 package io.github.gerkiss.kontinue.exposed.codec
 
 import io.github.gerkiss.kontinue.core.SortCursorValueCodec
-import io.github.gerkiss.kontinue.exposed.utils.qualifiedName
+import io.github.gerkiss.kontinue.exposed.qualifiedName
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime

@@ -150,14 +150,7 @@ internal class BenchmarkRunner(private val config: BenchmarkConfig, private val 
             SortCursorAnchor("${table.tableName}.${table.value.name}", scenario.direction, last[table.value]),
             SortCursorAnchor("${table.tableName}.id", scenario.direction, last[table.id].toString())
         )
-        val joinedAnchors = if (scenario.leftJoined) {
-            val extrasId = last.getOrNull(JoinedExtrasTable.id)?.toString()
-            listOf(SortCursorAnchor("${JoinedExtrasTable.tableName}.id", scenario.direction, extrasId))
-        } else {
-            emptyList()
-        }
-
-        val cursor = SortCursor(PaginationConfig().cursorVersion, anchors + joinedAnchors)
+        val cursor = SortCursor(PaginationConfig().cursorVersion, anchors)
 
         return DefaultSortCursorSerializer.serialize(cursor)
     }

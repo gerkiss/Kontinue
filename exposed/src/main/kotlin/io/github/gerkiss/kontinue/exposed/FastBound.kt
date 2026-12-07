@@ -53,6 +53,13 @@ internal class FastBound private constructor(
         }
     }
 
+    /** This field's column, and its pivot value as a parameter of the column's type. */
+    private fun <T : Comparable<T>> BoundSortField<T>.columnAndPivot(): Pair<Expression<*>, Expression<*>> {
+        val column = field.column
+
+        return column to QueryParameter(checkNotNull(pivotValue), column.columnType)
+    }
+
     companion object {
 
         /**
@@ -74,11 +81,4 @@ internal class FastBound private constructor(
         private fun BoundSortField<*>.canBeBounded(nullSortOrder: NullSortOrder): Boolean =
             !field.reference.isNullable || (nullSortOrder == NullSortOrder.NULLS_FIRST && pivotValue != null)
     }
-}
-
-/** This field's column, and its pivot value as a parameter of the column's type. */
-private fun <T : Comparable<T>> BoundSortField<T>.columnAndPivot(): Pair<Expression<*>, Expression<*>> {
-    val column = field.reference.exposedColumnReference().column
-
-    return column to QueryParameter(checkNotNull(pivotValue), column.columnType)
 }

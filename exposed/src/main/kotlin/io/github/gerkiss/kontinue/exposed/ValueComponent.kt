@@ -33,7 +33,7 @@ internal data class ValueComponent<T : Comparable<T>>(
     val nullSortOrder: NullSortOrder
 ) : ExposedComponent {
 
-    private val column: Column<T?> = field.field.reference.exposedColumnReference().column
+    private val column: Column<T?> = field.field.column
 
     private val nullsLast: Boolean = field.field.reference.isNullable && nullSortOrder == NullSortOrder.NULLS_LAST
 
