@@ -36,7 +36,14 @@ fun main(args: Array<String>) {
         return
     }
 
-    val report = renderMarkdown(config, BenchmarkRunner(config).run())
+    val selected = suites.withCasesTitled(config.cases)
+    if (selected.isEmpty()) {
+        println("No case title contains \"${config.cases}\". Change cases in $configFile.")
+        return
+    }
+
+    val results = BenchmarkRunner(config, selected, approaches).run()
+    val report = renderMarkdown(config, approaches, results)
     val resultFile = configFile.resolveSibling("build").resolve("benchmark-results.md")
 
     println()

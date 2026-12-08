@@ -794,43 +794,43 @@ default configuration on an Apple M1 with 16 GB of RAM, with an index that match
 
 | Database | Sorted by | Page | `OFFSET` | Normal mode | Fast mode |
 | --- | --- | ---: | ---: | ---: | ---: |
-| H2 2.5.252 | title, ascending | 50,000 | 31.5 | 55.7 | 0.32 |
-| H2 2.5.252 | title, descending | 50,000 | 46.2 | 89.7 | 0.50 |
-| H2 2.5.252 | a column with three values, ascending | 30,001 | 22.8 | 36.9 | 21.0 |
-| H2 2.5.252 | a column with three values, descending | 30,001 | 31.1 | 56.8 | 21.4 |
-| PostgreSQL 17.12 | title, ascending | 50,000 | 70.2 | 101.8 | 0.21 |
-| PostgreSQL 17.12 | title, descending | 50,000 | 71.8 | 103.0 | 0.22 |
-| PostgreSQL 17.12 | a column with three values, ascending | 30,001 | 41.7 | 64.7 | 0.19 |
-| PostgreSQL 17.12 | a column with three values, descending | 30,001 | 42.6 | 65.8 | 0.16 |
-| MySQL 8.4.9 | title, ascending | 50,000 | 88.5 | 0.41 | 0.41 |
-| MySQL 8.4.9 | title, descending | 50,000 | 136.5 | 0.31 | 0.31 |
-| MySQL 8.4.9 | a column with three values, ascending | 30,001 | 49.3 | 0.31 | 0.28 |
-| MySQL 8.4.9 | a column with three values, descending | 30,001 | 92.7 | 0.42 | 0.43 |
-| SQLite 3.50.3 | title, ascending | 50,000 | 12.2 | 0.05 | 0.06 |
-| SQLite 3.50.3 | title, descending | 50,000 | 12.0 | 0.05 | 0.05 |
+| H2 2.5.252 | title, ascending | 50,000 | 30.0 | 65.1 | 0.28 |
+| H2 2.5.252 | title, descending | 50,000 | 46.2 | 85.9 | 0.09 |
+| H2 2.5.252 | a column with three values, ascending | 30,001 | 24.5 | 48.9 | 29.7 |
+| H2 2.5.252 | a column with three values, descending | 30,001 | 49.0 | 83.1 | 31.3 |
+| PostgreSQL 17.12 | title, ascending | 50,000 | 41.1 | 72.5 | 0.20 |
+| PostgreSQL 17.12 | title, descending | 50,000 | 40.9 | 72.2 | 0.19 |
+| PostgreSQL 17.12 | a column with three values, ascending | 30,001 | 23.1 | 46.0 | 0.18 |
+| PostgreSQL 17.12 | a column with three values, descending | 30,001 | 23.7 | 46.8 | 0.16 |
+| MySQL 8.4.9 | title, ascending | 50,000 | 87.8 | 0.38 | 0.44 |
+| MySQL 8.4.9 | title, descending | 50,000 | 135.5 | 0.26 | 0.26 |
+| MySQL 8.4.9 | a column with three values, ascending | 30,001 | 49.3 | 0.31 | 0.34 |
+| MySQL 8.4.9 | a column with three values, descending | 30,001 | 92.3 | 0.38 | 0.35 |
+| SQLite 3.50.3 | title, ascending | 50,000 | 11.8 | 0.05 | 0.05 |
+| SQLite 3.50.3 | title, descending | 50,000 | 12.0 | 0.04 | 0.05 |
 | SQLite 3.50.3 | a column with three values, ascending | 30,001 | 5.5 | 29.3 | 0.05 |
-| SQLite 3.50.3 | a column with three values, descending | 30,001 | 6.0 | 30.0 | 0.06 |
+| SQLite 3.50.3 | a column with three values, descending | 30,001 | 5.4 | 29.0 | 0.05 |
 
 Sorted by a nullable title, a fifth of the rows null:
 
 | Database | Sorted by | Page | `OFFSET` | Normal mode | Fast mode |
 | --- | --- | ---: | ---: | ---: | ---: |
-| H2 2.5.252 | nullable title, ascending, nulls last | 39,501 (values) | 21.0 | 58.0 | 58.0 |
-| H2 2.5.252 | nullable title, ascending, nulls last | 50,000 (nulls) | 26.8 | 0.08 | 0.08 |
-| H2 2.5.252 | nullable title, ascending, nulls first | 9,501 (nulls) | 7.9 | 26.4 | 26.4 |
-| H2 2.5.252 | nullable title, ascending, nulls first | 50,000 (values) | 42.2 | 95.7 | 0.06 |
-| PostgreSQL 17.12 | nullable title, ascending, nulls last | 39,501 (values) | 56.8 | 84.6 | 90.9 |
-| PostgreSQL 17.12 | nullable title, ascending, nulls last | 50,000 (nulls) | 76.4 | 0.15 | 0.14 |
-| PostgreSQL 17.12 | nullable title, ascending, nulls first | 9,501 (nulls) | 17.6 | 20.2 | 20.5 |
-| PostgreSQL 17.12 | nullable title, ascending, nulls first | 50,000 (values) | 81.5 | 106.5 | 0.21 |
-| MySQL 8.4.9 | nullable title, ascending, nulls last | 39,501 (values) | 326.1 | 34.4 | 34.4 |
-| MySQL 8.4.9 | nullable title, ascending, nulls last | 50,000 (nulls) | 336.3 | 0.21 | 0.25 |
-| MySQL 8.4.9 | nullable title, ascending, nulls first | 9,501 (nulls) | 15.1 | 0.28 | 0.30 |
-| MySQL 8.4.9 | nullable title, ascending, nulls first | 50,000 (values) | 87.5 | 0.25 | 0.28 |
-| SQLite 3.50.3 | nullable title, ascending, nulls last | 39,501 (values) | 12.0 | 53.5 | 50.8 |
-| SQLite 3.50.3 | nullable title, ascending, nulls last | 50,000 (nulls) | 16.0 | 0.04 | 0.04 |
-| SQLite 3.50.3 | nullable title, ascending, nulls first | 9,501 (nulls) | 1.7 | 6.9 | 7.1 |
-| SQLite 3.50.3 | nullable title, ascending, nulls first | 50,000 (values) | 11.6 | 0.04 | 0.05 |
+| H2 2.5.252 | nullable title, ascending, nulls last | 39,501 (values) | 24.7 | 68.5 | 68.4 |
+| H2 2.5.252 | nullable title, ascending, nulls last | 50,000 (nulls) | 31.8 | 0.06 | 0.06 |
+| H2 2.5.252 | nullable title, ascending, nulls first | 9,501 (nulls) | 7.6 | 27.1 | 27.2 |
+| H2 2.5.252 | nullable title, ascending, nulls first | 50,000 (values) | 43.2 | 94.8 | 0.06 |
+| PostgreSQL 17.12 | nullable title, ascending, nulls last | 39,501 (values) | 31.2 | 60.1 | 60.1 |
+| PostgreSQL 17.12 | nullable title, ascending, nulls last | 50,000 (nulls) | 38.7 | 0.15 | 0.13 |
+| PostgreSQL 17.12 | nullable title, ascending, nulls first | 9,501 (nulls) | 6.6 | 9.7 | 9.7 |
+| PostgreSQL 17.12 | nullable title, ascending, nulls first | 50,000 (values) | 38.7 | 67.4 | 0.14 |
+| MySQL 8.4.9 | nullable title, ascending, nulls last | 39,501 (values) | 323.2 | 34.6 | 34.5 |
+| MySQL 8.4.9 | nullable title, ascending, nulls last | 50,000 (nulls) | 331.2 | 0.24 | 0.26 |
+| MySQL 8.4.9 | nullable title, ascending, nulls first | 9,501 (nulls) | 15.1 | 0.28 | 0.27 |
+| MySQL 8.4.9 | nullable title, ascending, nulls first | 50,000 (values) | 87.6 | 0.27 | 0.27 |
+| SQLite 3.50.3 | nullable title, ascending, nulls last | 39,501 (values) | 12.0 | 50.8 | 50.9 |
+| SQLite 3.50.3 | nullable title, ascending, nulls last | 50,000 (nulls) | 16.1 | 0.03 | 0.03 |
+| SQLite 3.50.3 | nullable title, ascending, nulls first | 9,501 (nulls) | 1.7 | 6.9 | 6.9 |
+| SQLite 3.50.3 | nullable title, ascending, nulls first | 50,000 (values) | 11.7 | 0.04 | 0.05 |
 
 With the nulls last, Fast mode puts no bound on a nullable column, so its pages among the values take
 as long as in Normal mode.

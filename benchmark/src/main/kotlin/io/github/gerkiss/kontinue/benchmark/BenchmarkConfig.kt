@@ -18,13 +18,19 @@ internal data class DatabaseSettings(
     val password: String?
 )
 
-/** What to run, and on which of the databases that are enabled. */
+/**
+ * What to run, and on which of the databases that are enabled.
+ *
+ * @param cases Text the title of a case has to contain, case ignored, for the case to run; null runs
+ * every case
+ */
 internal data class BenchmarkConfig(
     val rows: Int,
     val pageSize: Int,
     val warmup: Int,
     val iterations: Int,
     val cleanup: Boolean,
+    val cases: String?,
     val databases: List<DatabaseSettings>
 ) {
     companion object {
@@ -55,6 +61,7 @@ internal data class BenchmarkConfig(
                 warmup = settings.int("warmup", DEFAULT_WARMUP, atLeast = 0),
                 iterations = settings.int("iterations", DEFAULT_ITERATIONS, atLeast = 1),
                 cleanup = settings.boolean("cleanup", default = true),
+                cases = settings.getProperty("cases")?.trim()?.takeIf { it.isNotEmpty() },
                 databases = Engine.entries.mapNotNull { settings.databaseFor(it) }
             )
         }

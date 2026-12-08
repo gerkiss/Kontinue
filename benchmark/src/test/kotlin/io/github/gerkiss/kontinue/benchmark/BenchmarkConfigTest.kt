@@ -105,6 +105,35 @@ class BenchmarkConfigTest {
 
     // endregion
 
+    // region cases
+
+    @Test
+    fun `given no cases setting, when config read, then every case runs`() {
+        val config = BenchmarkConfig.from(properties())
+
+        assertNull(config.cases)
+    }
+
+    @Test
+    fun `given a cases setting, when config read, then its text is carried without surrounding spaces`() {
+        val settings = properties("cases" to " nullable ")
+
+        val config = BenchmarkConfig.from(settings)
+
+        assertEquals("nullable", config.cases)
+    }
+
+    @Test
+    fun `given a blank cases setting, when config read, then every case runs`() {
+        val settings = properties("cases" to "  ")
+
+        val config = BenchmarkConfig.from(settings)
+
+        assertNull(config.cases)
+    }
+
+    // endregion
+
     // region invalid settings
 
     @Test

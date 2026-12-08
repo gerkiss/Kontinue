@@ -2,36 +2,28 @@ package io.github.gerkiss.kontinue.benchmark
 
 import io.github.gerkiss.kontinue.core.NullSortOrder
 
-/** What the second column of a benchmark table holds. */
-internal enum class Fill {
-
-    /** Text that repeats once, so the order has ties but almost every value is its own. */
-    TITLE,
-
-    /** One of three letters, each held by a third of the rows, so the order has huge ties. */
-    STATUS,
-
-    /** Like [TITLE], except that every fifth row holds null. */
-    NULLABLE_TITLE,
-
-    /** One of four values, spread across the table, with null in every fifth row, so the order has huge ties. */
-    NULLABLE_GRADE
-}
-
 /**
- * The SQL that differs between the databases: loading rows, refreshing statistics and the
- * expressions they spell differently.
+ * The SQL that differs between the databases: generating rows, settling a table before it is timed,
+ * and the few expressions they spell differently. Everything a [Fill] writes is built from
+ * these, so a fill is written once for every database.
  */
 internal interface Dialect {
 
-    /** Statements that load rows 1..[rows] into [table], its second column filled as [fill] says. */
-    fun load(table: String, rows: Int, fill: Fill): List<String>
-
-    /** The statement that refreshes the optimizer's statistics for [table]. */
-    fun analyze(table: String): String
+    /**
+     * Returns the statements that insert one row into [table] for each `x` from 1 to [rows], with
+     * [values] going into [columns]. Each value is an expression over `x`.
+     */
+    fun insertSeries(table: String, columns: List<String>, values: List<String>, rows: Int): List<String>
 
     /**
-     * What follows a column's direction in an index definition to place its nulls as [order] says, or
+     * Returns the statement that settles [table] before it is timed: it refreshes the optimizer's
+     * statistics, and does the upkeep the database would otherwise start in the background at a
+     * moment of its own, so that every case meets the table in the same state.
+     */
+    fun settle(table: String): String
+
+    /**
+     * Returns what follows a column in an index definition to place its nulls as [order] says, or
      * nothing where the database cannot declare it.
      */
     fun indexNullOrdering(order: NullSortOrder): String = when (order) {
@@ -39,100 +31,86 @@ internal interface Dialect {
         NullSortOrder.NULLS_LAST -> " NULLS LAST"
     }
 
-    /** Returns the remainder of [value] divided by [divisor], as this database writes it. */
+    /** Returns the remainder of [value] divided by [divisor]. */
     fun mod(value: String, divisor: Int): String = "MOD($value, $divisor)"
+
+    /** Returns the whole part of [value] divided by [divisor]. */
+    fun quotient(value: String, divisor: Int): String = "$value / $divisor"
+
+    /** Returns [left] and [right] joined as text. */
+    fun concat(left: String, right: String): String = "$left || $right"
+
+    /** Returns the integer [value] as text of [width] digits, padded with leading zeros. */
+    fun zeroPadded(value: String, width: Int): String
 }
 
-private const val NULL_EVERY = 5
-
-/** Returns [value] in four rows of five, and null in the fifth. */
-private fun Dialect.nullable(value: String): String = "CASE WHEN ${mod("x", NULL_EVERY)} = 0 THEN NULL ELSE $value END"
-
-/** How many grades [Fill.NULLABLE_GRADE] spreads its values over, from `grade_1` up. */
-private const val GRADES = 4
-
-private const val STATUS_GROUPS = 3
-
-private fun statusExpression(rows: Int): String {
-    val group = rows / STATUS_GROUPS
-
-    return "CASE WHEN x <= $group THEN 'A' WHEN x <= ${group * 2} THEN 'B' ELSE 'C' END"
-}
+/** Returns the rows a recursive common table expression counts out, for databases without a series function. */
+private fun recursiveSeries(rows: Int, values: List<String>): String =
+    "WITH RECURSIVE s(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM s WHERE x < $rows) " +
+        "SELECT ${values.joinToString()} FROM s"
 
 private object H2Dialect : Dialect {
-    override fun load(table: String, rows: Int, fill: Fill): List<String> {
-        val value = when (fill) {
-            Fill.TITLE -> "'title_' || LPAD(CAST(x / 2 AS VARCHAR), 7, '0')"
-            Fill.STATUS -> statusExpression(rows)
-            Fill.NULLABLE_TITLE -> nullable("'title_' || LPAD(CAST(x / 2 AS VARCHAR), 7, '0')")
-            Fill.NULLABLE_GRADE -> nullable("'grade_' || (${mod("x", GRADES)} + 1)")
-        }
+    override fun insertSeries(table: String, columns: List<String>, values: List<String>, rows: Int): List<String> =
+        listOf(
+            "INSERT INTO $table (${columns.joinToString()}) SELECT ${values.joinToString()} FROM SYSTEM_RANGE(1, $rows)"
+        )
 
-        return listOf("INSERT INTO $table SELECT x, $value FROM SYSTEM_RANGE(1, $rows)")
-    }
+    override fun settle(table: String): String = "ANALYZE"
 
-    override fun analyze(table: String): String = "ANALYZE"
+    override fun zeroPadded(value: String, width: Int): String = "LPAD(CAST($value AS VARCHAR), $width, '0')"
 }
 
 private object PostgreSqlDialect : Dialect {
-    override fun load(table: String, rows: Int, fill: Fill): List<String> {
-        val value = when (fill) {
-            Fill.TITLE -> "'title_' || lpad((x / 2)::text, 7, '0')"
-            Fill.STATUS -> statusExpression(rows)
-            Fill.NULLABLE_TITLE -> nullable("'title_' || lpad((x / 2)::text, 7, '0')")
-            Fill.NULLABLE_GRADE -> nullable("'grade_' || (${mod("x", GRADES)} + 1)")
-        }
+    override fun insertSeries(table: String, columns: List<String>, values: List<String>, rows: Int): List<String> =
+        listOf(
+            "INSERT INTO $table (${columns.joinToString()}) " +
+                "SELECT ${values.joinToString()} FROM generate_series(1, $rows) x"
+        )
 
-        return listOf("INSERT INTO $table SELECT x, $value FROM generate_series(1, $rows) x")
-    }
+    /**
+     * Autovacuum sets the visibility map of a freshly loaded table some time after the load, and an
+     * index-only scan reads far fewer pages from then on.
+     */
+    override fun settle(table: String): String = "VACUUM ANALYZE $table"
 
-    override fun analyze(table: String): String = "ANALYZE $table"
+    override fun zeroPadded(value: String, width: Int): String = "lpad(($value)::text, $width, '0')"
 }
 
 private object MySqlDialect : Dialect {
-    override fun load(table: String, rows: Int, fill: Fill): List<String> {
-        val value = when (fill) {
-            Fill.TITLE -> "CONCAT('title_', LPAD(FLOOR(x / 2), 7, '0'))"
-            Fill.STATUS -> statusExpression(rows)
-            Fill.NULLABLE_TITLE -> nullable("CONCAT('title_', LPAD(FLOOR(x / 2), 7, '0'))")
-            Fill.NULLABLE_GRADE -> nullable("CONCAT('grade_', ${mod("x", GRADES)} + 1)")
-        }
-
-        return listOf(
+    override fun insertSeries(table: String, columns: List<String>, values: List<String>, rows: Int): List<String> =
+        listOf(
             "SET SESSION cte_max_recursion_depth = $rows",
-            "INSERT INTO $table WITH RECURSIVE s(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM s WHERE x < $rows) " +
-                "SELECT x, $value FROM s"
+            "INSERT INTO $table (${columns.joinToString()}) ${recursiveSeries(rows, values)}"
         )
-    }
 
-    override fun analyze(table: String): String = "ANALYZE TABLE $table"
+    override fun settle(table: String): String = "ANALYZE TABLE $table"
 
     /** MySQL has no NULLS FIRST or LAST in an index: a null sorts below every value. */
     override fun indexNullOrdering(order: NullSortOrder): String = ""
+
+    /** MySQL divides integers into a decimal. */
+    override fun quotient(value: String, divisor: Int): String = "FLOOR($value / $divisor)"
+
+    /** MySQL reads `||` as a logical OR. */
+    override fun concat(left: String, right: String): String = "CONCAT($left, $right)"
+
+    override fun zeroPadded(value: String, width: Int): String = "LPAD($value, $width, '0')"
 }
 
 private object SqliteDialect : Dialect {
-    override fun load(table: String, rows: Int, fill: Fill): List<String> {
-        val value = when (fill) {
-            Fill.TITLE -> "'title_' || printf('%07d', x / 2)"
-            Fill.STATUS -> statusExpression(rows)
-            Fill.NULLABLE_TITLE -> nullable("'title_' || printf('%07d', x / 2)")
-            Fill.NULLABLE_GRADE -> nullable("'grade_' || (${mod("x", GRADES)} + 1)")
-        }
+    override fun insertSeries(table: String, columns: List<String>, values: List<String>, rows: Int): List<String> =
+        listOf("INSERT INTO $table (${columns.joinToString()}) ${recursiveSeries(rows, values)}")
 
-        return listOf(
-            "INSERT INTO $table WITH RECURSIVE s(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM s WHERE x < $rows) " +
-                "SELECT x, $value FROM s"
-        )
-    }
-
-    override fun analyze(table: String): String = "ANALYZE $table"
+    override fun settle(table: String): String = "ANALYZE $table"
 
     /** SQLite has no NULLS FIRST or LAST in an index: a null sorts below every value. */
     override fun indexNullOrdering(order: NullSortOrder): String = ""
 
     /** SQLite has no `MOD` function, only the `%` operator. */
     override fun mod(value: String, divisor: Int): String = "($value % $divisor)"
+
+    /** SQLite has no `LPAD`. */
+    override fun zeroPadded(value: String, width: Int): String = "printf('%0${width}d', $value)"
 }
 
 internal fun Engine.dialect(): Dialect = when (this) {
