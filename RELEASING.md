@@ -35,6 +35,5 @@
    ```
 
 9. Once the [Release](.github/workflows/release.yml) workflow has finished, publish the validated
-   deployment on [Maven Central](https://central.sonatype.com/publishing/deployments).
-
-10. Create a GitHub release from the tag, with the changelog entry as its notes.
+   deployment on [Maven Central](https://central.sonatype.com/publishing/deployments). The workflow
+   has already created the GitHub release, with the changelog entry as its notes.
