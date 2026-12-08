@@ -113,7 +113,9 @@ class CaseTest {
             case(sort = listOf(asc(IndexBooks.note)), tieBreaker = listOf(asc(IndexBooks.id)))
         }
 
-        assertContains(exception.message.orEmpty(), "Sorted books")
+        val message = exception.message.orEmpty()
+        assertContains(message, "Sorted books")
+        assertContains(message, "index_books.note")
     }
 
     @Test
@@ -122,7 +124,10 @@ class CaseTest {
             case(sort = listOf(asc(IndexBooks.title)), tieBreaker = listOf(asc(IndexAuthors.id)))
         }
 
-        assertContains(exception.message.orEmpty(), "Sorted books")
+        val message = exception.message.orEmpty()
+        assertContains(message, "Sorted books")
+        assertContains(message, "index_books")
+        assertContains(message, "index_authors")
     }
 
     // endregion

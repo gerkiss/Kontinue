@@ -63,11 +63,19 @@ internal class Case(
     val order: List<OrderKey> = sort + tieBreaker
 
     init {
-        require(nullSortOrder != null || order.none { it.column.columnType.nullable }) {
-            "$title: a nullable column needs a nullSortOrder."
+        val nullable =
+            order
+                .map { it.column }
+                .filter { it.columnType.nullable }
+                .map { "${it.table.tableName}.${it.name}" }
+        require(nullSortOrder != null || nullable.isEmpty()) {
+            "$title: ${nullable.joinToString()} is nullable, so it needs a nullSortOrder."
         }
-        require(index.map { it.column.table }.distinct().size == 1) {
-            "$title: every column of the index must come from one table."
+
+        val indexedTables = index.map { it.column.table }.distinct()
+        require(indexedTables.size == 1) {
+            "$title: every column of the index must come from one table, not " +
+                "${indexedTables.joinToString { it.tableName }}."
         }
     }
 

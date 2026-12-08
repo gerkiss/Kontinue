@@ -47,9 +47,7 @@ class DirectionExtTest {
     fun `given empty text, when converted, then InvalidSortException is thrown`() {
         val exception = assertFailsWith<InvalidSortException> { "".toSortDirection() }
 
-        val message = exception.message.orEmpty()
-        assertContains(message, "asc")
-        assertContains(message, "desc")
+        assertContains(exception.message.orEmpty(), "''")
     }
 
     // endregion

@@ -93,9 +93,7 @@ class SortParserTest {
     fun `given sort with a separator but no direction, when parsed, then InvalidSortException is thrown`() {
         val exception = assertFailsWith<InvalidSortException> { parse("name,") }
 
-        val message = exception.message.orEmpty()
-        assertContains(message, "asc")
-        assertContains(message, "desc")
+        assertContains(exception.message.orEmpty(), "''")
     }
 
     // endregion

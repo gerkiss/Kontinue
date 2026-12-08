@@ -50,9 +50,9 @@ internal class DefaultTieBreakerResolver : TieBreakerResolver {
         }
 
         require(tieBreaker.isNotEmpty()) {
-            "No tie-breaker could be determined for this query, so its rows would have no unique " +
-                "order to page by. Declare one on the table's sortFieldRegistry, or pass it to " +
-                "paginated(tieBreaker = ...)."
+            "No tie-breaker could be determined for this query over " +
+                "${query.sides().joinToString { it.tableName }}, so its rows would have no unique order to " +
+                "page by. Declare one on the table's sortFieldRegistry, or pass it to paginated(tieBreaker = ...)."
         }
 
         tieBreaker.forEach { tieBreakerField ->

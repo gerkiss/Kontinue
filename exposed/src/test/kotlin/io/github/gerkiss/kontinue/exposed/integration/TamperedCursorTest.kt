@@ -204,8 +204,8 @@ class TamperedCursorTest {
         }
 
         val message = exception.message.orEmpty()
-        assertContains(message, "desc")
-        assertContains(message, "asc")
+        assertContains(message, "tamper_books.title,desc")
+        assertContains(message, "tamper_books.title,asc")
     }
 
     @Test

@@ -512,7 +512,7 @@ class TieBreakerResolverTest {
             resolver.resolve(query, query.sortFieldRegistries(), optionalTables = emptySet(), explicitColumns = null)
         }
 
-        assertContains(exception.message.orEmpty(), "tieBreaker")
+        assertContains(exception.message.orEmpty(), "tie_ledger")
     }
 
     /** Every grouping column is needed to identify a row, so an unregistered one cannot be skipped. */

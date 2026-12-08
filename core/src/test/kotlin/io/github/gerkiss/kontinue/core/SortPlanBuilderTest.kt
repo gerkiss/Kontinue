@@ -380,8 +380,8 @@ class SortPlanBuilderTest {
         }
 
         val message = exception.message.orEmpty()
-        assertContains(message, "name")
-        assertContains(message, "id")
+        assertContains(message, "id,asc, name,asc")
+        assertContains(message, "name,asc, id,asc")
     }
 
     @Test
@@ -396,8 +396,8 @@ class SortPlanBuilderTest {
         }
 
         val message = exception.message.orEmpty()
-        assertContains(message, "desc")
-        assertContains(message, "asc")
+        assertContains(message, "name,desc")
+        assertContains(message, "name,asc")
     }
 
     @Test
@@ -409,8 +409,8 @@ class SortPlanBuilderTest {
         }
 
         val message = exception.message.orEmpty()
-        assertContains(message, "name")
-        assertContains(message, "id")
+        assertContains(message, "[name,asc]")
+        assertContains(message, "name,asc, id,asc")
     }
 
     @Test
