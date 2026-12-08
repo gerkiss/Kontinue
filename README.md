@@ -39,6 +39,7 @@ New to cursor pagination? Start with the [introduction](articles/INTRODUCTION.md
     - [Implicit tie-breaker](#implicit-tie-breaker)
     - [Explicit tie-breaker](#explicit-tie-breaker)
   - [Sort by nullable fields](#sort-by-nullable-fields)
+  - [Index the sort](#index-the-sort)
   - [Page metadata](#page-metadata)
   - [Map rows to DAO entities](#map-rows-to-dao-entities)
   - [Use Kontinue without Ktor](#use-kontinue-without-ktor)
@@ -573,8 +574,60 @@ before the null rows. Kontinue adds them where they belong:
 WHERE (books.price < 8.0) OR (books.price IS NULL) OR ((books.price = 8.0) AND (books.id < 3))
 ```
 
-> [!TIP]
-> An index serves the sort when it places the nulls the same way, such as `(price DESC NULLS LAST, id)`.
+### Index the sort
+
+An index keeps some columns of a table in a fixed order, the way a phone book keeps names in
+alphabetical order. When that order is the order of the page, the database jumps to the cursor and
+reads the next rows. When it isn't, the database sorts every matching row first, for every page.
+
+**The rule: index the columns of the `ORDER BY`, in the same order.** Kontinue's `ORDER BY` is the
+client's sort followed by the [tie-breaker](#tie-breaker), here the primary key `id`:
+
+| Request | `ORDER BY` | Index |
+| --- | --- | --- |
+| `sort=title` | `title, id` | `(title, id)` |
+| `sort=title,desc` | `title DESC, id DESC` | `(title, id)`, read backwards |
+| `sort=published_date,desc&sort=title` | `published_date DESC, title, id` | `(published_date DESC, title, id)` |
+| no `sort` | `id` | the primary key |
+
+```sql
+CREATE INDEX books_title ON books (title, id);
+CREATE INDEX books_published_title ON books (published_date DESC, title, id);
+```
+
+When every column runs the same way, one index serves both directions. When the directions are mixed,
+the index spells them out.
+
+**One index per sort.** `(title, id)` doesn't help `sort=price`. Every registered field is a sort clients
+can send, so register the fields you index.
+
+**A filter with `=` goes first.** The books of one author, `WHERE author_id = 42`, sorted by title:
+
+```sql
+CREATE INDEX books_author_title ON books (author_id, title, id);
+```
+
+Each author's books sit together in this index, already sorted by title, like a phone book for each
+city.
+
+**Any other filter stays out**, such as `price > 10` or `title LIKE 'A%'`. The index stays
+`(title, id)`, and the database skips the rows that don't match as it reads. With `price` first, the
+index would list the books by price, not by title.
+
+**A nullable field** places its nulls the way [`nullSortOrder`](#nullsortorder) does. For
+`sort=price,desc` with nulls last:
+
+```sql
+CREATE INDEX books_price ON books (price DESC NULLS LAST, id DESC);
+```
+
+**In a join**, the index goes on the table the `ORDER BY` reads. Reviews with their book, sorted by
+`reviews.rating`, are ordered by `reviews.rating, reviews.id`, so `(rating, id)` on `reviews` serves
+them. When the `ORDER BY` takes columns from two tables, no index can follow it, and the database
+sorts.
+
+**Deep pages** need [Fast mode](#predicatemode) on some databases as well; see
+[Why the modes differ](#why-the-modes-differ).
 
 ### Page metadata
 
