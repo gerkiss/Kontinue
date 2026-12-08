@@ -1,6 +1,5 @@
 package io.github.gerkiss.kontinue.exposed
 
-import io.github.gerkiss.kontinue.core.InvalidSortException
 import io.github.gerkiss.kontinue.core.SortFieldRegistry
 import org.jetbrains.exposed.v1.core.Join
 import org.jetbrains.exposed.v1.core.JoinType
@@ -484,10 +483,10 @@ class TieBreakerResolverTest {
     // region rejected queries
 
     @Test
-    fun `given a join to an aliased table without a registry, when the tie-breaker is resolved, then InvalidSortException is thrown`() {
+    fun `given a join to an aliased table without a registry, when the tie-breaker is resolved, then IllegalArgumentException is thrown`() {
         val query = TieBooks.join(OtherTags, JoinType.INNER, TieBooks.id, OtherTags[TieTags.bookId]).selectAll()
 
-        val exception = assertFailsWith<InvalidSortException> {
+        val exception = assertFailsWith<IllegalArgumentException> {
             resolver.resolve(query, query.sortFieldRegistries(), optionalTables = emptySet(), explicitColumns = null)
         }
 
@@ -495,10 +494,10 @@ class TieBreakerResolverTest {
     }
 
     @Test
-    fun `given a join to a table without a registry, when the tie-breaker is resolved, then InvalidSortException is thrown`() {
+    fun `given a join to a table without a registry, when the tie-breaker is resolved, then IllegalArgumentException is thrown`() {
         val query = TieBooks.join(TieTags, JoinType.INNER, TieBooks.id, TieTags.bookId).selectAll()
 
-        val exception = assertFailsWith<InvalidSortException> {
+        val exception = assertFailsWith<IllegalArgumentException> {
             resolver.resolve(query, query.sortFieldRegistries(), optionalTables = emptySet(), explicitColumns = null)
         }
 
@@ -506,10 +505,10 @@ class TieBreakerResolverTest {
     }
 
     @Test
-    fun `given a registry without a tie-breaker, when the tie-breaker is resolved, then InvalidSortException is thrown`() {
+    fun `given a registry without a tie-breaker, when the tie-breaker is resolved, then IllegalArgumentException is thrown`() {
         val query = TieLedger.selectAll()
 
-        val exception = assertFailsWith<InvalidSortException> {
+        val exception = assertFailsWith<IllegalArgumentException> {
             resolver.resolve(query, query.sortFieldRegistries(), optionalTables = emptySet(), explicitColumns = null)
         }
 
@@ -518,10 +517,10 @@ class TieBreakerResolverTest {
 
     /** Every grouping column is needed to identify a row, so an unregistered one cannot be skipped. */
     @Test
-    fun `given a query grouped by an unregistered column, when the tie-breaker is resolved, then InvalidSortException is thrown`() {
+    fun `given a query grouped by an unregistered column, when the tie-breaker is resolved, then IllegalArgumentException is thrown`() {
         val query = TieReviews.select(TieReviews.bookId, TieReviews.id.count()).groupBy(TieReviews.bookId)
 
-        val exception = assertFailsWith<InvalidSortException> {
+        val exception = assertFailsWith<IllegalArgumentException> {
             resolver.resolve(query, query.sortFieldRegistries(), optionalTables = emptySet(), explicitColumns = null)
         }
 
@@ -529,11 +528,11 @@ class TieBreakerResolverTest {
     }
 
     @Test
-    fun `given an explicit tie-breaker on an unregistered column, when the tie-breaker is resolved, then InvalidSortException is thrown`() {
+    fun `given an explicit tie-breaker on an unregistered column, when the tie-breaker is resolved, then IllegalArgumentException is thrown`() {
         val query = booksWithReviews()
         val explicitColumns = listOf(TieReviews.bookId)
 
-        val exception = assertFailsWith<InvalidSortException> {
+        val exception = assertFailsWith<IllegalArgumentException> {
             resolver.resolve(query, query.sortFieldRegistries(), optionalTables = emptySet(), explicitColumns)
         }
 
@@ -545,11 +544,11 @@ class TieBreakerResolverTest {
      * value in it are ordered by nothing that follows.
      */
     @Test
-    fun `given an explicit tie-breaker on a nullable column, when the tie-breaker is resolved, then InvalidSortException is thrown`() {
+    fun `given an explicit tie-breaker on a nullable column, when the tie-breaker is resolved, then IllegalArgumentException is thrown`() {
         val query = TieBooks.selectAll()
         val explicitColumns = listOf(TieBooks.archivedAt)
 
-        val exception = assertFailsWith<InvalidSortException> {
+        val exception = assertFailsWith<IllegalArgumentException> {
             resolver.resolve(query, query.sortFieldRegistries(), optionalTables = emptySet(), explicitColumns)
         }
 
@@ -557,10 +556,10 @@ class TieBreakerResolverTest {
     }
 
     @Test
-    fun `given a projection without the tie-breaker column, when the tie-breaker is resolved, then InvalidSortException is thrown`() {
+    fun `given a projection without the tie-breaker column, when the tie-breaker is resolved, then IllegalArgumentException is thrown`() {
         val query = TieBooks.select(TieBooks.title)
 
-        val exception = assertFailsWith<InvalidSortException> {
+        val exception = assertFailsWith<IllegalArgumentException> {
             resolver.resolve(query, query.sortFieldRegistries(), optionalTables = emptySet(), explicitColumns = null)
         }
 

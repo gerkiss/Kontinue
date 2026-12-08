@@ -1,6 +1,5 @@
 package io.github.gerkiss.kontinue.exposed
 
-import io.github.gerkiss.kontinue.core.InvalidSortException
 import io.github.gerkiss.kontinue.core.SortField
 import io.github.gerkiss.kontinue.core.SortFieldRegistry
 import io.github.gerkiss.kontinue.core.TieBreakerField
@@ -17,7 +16,7 @@ internal interface TieBreakerResolver {
      * made nullable for the query; [optionalTables] are the tables a row of [query] can lack, and
      * [explicitColumns] are the columns passed to `paginated`, or null.
      *
-     * @throws InvalidSortException if no tie-breaker can be found for the query
+     * @throws IllegalArgumentException if no tie-breaker can be found for the query
      */
     fun resolve(
         query: Query,
@@ -34,7 +33,7 @@ internal interface TieBreakerResolver {
  * is derived from the participating registries: from the grouping columns of a grouped query, see
  * [groupingTieBreaker], and from the registries' own tie-breakers otherwise, leaving out each one the
  * joins determine, see [keysTieBreaker]. Either way, every tie-breaker field must be registered, not
- * nullable and selected by the query, or it is rejected with an [InvalidSortException].
+ * nullable and selected by the query, or it is rejected with an [IllegalArgumentException].
  */
 internal class DefaultTieBreakerResolver : TieBreakerResolver {
 
@@ -50,12 +49,10 @@ internal class DefaultTieBreakerResolver : TieBreakerResolver {
             else -> keysTieBreaker(query, registries, optionalTables)
         }
 
-        if (tieBreaker.isEmpty()) {
-            throw InvalidSortException(
-                "No tie-breaker could be determined for this query, so its rows would have no unique " +
-                    "order to page by. Declare one on the table's sortFieldRegistry, or pass it to " +
-                    "paginated(tieBreaker = ...)."
-            )
+        require(tieBreaker.isNotEmpty()) {
+            "No tie-breaker could be determined for this query, so its rows would have no unique " +
+                "order to page by. Declare one on the table's sortFieldRegistry, or pass it to " +
+                "paginated(tieBreaker = ...)."
         }
 
         tieBreaker.forEach { tieBreakerField ->
@@ -72,11 +69,10 @@ internal class DefaultTieBreakerResolver : TieBreakerResolver {
         registries: List<SortFieldRegistry>,
         columns: List<Column<*>>
     ): List<TieBreakerField> = columns.map { column ->
-        val field = fieldFor(registries, column)
-            ?: throw InvalidSortException(
-                "Column '${column.qualifiedName}' cannot be used as a tie-breaker " +
-                    "because it is not registered as a sort field."
-            )
+        val field = requireNotNull(fieldFor(registries, column)) {
+            "Column '${column.qualifiedName}' cannot be used as a tie-breaker " +
+                "because it is not registered as a sort field."
+        }
 
         TieBreakerField(field.qualifiedName)
     }
@@ -97,13 +93,12 @@ internal class DefaultTieBreakerResolver : TieBreakerResolver {
         val needed = GroupingColumns(registries, groupedBy).needed()
 
         return needed.map { grouped ->
-            val field = fieldFor(registries, grouped)
-                ?: throw InvalidSortException(
-                    "This query groups by '${describe(grouped)}', which is not registered as a sort " +
-                        "field. A grouped query can only be paged on its grouping columns, because that " +
-                        "is what makes a row unique. Register it, or pass a tie-breaker to " +
-                        "paginated(tieBreaker = ...)."
-                )
+            val field = requireNotNull(fieldFor(registries, grouped)) {
+                "This query groups by '${describe(grouped)}', which is not registered as a sort " +
+                    "field. A grouped query can only be paged on its grouping columns, because that " +
+                    "is what makes a row unique. Register it, or pass a tie-breaker to " +
+                    "paginated(tieBreaker = ...)."
+            }
 
             TieBreakerField(field.qualifiedName)
         }
@@ -121,11 +116,9 @@ internal class DefaultTieBreakerResolver : TieBreakerResolver {
     ): List<TieBreakerField> {
         val untracked = query.sides().filter { it.sortFieldRegistryOrNull() == null }
 
-        if (untracked.isNotEmpty()) {
-            throw InvalidSortException(
-                "Cannot derive a tie-breaker because ${untracked.joinToString { it.tableName }} " +
-                    "contributes no sort field registry. Pass it to paginated(tieBreaker = ...)."
-            )
+        require(untracked.isEmpty()) {
+            "Cannot derive a tie-breaker because ${untracked.joinToString { it.tableName }} " +
+                "contributes no sort field registry. Pass it to paginated(tieBreaker = ...)."
         }
 
         val columnEqualities = JoinedTables.of(query.set.source).columnEqualities
@@ -139,23 +132,19 @@ internal class DefaultTieBreakerResolver : TieBreakerResolver {
         registries.firstNotNullOfOrNull { registry -> registry.fields.firstOrNull { it.column == expression } }
 
     private fun requireNotNullable(field: SortField<*>) {
-        if (!field.reference.isNullable) return
-
-        throw InvalidSortException(
+        require(!field.reference.isNullable) {
             "Tie-breaker field '${field.qualifiedName}' is nullable, so rows sharing a null value in " +
                 "it are ordered by nothing and paging could skip or repeat them. Pass a non-nullable " +
                 "column to paginated(tieBreaker = ...)."
-        )
+        }
     }
 
     private fun requireProjected(query: Query, field: SortField<*>) {
-        if (query.set.fields.filterIsInstance<Column<*>>().any { it == field.column }) return
-
-        throw InvalidSortException(
+        require(query.set.fields.filterIsInstance<Column<*>>().any { it == field.column }) {
             "Tie-breaker field '${field.qualifiedName}' is not part of this query's projection, so it " +
                 "cannot be read back into a cursor. Select the column, or pass a different " +
                 "tie-breaker to paginated(tieBreaker = ...)."
-        )
+        }
     }
 
     /** Grouping is not limited to columns, and an expression has no name to report. */

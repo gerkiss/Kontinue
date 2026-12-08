@@ -28,7 +28,7 @@ package io.github.gerkiss.kontinue.core
  * written into the cursor the next page continues from.
  *
  * **It fails rather than guesses.** Paging without a unique order returns wrong pages and says
- * nothing, so an integration that cannot derive one raises [InvalidSortException].
+ * nothing, so an integration that cannot derive one raises an [IllegalArgumentException].
  *
  * What core does with the result: [SortPlanBuilder] appends the fields the client did not request,
  * and drops any client sort that follows the point where the order is already unique,

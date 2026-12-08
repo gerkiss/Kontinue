@@ -6,8 +6,8 @@ package io.github.gerkiss.kontinue.core
  * Every name is expected to resolve: the client's sorts have already been screened by
  * [SortFieldScreener], and a tie-breaker field is registered by construction. A name that does
  * not resolve is therefore a mistake in the caller's pipeline rather than in the request. It is
- * still reported as an [InvalidSortException] rather than dropped, so no page is served from part of
- * a plan.
+ * reported as an [IllegalStateException] rather than dropped, so no page is served from part of a
+ * plan.
  */
 public interface SortPlanBinder {
 
@@ -16,7 +16,7 @@ public interface SortPlanBinder {
      *
      * @param registries The query's registries, in lookup order
      * @param sorts The plan's sorts, in plan order
-     * @throws InvalidSortException if a name resolves to no field
+     * @throws IllegalStateException if a name resolves to no field
      */
     public fun bind(
         registries: List<SortFieldRegistry>,
@@ -27,7 +27,7 @@ public interface SortPlanBinder {
 /**
  * Resolves each sort against the registries in order, through [SortFieldRegistry.lookupField], and
  * binds it to the first field that answers. A name no registry knows is rejected with an
- * [InvalidSortException].
+ * [IllegalStateException].
  */
 public object DefaultSortPlanBinder : SortPlanBinder {
 
@@ -37,7 +37,7 @@ public object DefaultSortPlanBinder : SortPlanBinder {
     ): BoundSortPlan {
         val fields = sorts.map { sort ->
             val field = registries.firstNotNullOfOrNull { it.lookupField(sort.field) }
-                ?: throw InvalidSortException(
+                ?: error(
                     "Sort field '${sort.field}' is not registered by any of this query's tables."
                 )
 

@@ -88,10 +88,10 @@ class SortPlanBinderTest {
      * unresolvable one is a mistake in the caller's pipeline and is reported rather than dropped.
      */
     @Test
-    fun `given a sort naming an unregistered field, when bound, then InvalidSortException is thrown`() {
+    fun `given a sort naming an unregistered field, when bound, then IllegalStateException is thrown`() {
         val registry = SortFieldRegistry(sortField<Int>(name = "id", table = "test_table"))
 
-        val exception = assertFailsWith<InvalidSortException> {
+        val exception = assertFailsWith<IllegalStateException> {
             binder.bind(listOf(registry), listOf(sort("unknown")))
         }
 

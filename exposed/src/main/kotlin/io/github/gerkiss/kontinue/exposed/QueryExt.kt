@@ -42,8 +42,8 @@ import org.jetbrains.exposed.v1.jdbc.andWhere
  * that is not a registered sort field. Optional otherwise, to shorten a derived one. Each column
  * must be a registered sort field, selected by the query and not nullable. That the columns make
  * every row unique is not checked.
- * @throws InvalidSortException if a requested sort is not allowed, or no valid tie-breaker can be
- * found for this query
+ * @throws InvalidSortException if a requested sort is not allowed
+ * @throws IllegalArgumentException if no valid tie-breaker can be found for this query
  * @throws InvalidCursorException if the request's cursor does not match the requested order, or
  * holds a value a field cannot read
  */
@@ -78,8 +78,8 @@ public fun Query.paginated(
  * that is not a registered sort field. Optional otherwise, to shorten a derived one. Each column
  * must be a registered sort field, selected by the query and not nullable. That the columns make
  * every row unique is not checked.
- * @throws InvalidSortException if a requested sort is not allowed, or no valid tie-breaker can be
- * found for this query
+ * @throws InvalidSortException if a requested sort is not allowed
+ * @throws IllegalArgumentException if no valid tie-breaker can be found for this query
  * @throws InvalidCursorException if the request's cursor does not match the requested order, or
  * holds a value a field cannot read
  */
@@ -113,8 +113,8 @@ public fun Query.paginated(
  * that is not a registered sort field. Optional otherwise, to shorten a derived one. Each column
  * must be a registered sort field, selected by the query and not nullable. That the columns make
  * every row unique is not checked.
- * @throws InvalidSortException if a requested sort is not allowed, or no valid tie-breaker can be
- * found for this query
+ * @throws InvalidSortException if a requested sort is not allowed
+ * @throws IllegalArgumentException if no valid tie-breaker can be found for this query
  * @throws InvalidCursorException if the request's cursor does not match the requested order, or
  * holds a value a field cannot read
  */
