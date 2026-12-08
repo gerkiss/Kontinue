@@ -7,8 +7,11 @@ import org.jetbrains.exposed.v1.jdbc.SchemaUtils
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.sql.Connection
 
-/** The median time, in milliseconds, of fetching one page with each approach, in the order of the approaches. */
-internal class Measurement(val page: Int, val millis: List<Double>)
+/** The median time, in milliseconds, of fetching one page with one approach, and the plan its query ran with. */
+internal class Reading(val millis: Double, val plan: Plan)
+
+/** What fetching one page read with each approach, in the order of the approaches. */
+internal class Measurement(val page: Int, val readings: List<Reading>)
 
 internal class CaseResult(val title: String, val measurements: List<Measurement>)
 
@@ -23,7 +26,8 @@ private const val NANOS_PER_MILLI = 1_000_000.0
  *
  * Each case gets its suite's tables created and loaded afresh, its own index, and the tables settled,
  * so that no case meets a table an earlier one has worked on. Every approach has to return the rows
- * the first one does, or the run stops, so a time is only ever reported for the right page.
+ * the first one does, or the run stops, so a time is only ever reported for the right page. After the
+ * timing, each approach's query is explained once, so the report can say how the page was read.
  */
 internal class BenchmarkRunner(
     private val config: BenchmarkConfig,
@@ -48,7 +52,7 @@ internal class BenchmarkRunner(
                 log("$engine: ${case.title}, loading ${config.rows} rows")
                 try {
                     prepare(database, dialect, suite, case)
-                    CaseResult(case.title, measureAll(database, case))
+                    CaseResult(case.title, measureAll(database, dialect, case))
                 } finally {
                     // One case at a time, so an in-memory database never holds more than one case's tables.
                     if (config.cleanup) drop(database, suite)
@@ -73,13 +77,14 @@ internal class BenchmarkRunner(
         transaction(database) { suite.tables.reversed().forEach { SchemaUtils.drop(it) } }
     }
 
-    private fun measureAll(database: Database, case: Case): List<Measurement> =
+    private fun measureAll(database: Database, dialect: Dialect, case: Case): List<Measurement> =
         case.depths.offsets(config.rows, config.pageSize).map { offset ->
-            transaction(database) { measure(case, offset) }
+            transaction(database) { measure(dialect, case, offset) }
         }
 
-    private fun measure(case: Case, offset: Int): Measurement {
-        val timings = approaches.map { timed(it.prepare(case, offset, config.pageSize)) }
+    private fun JdbcTransaction.measure(dialect: Dialect, case: Case, offset: Int): Measurement {
+        val fetches = approaches.map { it.prepare(case, offset, config.pageSize) }
+        val timings = fetches.map(::timed)
         val expected = timings.first().rows.map(case::identityOf)
 
         approaches.zip(timings).drop(1).forEach { (approach, timing) ->
@@ -89,7 +94,9 @@ internal class BenchmarkRunner(
             }
         }
 
-        return Measurement(offset / config.pageSize + 1, timings.map { it.ms })
+        val readings = fetches.zip(timings) { fetch, timing -> Reading(timing.ms, planOf(dialect, case, fetch)) }
+
+        return Measurement(offset / config.pageSize + 1, readings)
     }
 
     /** Runs [block] through the warm-up, then times it, and reports the median with the rows it returned. */

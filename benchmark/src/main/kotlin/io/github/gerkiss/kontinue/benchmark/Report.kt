@@ -11,7 +11,7 @@ private fun row(cells: List<String>): String = cells.joinToString(prefix = "| ",
 
 /**
  * Returns the results as markdown in the shape of `docs/BENCHMARK.md`: a section per database, a
- * table per case, a column per one of [approaches].
+ * table per case, a column per one of [approaches], each time followed by the plan it ran with.
  */
 internal fun renderMarkdown(
     config: BenchmarkConfig,
@@ -21,8 +21,11 @@ internal fun renderMarkdown(
     buildString {
         appendLine(
             "Median milliseconds of ${config.iterations} calls after ${config.warmup} warm-up calls, " +
-                "${config.rows} rows per table, ${config.pageSize} rows per page."
+                "${config.rows} rows per table, ${config.pageSize} rows per page. Next to each time, how the " +
+                "database read the page:"
         )
+        appendLine()
+        Plan.entries.forEach { appendLine("- `${it.label}`: ${it.meaning}.") }
 
         results.forEach { database ->
             appendLine()
@@ -34,7 +37,10 @@ internal fun renderMarkdown(
                 appendLine()
                 appendLine(row(listOf("Page") + approaches.map { it.label }))
                 appendLine(row(List(approaches.size + 1) { "---:" }))
-                case.measurements.forEach { appendLine(row(listOf(page(it.page)) + it.millis.map(::milliseconds))) }
+                case.measurements.forEach { measurement ->
+                    val cells = measurement.readings.map { "${milliseconds(it.millis)} ${it.plan.label}" }
+                    appendLine(row(listOf(page(measurement.page)) + cells))
+                }
             }
         }
     }
