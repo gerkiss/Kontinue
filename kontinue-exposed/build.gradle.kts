@@ -7,12 +7,12 @@ plugins {
 }
 
 dependencies {
-    api(projects.core)
+    api(projects.kontinueCore)
     api(libs.exposed.core)
     api(libs.exposed.jdbc)
 
     testImplementation(libs.kotlin.test.junit)
-    testImplementation(testFixtures(projects.core))
+    testImplementation(testFixtures(projects.kontinueCore))
 
     // Concrete date and time column types, needed only to prove that the codecs keyed on the
     // abstract bases in exposed-core cover every implementation of them. Test scope on purpose:

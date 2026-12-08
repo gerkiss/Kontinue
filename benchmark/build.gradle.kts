@@ -12,8 +12,8 @@ application {
 }
 
 dependencies {
-    implementation(projects.core)
-    implementation(projects.exposed)
+    implementation(projects.kontinueCore)
+    implementation(projects.kontinueExposed)
     implementation(libs.exposed.core)
     implementation(libs.exposed.jdbc)
 

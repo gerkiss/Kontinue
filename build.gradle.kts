@@ -8,13 +8,13 @@ plugins {
 }
 
 dependencies {
-    kover(projects.core)
-    kover(projects.exposed)
-    kover(projects.ktor)
+    kover(projects.kontinueCore)
+    kover(projects.kontinueExposed)
+    kover(projects.kontinueKtor)
 
-    dokka(projects.core)
-    dokka(projects.exposed)
-    dokka(projects.ktor)
+    dokka(projects.kontinueCore)
+    dokka(projects.kontinueExposed)
+    dokka(projects.kontinueKtor)
 }
 
 dokka {

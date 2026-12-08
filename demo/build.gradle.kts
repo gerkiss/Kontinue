@@ -25,9 +25,9 @@ application {
 
 dependencies {
     // Pagination
-    implementation(projects.core)
-    implementation(projects.exposed)
-    implementation(projects.ktor)
+    implementation(projects.kontinueCore)
+    implementation(projects.kontinueExposed)
+    implementation(projects.kontinueKtor)
 
     // Ktor
     implementation(libs.ktor.server.core)

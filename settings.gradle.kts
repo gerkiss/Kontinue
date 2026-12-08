@@ -14,6 +14,6 @@ dependencyResolutionManagement {
 include(":demo")
 include(":benchmark")
 
-include(":core")
-include(":exposed")
-include(":ktor")
+include(":kontinue-core")
+include(":kontinue-exposed")
+include(":kontinue-ktor")

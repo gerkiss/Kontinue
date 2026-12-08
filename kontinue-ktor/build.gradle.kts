@@ -7,11 +7,11 @@ plugins {
 }
 
 dependencies {
-    api(projects.core)
+    api(projects.kontinueCore)
     api(libs.ktor.server.core)
 
     testImplementation(libs.kotlin.test.junit)
-    testImplementation(testFixtures(projects.core))
+    testImplementation(testFixtures(projects.kontinueCore))
 
     testImplementation(libs.ktor.server.test.host)
     testRuntimeOnly(libs.logback.classic)

@@ -3,7 +3,7 @@ plugins {
 }
 
 dokka {
-    moduleName = "kontinue-${project.name}"
+    moduleName = project.name
 
     dokkaPublications.configureEach {
         failOnWarning = true

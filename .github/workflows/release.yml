@@ -44,7 +44,7 @@ jobs:
       # more on exactly the tagged commit before anything leaves. The jars themselves are built by
       # the publishing step.
       - name: Check the published modules
-        run: ./gradlew :core:check :exposed:check :ktor:check
+        run: ./gradlew :kontinue-core:check :kontinue-exposed:check :kontinue-ktor:check
 
       # Signs and uploads every module as one deployment. It waits on central.sonatype.com
       # until it is published by hand.

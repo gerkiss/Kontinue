@@ -23,10 +23,10 @@ mavenPublishing {
         )
     )
 
-    coordinates(artifactId = "kontinue-${project.name}")
+    coordinates(artifactId = project.name)
 
     pom {
-        name = "kontinue-${project.name}"
+        name = project.name
         description = "Cursor (keyset) pagination for Kotlin & Exposed. " +
             "No OFFSET: cursor pages that stay stable while the data changes."
         url = "https://github.com/gerkiss/Kontinue"
