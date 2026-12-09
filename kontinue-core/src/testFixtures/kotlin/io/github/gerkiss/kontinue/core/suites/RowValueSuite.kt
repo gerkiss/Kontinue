@@ -1,68 +1,67 @@
-package io.github.gerkiss.kontinue.exposed.integration
+package io.github.gerkiss.kontinue.core.suites
 
 import io.github.gerkiss.kontinue.core.NullSortOrder
 import io.github.gerkiss.kontinue.core.NullableSortFieldPolicy
 import io.github.gerkiss.kontinue.core.Pagination
 import io.github.gerkiss.kontinue.core.PredicateMode
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
-import io.github.gerkiss.kontinue.exposed.SortableTable
-import io.github.gerkiss.kontinue.exposed.helpers.TestDatabase
-import io.github.gerkiss.kontinue.exposed.helpers.pageThrough
-import io.github.gerkiss.kontinue.exposed.helpers.withSqliteContext
-import io.github.gerkiss.kontinue.exposed.sortFieldRegistry
-import org.jetbrains.exposed.v1.core.Table
-import org.jetbrains.exposed.v1.jdbc.SchemaUtils
-import org.jetbrains.exposed.v1.jdbc.insert
-import org.jetbrains.exposed.v1.jdbc.selectAll
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-private object RowValueScores : Table("row_value_scores"), SortableTable {
-    val id = integer("id")
-    val team = varchar("team", 10)
-    val score = integer("score").nullable()
-
-    override val primaryKey = PrimaryKey(id)
-
-    override val registry = sortFieldRegistry {
-        field(team)
-        field(score)
-    }
-}
+/** One row of the row value scores table: [team] is never null, [score] and [bonus] can be. */
+data class RowValueScoreRow(val id: Int, val team: String, val score: Int?, val bonus: Int?)
 
 /**
- * Paging end to end in Fast mode on SQLite, a database that seeks on row values, so the bound in
- * front of the cursor's condition is a row value over several sort fields, such as
- * `(team, score, id) >= (?, ?, ?)`. The teams and the scores repeat and four of the eleven rows hold
- * no score, so pages of two end inside groups of equal values, inside the null rows and on the
- * boundary between them.
+ * What an adapter provides to run [RowValueSuite]: a scores table with a sort field registered for
+ * `team`, `score` and `bonus`, and `id` as its primary key, on a database where the adapter bounds
+ * Fast mode with a row value.
  */
-class RowValuePagingTest {
+interface RowValueHarness {
+
+    /** Creates the table and inserts [rows]. */
+    fun create(rows: List<RowValueScoreRow>)
+
+    /** Drops the table. */
+    fun drop()
+
+    /** Selects every row of the table and reads each one's `id`. */
+    val scores: PagedQuery<Int>
+}
+
+private val rowValueScoreRows = listOf(
+    RowValueScoreRow(1, "red", 3, 5),
+    RowValueScoreRow(2, "blue", null, 4),
+    RowValueScoreRow(3, "red", 1, null),
+    RowValueScoreRow(4, "blue", 3, null),
+    RowValueScoreRow(5, "red", null, null),
+    RowValueScoreRow(6, "blue", 2, 4),
+    RowValueScoreRow(7, "red", null, 4),
+    RowValueScoreRow(8, "blue", 1, 5),
+    RowValueScoreRow(9, "red", 3, 4),
+    RowValueScoreRow(10, "blue", null, null),
+    RowValueScoreRow(11, "red", 2, 5)
+)
+
+/**
+ * Paging end to end in Fast mode on a database that seeks on row values, so the bound in front of
+ * the cursor's condition is a row value over several sort fields, such as `(team, score, id) >= (?, ?, ?)`.
+ * The teams and the scores repeat and four of the eleven rows hold no score, so pages of two end
+ * inside groups of equal values, inside the null rows and on the boundary between them.
+ */
+abstract class RowValueSuite {
+
+    protected abstract val harness: RowValueHarness
 
     @BeforeTest
     fun setup() {
-        withSqliteContext {
-            SchemaUtils.create(RowValueScores)
-
-            insertScore(1, "red", 3)
-            insertScore(2, "blue", null)
-            insertScore(3, "red", 1)
-            insertScore(4, "blue", 3)
-            insertScore(5, "red", null)
-            insertScore(6, "blue", 2)
-            insertScore(7, "red", null)
-            insertScore(8, "blue", 1)
-            insertScore(9, "red", 3)
-            insertScore(10, "blue", null)
-            insertScore(11, "red", 2)
-        }
+        harness.create(rowValueScoreRows)
     }
 
     @AfterTest
     fun teardown() {
-        withSqliteContext { SchemaUtils.drop(RowValueScores) }
+        harness.drop()
     }
 
     // region row value over non-nullable fields
@@ -125,6 +124,38 @@ class RowValuePagingTest {
 
     // endregion
 
+    // region row value with two nullable fields
+
+    @Test
+    fun `given score ascending then bonus ascending, NULLS_FIRST and the FAST predicate mode, when paged through, then every row is visited once in order`() {
+        val config = paginationConfig {
+            nullableSortFieldPolicy = NullableSortFieldPolicy.ALLOW
+            nullSortOrder = NullSortOrder.NULLS_FIRST
+            predicateMode = PredicateMode.FAST
+        }
+        val pagination = Pagination(config)
+
+        val ids = pageThroughIds(pagination, "score,asc", "bonus,asc")
+
+        assertEquals(listOf(5, 10, 2, 7, 3, 8, 6, 11, 4, 9, 1), ids)
+    }
+
+    @Test
+    fun `given score descending then bonus descending, NULLS_FIRST and the FAST predicate mode, when paged through, then every row is visited once in order`() {
+        val config = paginationConfig {
+            nullableSortFieldPolicy = NullableSortFieldPolicy.ALLOW
+            nullSortOrder = NullSortOrder.NULLS_FIRST
+            predicateMode = PredicateMode.FAST
+        }
+        val pagination = Pagination(config)
+
+        val ids = pageThroughIds(pagination, "score,desc", "bonus,desc")
+
+        assertEquals(listOf(10, 5, 7, 2, 4, 1, 9, 11, 6, 3, 8), ids)
+    }
+
+    // endregion
+
     // region bound that stops early
 
     @Test
@@ -157,18 +188,6 @@ class RowValuePagingTest {
 
     // endregion
 
-    private fun pageThroughIds(pagination: Pagination, vararg sorts: String): List<Int> = pageThrough(
-        pagination,
-        query = { RowValueScores.selectAll() },
-        sorts = sorts.toList(),
-        database = TestDatabase.sqlite
-    ) { it[RowValueScores.id] }
-
-    private fun insertScore(id: Int, team: String, score: Int?) {
-        RowValueScores.insert {
-            it[RowValueScores.id] = id
-            it[RowValueScores.team] = team
-            it[RowValueScores.score] = score
-        }
-    }
+    private fun pageThroughIds(pagination: Pagination, vararg sorts: String): List<Int> =
+        pageThrough(pagination, harness.scores, sorts = sorts.toList())
 }

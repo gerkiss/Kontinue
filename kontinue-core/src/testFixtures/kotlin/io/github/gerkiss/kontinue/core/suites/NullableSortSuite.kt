@@ -1,37 +1,47 @@
-package io.github.gerkiss.kontinue.exposed.integration
+package io.github.gerkiss.kontinue.core.suites
 
 import io.github.gerkiss.kontinue.core.NullSortOrder
 import io.github.gerkiss.kontinue.core.NullableSortFieldPolicy
 import io.github.gerkiss.kontinue.core.Pagination
 import io.github.gerkiss.kontinue.core.PredicateMode
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
-import io.github.gerkiss.kontinue.exposed.SortableTable
-import io.github.gerkiss.kontinue.exposed.helpers.pageThrough
-import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
-import io.github.gerkiss.kontinue.exposed.sortFieldRegistry
-import org.jetbrains.exposed.v1.core.Table
-import org.jetbrains.exposed.v1.jdbc.SchemaUtils
-import org.jetbrains.exposed.v1.jdbc.insert
-import org.jetbrains.exposed.v1.jdbc.selectAll
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-private object NullableScores : Table("nullable_scores"), SortableTable {
-    val id = integer("id")
-    val team = varchar("team", 10)
-    val score = integer("score").nullable()
-    val bonus = integer("bonus").nullable()
+/** One row of the scores table: [team] is never null, [score] and [bonus] can be. */
+data class NullableScoreRow(val id: Int, val team: String, val score: Int?, val bonus: Int?)
 
-    override val primaryKey = PrimaryKey(id)
+/**
+ * What an adapter provides to run [NullableSortSuite]: a `scores` table with a sort field
+ * registered for `team`, `score` and `bonus`, and `id` as its primary key.
+ */
+interface NullableSortHarness {
 
-    override val registry = sortFieldRegistry {
-        field(team)
-        field(score)
-        field(bonus)
-    }
+    /** Creates the table and inserts [rows]. */
+    fun create(rows: List<NullableScoreRow>)
+
+    /** Drops the table. */
+    fun drop()
+
+    /** Selects every row of the table and reads each one's `id`. */
+    val scores: PagedQuery<Int>
 }
+
+private val scoreRows = listOf(
+    NullableScoreRow(1, "red", 3, 5),
+    NullableScoreRow(2, "blue", null, 4),
+    NullableScoreRow(3, "red", 1, null),
+    NullableScoreRow(4, "blue", 3, null),
+    NullableScoreRow(5, "red", null, null),
+    NullableScoreRow(6, "blue", 2, 4),
+    NullableScoreRow(7, "red", null, 4),
+    NullableScoreRow(8, "blue", 1, 5),
+    NullableScoreRow(9, "red", 3, 4),
+    NullableScoreRow(10, "blue", null, null),
+    NullableScoreRow(11, "red", 2, 5)
+)
 
 /**
  * Paging by a nullable field end to end: on its own, after another field and before a second
@@ -39,30 +49,18 @@ private object NullableScores : Table("nullable_scores"), SortableTable {
  * and four of the eleven rows hold null, so pages of two end on a value, inside the null rows
  * and on the boundary between them.
  */
-class NullableSortPagingTest {
+abstract class NullableSortSuite {
+
+    protected abstract val harness: NullableSortHarness
 
     @BeforeTest
     fun setup() {
-        withDatabaseContext {
-            SchemaUtils.create(NullableScores)
-
-            insertScore(1, "red", 3, 5)
-            insertScore(2, "blue", null, 4)
-            insertScore(3, "red", 1, null)
-            insertScore(4, "blue", 3, null)
-            insertScore(5, "red", null, null)
-            insertScore(6, "blue", 2, 4)
-            insertScore(7, "red", null, 4)
-            insertScore(8, "blue", 1, 5)
-            insertScore(9, "red", 3, 4)
-            insertScore(10, "blue", null, null)
-            insertScore(11, "red", 2, 5)
-        }
+        harness.create(scoreRows)
     }
 
     @AfterTest
     fun teardown() {
-        withDatabaseContext { SchemaUtils.drop(NullableScores) }
+        harness.drop()
     }
 
     // region score, NORMAL predicate mode
@@ -443,19 +441,6 @@ class NullableSortPagingTest {
 
     // endregion
 
-    private fun pageThroughIds(pagination: Pagination, vararg sorts: String, pageSize: Int = 2): List<Int> = pageThrough(
-        pagination,
-        query = { NullableScores.selectAll() },
-        pageSize = pageSize,
-        sorts = sorts.toList()
-    ) { it[NullableScores.id] }
-
-    private fun insertScore(id: Int, team: String, score: Int?, bonus: Int?) {
-        NullableScores.insert {
-            it[NullableScores.id] = id
-            it[NullableScores.team] = team
-            it[NullableScores.score] = score
-            it[NullableScores.bonus] = bonus
-        }
-    }
+    private fun pageThroughIds(pagination: Pagination, vararg sorts: String, pageSize: Int = 2): List<Int> =
+        pageThrough(pagination, harness.scores, pageSize = pageSize, sorts = sorts.toList())
 }

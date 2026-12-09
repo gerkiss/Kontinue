@@ -1,5 +1,11 @@
 package io.github.gerkiss.kontinue.exposed.helpers
 
+import org.jetbrains.exposed.v1.core.SqlLogger
+import org.jetbrains.exposed.v1.core.Transaction
+import org.jetbrains.exposed.v1.core.statements.StatementContext
+import org.jetbrains.exposed.v1.core.statements.expandArgs
+import org.jetbrains.exposed.v1.core.vendors.H2Dialect
+import org.jetbrains.exposed.v1.core.vendors.MysqlDialect
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import kotlin.io.path.createTempFile
@@ -48,6 +54,9 @@ object TestDatabase {
     }
 }
 
+/** Whether this database runs a FULL join, which H2 and MySQL do not. */
+val Database.supportsFullJoin: Boolean get() = dialect !is H2Dialect && dialect !is MysqlDialect
+
 /**
  * Runs [block] in a transaction against [TestDatabase.default].
  *
@@ -68,3 +77,22 @@ fun <T> withH2MysqlModeContext(block: () -> T): T = transaction(TestDatabase.h2M
 
 /** Same as [withDatabaseContext], but against [TestDatabase.sqlite]. */
 fun <T> withSqliteContext(block: () -> T): T = transaction(TestDatabase.sqlite) { block() }
+
+/**
+ * Runs [block] in a transaction against [TestDatabase.default] and returns the one statement it sent,
+ * with its arguments written in.
+ */
+fun sqlSentBy(block: () -> Unit): String {
+    val statements = mutableListOf<String>()
+
+    transaction(TestDatabase.default) {
+        addLogger(object : SqlLogger {
+            override fun log(context: StatementContext, transaction: Transaction) {
+                statements += context.expandArgs(transaction)
+            }
+        })
+        block()
+    }
+
+    return statements.single()
+}

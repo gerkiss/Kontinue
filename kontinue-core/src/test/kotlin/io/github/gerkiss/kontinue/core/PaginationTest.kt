@@ -11,6 +11,7 @@ import io.github.gerkiss.kontinue.core.stubs.sortCursorSerializerStub
 import io.github.gerkiss.kontinue.core.stubs.sortParserStub
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 
@@ -24,6 +25,15 @@ class PaginationTest {
 
         assertEquals(PaginationConfig(), pagination.config)
         assertSame(DefaultSortCursorSerializer, pagination.cursorSerializer)
+    }
+
+    @Test
+    fun `given the default serializer and a token that is not a cursor at all, when a request is normalized, then InvalidCursorException is thrown`() {
+        val pagination = Pagination(paginationConfig())
+
+        assertFailsWith<InvalidCursorException> {
+            pagination.request("10", cursor = "not-a-cursor", sorts = listOf("title,asc"))
+        }
     }
 
     // endregion

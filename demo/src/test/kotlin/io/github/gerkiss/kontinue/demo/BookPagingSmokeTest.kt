@@ -33,7 +33,7 @@ import kotlin.test.assertTrue
  * What only this level can show: that a cursor survives the round trip as a query parameter, that
  * the `ktor` module's `pageRequest` and the `exposed` module's `paginated` agree, and that a
  * request the library refuses reaches the client as a 400. How paging itself behaves — null
- * ordering, tampered tokens, column types, fan-out joins — is the exposed module's own tests.
+ * ordering, corrupted cursors, column types, fan-out joins — is the exposed module's own tests.
  *
  * The demo loads its rows at startup with explicit ids and its in-memory database outlives the
  * application, so each test drops the schema afterwards; without it a second startup would insert

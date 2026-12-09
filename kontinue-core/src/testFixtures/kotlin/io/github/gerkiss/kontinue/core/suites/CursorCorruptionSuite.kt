@@ -1,4 +1,4 @@
-package io.github.gerkiss.kontinue.exposed.integration
+package io.github.gerkiss.kontinue.core.suites
 
 import io.github.gerkiss.kontinue.core.DefaultSortCursorSerializer
 import io.github.gerkiss.kontinue.core.InvalidCursorException
@@ -8,14 +8,6 @@ import io.github.gerkiss.kontinue.core.helpers.anchor
 import io.github.gerkiss.kontinue.core.helpers.cursor
 import io.github.gerkiss.kontinue.core.helpers.paginationConfig
 import io.github.gerkiss.kontinue.core.helpers.request
-import io.github.gerkiss.kontinue.exposed.SortableTable
-import io.github.gerkiss.kontinue.exposed.helpers.withDatabaseContext
-import io.github.gerkiss.kontinue.exposed.paginated
-import io.github.gerkiss.kontinue.exposed.sortFieldRegistry
-import org.jetbrains.exposed.v1.core.Table
-import org.jetbrains.exposed.v1.jdbc.SchemaUtils
-import org.jetbrains.exposed.v1.jdbc.insert
-import org.jetbrains.exposed.v1.jdbc.selectAll
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -23,18 +15,34 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
-private object TamperBooks : Table("tamper_books"), SortableTable {
-    val id = integer("id")
-    val title = varchar("title", 255)
-    val score = double("score").nullable()
+/** One row of the `corruption_books` table. Its `score` is left null. */
+data class CorruptionBookRow(val id: Int, val title: String)
 
-    override val primaryKey = PrimaryKey(id)
+/**
+ * What an adapter provides to run [CursorCorruptionSuite]: a `corruption_books` table with `id` as its
+ * primary key, a sort field registered for `title` and for the nullable floating-point `score`, and `id` as
+ * its tie-breaker.
+ */
+interface CursorCorruptionHarness {
 
-    override val registry = sortFieldRegistry {
-        field(title)
-        field(score)
-    }
+    /** Creates the table and inserts [rows]. */
+    fun create(rows: List<CorruptionBookRow>)
+
+    /** Drops the table. */
+    fun drop()
+
+    /** Selects every row of the table and reads each one's `title`. */
+    val titles: PagedQuery<String>
 }
+
+// "O'Brien" carries an apostrophe of its own, so the binding has to hold for honest data too.
+private val corruptionBookRows = listOf(
+    CorruptionBookRow(1, "Alpha"),
+    CorruptionBookRow(2, "Bravo"),
+    CorruptionBookRow(3, "Charlie"),
+    CorruptionBookRow(4, "Delta"),
+    CorruptionBookRow(5, "O'Brien")
+)
 
 /**
  * A cursor is a token handed to a client, so whatever comes back is data the client chose. Anyone
@@ -45,29 +53,20 @@ private object TamperBooks : Table("tamper_books"), SortableTable {
  * crafted value changing the shape of the statement, or a page coming back that the ordering does
  * not justify.
  */
-class TamperedCursorTest {
+abstract class CursorCorruptionSuite {
+
+    protected abstract val harness: CursorCorruptionHarness
 
     private val cursorSerializer = DefaultSortCursorSerializer
 
     @BeforeTest
     fun setup() {
-        withDatabaseContext {
-            SchemaUtils.create(TamperBooks)
-
-            // "O'Brien" carries an apostrophe of its own, so the binding has to hold for honest data too.
-            listOf(1 to "Alpha", 2 to "Bravo", 3 to "Charlie", 4 to "Delta", 5 to "O'Brien")
-                .forEach { (key, name) ->
-                    TamperBooks.insert {
-                        it[id] = key
-                        it[title] = name
-                    }
-                }
-        }
+        harness.create(corruptionBookRows)
     }
 
     @AfterTest
     fun teardown() {
-        withDatabaseContext { SchemaUtils.drop(TamperBooks) }
+        harness.drop()
     }
 
     // region crafted values stay values
@@ -82,18 +81,17 @@ class TamperedCursorTest {
         val config = paginationConfig()
         val pagination = Pagination(config)
         val cursor = cursor(
-            anchor("tamper_books.title", SortDirection.ASC, value = "Alpha' OR '1'='1"),
-            anchor("tamper_books.id", SortDirection.ASC, value = "1"),
+            anchor("corruption_books.title", SortDirection.ASC, value = "Alpha' OR '1'='1"),
+            anchor("corruption_books.id", SortDirection.ASC, value = "1"),
             version = config.cursorVersion
         )
         val token = cursorSerializer.serialize(cursor)
 
         val craftedRequest = pagination.request("10", cursor = token, sorts = listOf("title,asc"))
 
-        val page = withDatabaseContext { TamperBooks.selectAll().paginated(pagination, craftedRequest) }
+        val page = harness.titles.page(pagination, craftedRequest)
 
-        val titles = page.items.map { it[TamperBooks.title] }
-        assertEquals(listOf("Bravo", "Charlie", "Delta", "O'Brien"), titles)
+        assertEquals(listOf("Bravo", "Charlie", "Delta", "O'Brien"), page.items)
     }
 
     /**
@@ -105,19 +103,18 @@ class TamperedCursorTest {
         val config = paginationConfig()
         val pagination = Pagination(config)
         val cursor = cursor(
-            anchor("tamper_books.title", SortDirection.ASC, value = "zzz'; DROP TABLE tamper_books; --"),
-            anchor("tamper_books.id", SortDirection.ASC, value = "5"),
+            anchor("corruption_books.title", SortDirection.ASC, value = "zzz'; DROP TABLE corruption_books; --"),
+            anchor("corruption_books.id", SortDirection.ASC, value = "5"),
             version = config.cursorVersion
         )
         val token = cursorSerializer.serialize(cursor)
 
         val craftedRequest = pagination.request("10", cursor = token, sorts = listOf("title,asc"))
 
-        val page = withDatabaseContext { TamperBooks.selectAll().paginated(pagination, craftedRequest) }
+        val page = harness.titles.page(pagination, craftedRequest)
 
-        val titles = page.items.map { it[TamperBooks.title] }
-        val remaining = withDatabaseContext { TamperBooks.selectAll().count() }
-        assertEquals(emptyList(), titles)
+        val remaining = harness.titles.count()
+        assertEquals(emptyList(), page.items)
         assertEquals(5, remaining)
     }
 
@@ -126,15 +123,13 @@ class TamperedCursorTest {
     fun `given a title containing an apostrophe, when paged past it, then the cursor round-trips`() {
         val pagination = Pagination(paginationConfig())
         val firstRequest = pagination.request("4", sorts = listOf("title,asc"))
-        val firstPage = withDatabaseContext { TamperBooks.selectAll().paginated(pagination, firstRequest) }
+        val firstPage = harness.titles.page(pagination, firstRequest)
 
         val secondRequest = pagination.request("4", cursor = firstPage.nextCursor, sorts = listOf("title,asc"))
-        val secondPage = withDatabaseContext { TamperBooks.selectAll().paginated(pagination, secondRequest) }
+        val secondPage = harness.titles.page(pagination, secondRequest)
 
-        val firstTitles = firstPage.items.map { it[TamperBooks.title] }
-        val secondTitles = secondPage.items.map { it[TamperBooks.title] }
-        assertEquals(listOf("Alpha", "Bravo", "Charlie", "Delta"), firstTitles)
-        assertEquals(listOf("O'Brien"), secondTitles)
+        assertEquals(listOf("Alpha", "Bravo", "Charlie", "Delta"), firstPage.items)
+        assertEquals(listOf("O'Brien"), secondPage.items)
     }
 
     // endregion
@@ -142,29 +137,20 @@ class TamperedCursorTest {
     // region rejected tokens
 
     @Test
-    fun `given a token that is not a cursor at all, when normalized, then InvalidCursorException is thrown`() {
-        val pagination = Pagination(paginationConfig())
-
-        assertFailsWith<InvalidCursorException> {
-            pagination.request("10", cursor = "not-a-cursor", sorts = listOf("title,asc"))
-        }
-    }
-
-    @Test
     fun `given a cursor value the column's type cannot read, when paginated, then InvalidCursorException is thrown`() {
         val config = paginationConfig()
         val pagination = Pagination(config)
-        val cursor = cursor(anchor("tamper_books.id", SortDirection.ASC, value = "not-a-number"), version = config.cursorVersion)
+        val cursor = cursor(anchor("corruption_books.id", SortDirection.ASC, value = "not-a-number"), version = config.cursorVersion)
         val token = cursorSerializer.serialize(cursor)
 
         val craftedRequest = pagination.request("10", cursor = token, sorts = listOf("id,asc"))
 
         val exception = assertFailsWith<InvalidCursorException> {
-            withDatabaseContext { TamperBooks.selectAll().paginated(pagination, craftedRequest) }
+            harness.titles.page(pagination, craftedRequest)
         }
 
         val message = exception.message.orEmpty()
-        assertContains(message, "tamper_books.id")
+        assertContains(message, "corruption_books.id")
         assertContains(message, "not-a-number")
     }
 
@@ -172,18 +158,18 @@ class TamperedCursorTest {
     fun `given a cursor anchored on a field the request does not sort by, when paginated, then InvalidCursorException is thrown`() {
         val config = paginationConfig()
         val pagination = Pagination(config)
-        val cursor = cursor(anchor("tamper_books.score", value = "1.0"), version = config.cursorVersion)
+        val cursor = cursor(anchor("corruption_books.score", value = "1.0"), version = config.cursorVersion)
         val token = cursorSerializer.serialize(cursor)
 
         val craftedRequest = pagination.request("10", cursor = token, sorts = listOf("title,asc"))
 
         val exception = assertFailsWith<InvalidCursorException> {
-            withDatabaseContext { TamperBooks.selectAll().paginated(pagination, craftedRequest) }
+            harness.titles.page(pagination, craftedRequest)
         }
 
         val message = exception.message.orEmpty()
-        assertContains(message, "tamper_books.score")
-        assertContains(message, "tamper_books.title")
+        assertContains(message, "corruption_books.score")
+        assertContains(message, "corruption_books.title")
     }
 
     @Test
@@ -191,8 +177,8 @@ class TamperedCursorTest {
         val config = paginationConfig()
         val pagination = Pagination(config)
         val cursor = cursor(
-            anchor("tamper_books.title", SortDirection.DESC, value = "Alpha"),
-            anchor("tamper_books.id", SortDirection.ASC, value = "1"),
+            anchor("corruption_books.title", SortDirection.DESC, value = "Alpha"),
+            anchor("corruption_books.id", SortDirection.ASC, value = "1"),
             version = config.cursorVersion
         )
         val token = cursorSerializer.serialize(cursor)
@@ -200,12 +186,12 @@ class TamperedCursorTest {
         val craftedRequest = pagination.request("10", cursor = token, sorts = listOf("title,asc"))
 
         val exception = assertFailsWith<InvalidCursorException> {
-            withDatabaseContext { TamperBooks.selectAll().paginated(pagination, craftedRequest) }
+            harness.titles.page(pagination, craftedRequest)
         }
 
         val message = exception.message.orEmpty()
-        assertContains(message, "tamper_books.title,desc")
-        assertContains(message, "tamper_books.title,asc")
+        assertContains(message, "corruption_books.title,desc")
+        assertContains(message, "corruption_books.title,asc")
     }
 
     @Test
@@ -213,8 +199,8 @@ class TamperedCursorTest {
         val config = paginationConfig()
         val pagination = Pagination(config)
         val cursor = cursor(
-            anchor("tamper_books.title", SortDirection.ASC, value = null),
-            anchor("tamper_books.id", SortDirection.ASC, value = "1"),
+            anchor("corruption_books.title", SortDirection.ASC, value = null),
+            anchor("corruption_books.id", SortDirection.ASC, value = "1"),
             version = config.cursorVersion
         )
         val token = cursorSerializer.serialize(cursor)
@@ -222,10 +208,10 @@ class TamperedCursorTest {
         val craftedRequest = pagination.request("10", cursor = token, sorts = listOf("title,asc"))
 
         val exception = assertFailsWith<InvalidCursorException> {
-            withDatabaseContext { TamperBooks.selectAll().paginated(pagination, craftedRequest) }
+            harness.titles.page(pagination, craftedRequest)
         }
 
-        assertContains(exception.message.orEmpty(), "tamper_books.title")
+        assertContains(exception.message.orEmpty(), "corruption_books.title")
     }
 
     // endregion
