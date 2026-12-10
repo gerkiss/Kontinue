@@ -19,6 +19,9 @@ kover {
 
 dependencies {
     implementation(libs.kotlinx.serialization.json)
+    // The version Exposed itself brings. A newer non-compat one would drop the deprecated
+    // kotlinx.datetime.Instant that exposed-kotlin-datetime still links against.
+    implementation(libs.kotlinx.datetime.compat)
 
     testImplementation(libs.kotlin.test.junit)
     testFixturesImplementation(libs.kotlin.test.junit)

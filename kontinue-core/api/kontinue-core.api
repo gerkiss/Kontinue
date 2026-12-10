@@ -292,6 +292,11 @@ public abstract interface class io/github/gerkiss/kontinue/core/SortCursorValueC
 	public abstract fun encode (Ljava/lang/Object;)Ljava/lang/String;
 }
 
+public final class io/github/gerkiss/kontinue/core/SortCursorValueCodecs {
+	public static final field INSTANCE Lio/github/gerkiss/kontinue/core/SortCursorValueCodecs;
+	public final fun builtInFor (Lkotlin/reflect/KClass;)Lio/github/gerkiss/kontinue/core/SortCursorValueCodec;
+}
+
 public final class io/github/gerkiss/kontinue/core/SortDirection : java/lang/Enum {
 	public static final field ASC Lio/github/gerkiss/kontinue/core/SortDirection;
 	public static final field DESC Lio/github/gerkiss/kontinue/core/SortDirection;
