@@ -15,4 +15,11 @@ public interface SortFieldReference<T : Comparable<T>> {
 
     /** Whether the underlying value can be null. A property of the schema, not of any one row. */
     public val isNullable: Boolean
+
+    /**
+     * Returns this reference for rows that can hold null in it whatever the schema declares, as on the
+     * optional side of an outer join: its [isNullable] is true, and it reads, orders and compares the
+     * same value as this one.
+     */
+    public fun asNullable(): SortFieldReference<T>
 }

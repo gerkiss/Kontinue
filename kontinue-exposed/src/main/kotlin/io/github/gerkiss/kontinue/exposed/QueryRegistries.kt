@@ -48,7 +48,7 @@ internal fun List<SortFieldRegistry>.withNullableFieldsIn(tables: Set<Table>): L
     }
 
 private fun <T : Comparable<T>> SortField<T>.asNullable(): SortField<T> =
-    copy(reference = reference.exposedColumnReference().asNullable())
+    copy(reference = reference.asNullable())
 
 /** Returns this table's registry, or null for a table that declares none and for an alias of such a table. */
 internal fun Table.sortFieldRegistryOrNull(): SortFieldRegistry? = when (this) {

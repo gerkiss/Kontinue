@@ -21,8 +21,7 @@ internal data class ColumnReference<T : Comparable<T>> private constructor(
     override val isNullable: Boolean = column.columnType.nullable
 ) : SortFieldReference<T> {
 
-    /** Returns this reference as nullable, for rows that can hold null in the column whatever its type declares. */
-    fun asNullable(): ColumnReference<T> = copy(isNullable = true)
+    override fun asNullable(): ColumnReference<T> = copy(isNullable = true)
 
     companion object {
 

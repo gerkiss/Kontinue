@@ -8,4 +8,7 @@ fun <T : Comparable<T>> sortFieldReferenceStub(
 
 data class SortFieldReferenceStub<T : Comparable<T>>(
     override val isNullable: Boolean = false
-) : SortFieldReference<T>
+) : SortFieldReference<T> {
+
+    override fun asNullable(): SortFieldReferenceStub<T> = copy(isNullable = true)
+}
