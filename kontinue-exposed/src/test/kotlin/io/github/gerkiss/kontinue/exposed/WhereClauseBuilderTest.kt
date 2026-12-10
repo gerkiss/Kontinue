@@ -205,7 +205,7 @@ class WhereClauseBuilderTest {
 
         val conjunction = assertNotNull(conjunctionFor(boundPlan(name, id), predicate, config))
 
-        val bounded = assertIs<FastBound>(conjunction.leading).fields
+        val bounded = assertIs<FastBound>(conjunction.leading).plan.fields
         bounded.assertHasOnlyBoundInOrder(name, id)
         assertSame(predicate, conjunction.rest)
     }

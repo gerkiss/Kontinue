@@ -2,6 +2,7 @@ package io.github.gerkiss.kontinue.exposed
 
 import io.github.gerkiss.kontinue.core.BoundSortPlan
 import io.github.gerkiss.kontinue.core.DefaultLexicographicPredicateBuilder
+import io.github.gerkiss.kontinue.core.FastBoundPlan
 import io.github.gerkiss.kontinue.core.InvalidCursorException
 import io.github.gerkiss.kontinue.core.LexicographicPredicateBuilder
 import io.github.gerkiss.kontinue.core.PaginationConfig
@@ -26,8 +27,8 @@ internal interface WhereClauseBuilder {
  * [PaginationConfig.nullSortOrder], as on the ORDER BY side; see [DefaultOrderByBuilder] on why the
  * two have to agree.
  *
- * [PredicateMode.NORMAL] returns the predicate alone. [PredicateMode.FAST] leads it with the
- * [FastBound] that [FastBound.over] builds for the plan, and returns it alone where none is built.
+ * [PredicateMode.NORMAL] returns the predicate alone. [PredicateMode.FAST] leads it with a
+ * [FastBound] over the [FastBoundPlan] chosen for the plan, and returns it alone where none is chosen.
  *
  * @param algebra Joins the bound to the predicate, and is what the default predicate builder folds
  * the components with
@@ -43,9 +44,9 @@ internal class DefaultWhereClauseBuilder(
         val predicate = predicateBuilder.build(components) ?: return null
         if (config.predicateMode != PredicateMode.FAST) return predicate
 
-        val bound = FastBound.over(plan.fields, config.nullSortOrder) ?: return predicate
+        val bound = FastBoundPlan.over(plan, config.nullSortOrder) ?: return predicate
 
-        return algebra.and(bound, predicate)
+        return algebra.and(FastBound(bound), predicate)
     }
 
     private fun buildComparisonComponents(

@@ -1,9 +1,10 @@
 package io.github.gerkiss.kontinue.exposed
 
 import io.github.gerkiss.kontinue.core.BoundSortField
+import io.github.gerkiss.kontinue.core.FastBoundPlan
 import io.github.gerkiss.kontinue.core.NullSortOrder
 import io.github.gerkiss.kontinue.core.SortDirection
-import io.github.gerkiss.kontinue.core.helpers.assertHasOnlyBoundInOrder
+import io.github.gerkiss.kontinue.core.helpers.boundPlan
 import io.github.gerkiss.kontinue.core.helpers.sort
 import io.github.gerkiss.kontinue.exposed.helpers.assertComparison
 import io.github.gerkiss.kontinue.exposed.helpers.assertRowComparison
@@ -15,7 +16,6 @@ import org.jetbrains.exposed.v1.core.Table
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 
 private object FastBoundTable : Table("fast_bound_table") {
     val id = integer("id")
@@ -25,184 +25,6 @@ private object FastBoundTable : Table("fast_bound_table") {
 
 class FastBoundTest {
 
-    // region fields the bound covers
-
-    @Test
-    fun `given no fields, when bounded, then there is no bound`() {
-        val bound = FastBound.over(emptyList(), NullSortOrder.NULLS_LAST)
-
-        assertNull(bound)
-    }
-
-    @Test
-    fun `given two fields in one direction, when bounded, then the bound covers both`() {
-        val status = BoundSortField(
-            sort = sort("status", SortDirection.ASC, pivotValue = "B"),
-            field = sortField(FastBoundTable.status)
-        )
-        val id = BoundSortField(
-            sort = sort("id", SortDirection.ASC, pivotValue = "7"),
-            field = sortField(FastBoundTable.id)
-        )
-
-        val bound = FastBound.over(listOf(status, id), NullSortOrder.NULLS_LAST)
-
-        val covered = assertNotNull(bound).fields
-        covered.assertHasOnlyBoundInOrder(status, id)
-    }
-
-    @Test
-    fun `given two fields in different directions, when bounded, then the bound covers only the first`() {
-        val status = BoundSortField(
-            sort = sort("status", SortDirection.DESC, pivotValue = "B"),
-            field = sortField(FastBoundTable.status)
-        )
-        val id = BoundSortField(
-            sort = sort("id", SortDirection.ASC, pivotValue = "7"),
-            field = sortField(FastBoundTable.id)
-        )
-
-        val bound = FastBound.over(listOf(status, id), NullSortOrder.NULLS_LAST)
-
-        val covered = assertNotNull(bound).fields
-        covered.assertHasOnlyBoundInOrder(status)
-    }
-
-    @Test
-    fun `given a field in another direction between two fields in one direction, when bounded, then the bound stops before it`() {
-        val status = BoundSortField(
-            sort = sort("status", SortDirection.ASC, pivotValue = "B"),
-            field = sortField(FastBoundTable.status)
-        )
-        val score = BoundSortField(
-            sort = sort("score", SortDirection.DESC, pivotValue = "3.14"),
-            field = sortField(FastBoundTable.score)
-        )
-        val id = BoundSortField(
-            sort = sort("id", SortDirection.ASC, pivotValue = "7"),
-            field = sortField(FastBoundTable.id)
-        )
-
-        val bound = FastBound.over(listOf(status, score, id), NullSortOrder.NULLS_FIRST)
-
-        val covered = assertNotNull(bound).fields
-        covered.assertHasOnlyBoundInOrder(status)
-    }
-
-    @Test
-    fun `given a nullable first field with non-null pivot and NULLS_FIRST, when bounded, then the bound covers both`() {
-        val score = BoundSortField(
-            sort = sort("score", SortDirection.ASC, pivotValue = "3.14"),
-            field = sortField(FastBoundTable.score)
-        )
-        val id = BoundSortField(
-            sort = sort("id", SortDirection.ASC, pivotValue = "7"),
-            field = sortField(FastBoundTable.id)
-        )
-
-        val bound = FastBound.over(listOf(score, id), NullSortOrder.NULLS_FIRST)
-
-        val covered = assertNotNull(bound).fields
-        covered.assertHasOnlyBoundInOrder(score, id)
-    }
-
-    @Test
-    fun `given a nullable first field with null pivot and NULLS_FIRST, when bounded, then there is no bound`() {
-        val score = BoundSortField(
-            sort = sort("score", SortDirection.ASC, pivotValue = null),
-            field = sortField(FastBoundTable.score)
-        )
-        val id = BoundSortField(
-            sort = sort("id", SortDirection.ASC, pivotValue = "7"),
-            field = sortField(FastBoundTable.id)
-        )
-
-        val bound = FastBound.over(listOf(score, id), NullSortOrder.NULLS_FIRST)
-
-        assertNull(bound)
-    }
-
-    @Test
-    fun `given a nullable first field with non-null pivot and NULLS_LAST, when bounded, then there is no bound`() {
-        val score = BoundSortField(
-            sort = sort("score", SortDirection.ASC, pivotValue = "3.14"),
-            field = sortField(FastBoundTable.score)
-        )
-        val id = BoundSortField(
-            sort = sort("id", SortDirection.ASC, pivotValue = "7"),
-            field = sortField(FastBoundTable.id)
-        )
-
-        val bound = FastBound.over(listOf(score, id), NullSortOrder.NULLS_LAST)
-
-        assertNull(bound)
-    }
-
-    @Test
-    fun `given a nullable second field with non-null pivot and NULLS_FIRST, when bounded, then the bound covers all three`() {
-        val status = BoundSortField(
-            sort = sort("status", SortDirection.ASC, pivotValue = "B"),
-            field = sortField(FastBoundTable.status)
-        )
-        val score = BoundSortField(
-            sort = sort("score", SortDirection.ASC, pivotValue = "3.14"),
-            field = sortField(FastBoundTable.score)
-        )
-        val id = BoundSortField(
-            sort = sort("id", SortDirection.ASC, pivotValue = "7"),
-            field = sortField(FastBoundTable.id)
-        )
-
-        val bound = FastBound.over(listOf(status, score, id), NullSortOrder.NULLS_FIRST)
-
-        val covered = assertNotNull(bound).fields
-        covered.assertHasOnlyBoundInOrder(status, score, id)
-    }
-
-    @Test
-    fun `given a nullable second field with null pivot and NULLS_FIRST, when bounded, then the bound stops before it`() {
-        val status = BoundSortField(
-            sort = sort("status", SortDirection.ASC, pivotValue = "B"),
-            field = sortField(FastBoundTable.status)
-        )
-        val score = BoundSortField(
-            sort = sort("score", SortDirection.ASC, pivotValue = null),
-            field = sortField(FastBoundTable.score)
-        )
-        val id = BoundSortField(
-            sort = sort("id", SortDirection.ASC, pivotValue = "7"),
-            field = sortField(FastBoundTable.id)
-        )
-
-        val bound = FastBound.over(listOf(status, score, id), NullSortOrder.NULLS_FIRST)
-
-        val covered = assertNotNull(bound).fields
-        covered.assertHasOnlyBoundInOrder(status)
-    }
-
-    @Test
-    fun `given a nullable second field with non-null pivot and NULLS_LAST, when bounded, then the bound stops before it`() {
-        val status = BoundSortField(
-            sort = sort("status", SortDirection.ASC, pivotValue = "B"),
-            field = sortField(FastBoundTable.status)
-        )
-        val score = BoundSortField(
-            sort = sort("score", SortDirection.ASC, pivotValue = "3.14"),
-            field = sortField(FastBoundTable.score)
-        )
-        val id = BoundSortField(
-            sort = sort("id", SortDirection.ASC, pivotValue = "7"),
-            field = sortField(FastBoundTable.id)
-        )
-
-        val bound = FastBound.over(listOf(status, score, id), NullSortOrder.NULLS_LAST)
-
-        val covered = assertNotNull(bound).fields
-        covered.assertHasOnlyBoundInOrder(status)
-    }
-
-    // endregion
-
     // region comparison of one field
 
     @Test
@@ -211,7 +33,7 @@ class FastBoundTest {
             sort = sort("status", SortDirection.ASC, pivotValue = "B"),
             field = sortField(FastBoundTable.status)
         )
-        val bound = assertNotNull(FastBound.over(listOf(status), NullSortOrder.NULLS_LAST))
+        val bound = fastBound(status)
 
         val comparison = bound.comparison(rowValues = true)
 
@@ -224,7 +46,7 @@ class FastBoundTest {
             sort = sort("status", SortDirection.DESC, pivotValue = "B"),
             field = sortField(FastBoundTable.status)
         )
-        val bound = assertNotNull(FastBound.over(listOf(status), NullSortOrder.NULLS_LAST))
+        val bound = fastBound(status)
 
         val comparison = bound.comparison(rowValues = true)
 
@@ -245,7 +67,7 @@ class FastBoundTest {
             sort = sort("id", SortDirection.ASC, pivotValue = "7"),
             field = sortField(FastBoundTable.id)
         )
-        val bound = assertNotNull(FastBound.over(listOf(status, id), NullSortOrder.NULLS_LAST))
+        val bound = fastBound(status, id)
 
         val comparison = bound.comparison(rowValues = true)
 
@@ -262,7 +84,7 @@ class FastBoundTest {
             sort = sort("id", SortDirection.DESC, pivotValue = "7"),
             field = sortField(FastBoundTable.id)
         )
-        val bound = assertNotNull(FastBound.over(listOf(status, id), NullSortOrder.NULLS_LAST))
+        val bound = fastBound(status, id)
 
         val comparison = bound.comparison(rowValues = true)
 
@@ -279,7 +101,7 @@ class FastBoundTest {
             sort = sort("id", SortDirection.ASC, pivotValue = "7"),
             field = sortField(FastBoundTable.id)
         )
-        val bound = assertNotNull(FastBound.over(listOf(status, id), NullSortOrder.NULLS_LAST))
+        val bound = fastBound(status, id)
 
         val comparison = bound.comparison(rowValues = false)
 
@@ -300,7 +122,7 @@ class FastBoundTest {
             sort = sort("id", SortDirection.ASC, pivotValue = "7"),
             field = sortField(FastBoundTable.id)
         )
-        val bound = assertNotNull(FastBound.over(listOf(status, id), NullSortOrder.NULLS_LAST))
+        val bound = fastBound(status, id)
 
         val rendered = withH2Context { bound.toString() }
 
@@ -317,7 +139,7 @@ class FastBoundTest {
             sort = sort("id", SortDirection.ASC, pivotValue = "7"),
             field = sortField(FastBoundTable.id)
         )
-        val bound = assertNotNull(FastBound.over(listOf(status, id), NullSortOrder.NULLS_LAST))
+        val bound = fastBound(status, id)
 
         val rendered = withSqliteContext { bound.toString() }
 
@@ -325,4 +147,10 @@ class FastBoundTest {
     }
 
     // endregion
+
+    private fun fastBound(vararg fields: BoundSortField<*>): FastBound {
+        val plan = assertNotNull(FastBoundPlan.over(boundPlan(*fields), NullSortOrder.NULLS_LAST))
+
+        return FastBound(plan)
+    }
 }

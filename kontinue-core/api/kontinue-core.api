@@ -73,6 +73,16 @@ public final class io/github/gerkiss/kontinue/core/DuplicateSortPolicy : java/la
 	public static fun values ()[Lio/github/gerkiss/kontinue/core/DuplicateSortPolicy;
 }
 
+public final class io/github/gerkiss/kontinue/core/FastBoundPlan {
+	public static final field Companion Lio/github/gerkiss/kontinue/core/FastBoundPlan$Companion;
+	public final fun getDirection ()Lio/github/gerkiss/kontinue/core/SortDirection;
+	public final fun getFields ()Ljava/util/List;
+}
+
+public final class io/github/gerkiss/kontinue/core/FastBoundPlan$Companion {
+	public final fun over (Lio/github/gerkiss/kontinue/core/BoundSortPlan;Lio/github/gerkiss/kontinue/core/NullSortOrder;)Lio/github/gerkiss/kontinue/core/FastBoundPlan;
+}
+
 public final class io/github/gerkiss/kontinue/core/InvalidCursorException : io/github/gerkiss/kontinue/core/PaginationException {
 	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
