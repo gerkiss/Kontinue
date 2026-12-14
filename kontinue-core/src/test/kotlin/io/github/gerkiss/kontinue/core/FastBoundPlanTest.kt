@@ -10,17 +10,23 @@ import kotlin.test.Test
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
-private val statusField = sortField(name = "status", valueCodec = toStringValueCodec(String::toString))
-
-private val scoreField = sortField(
-    reference = sortFieldReferenceStub(isNullable = true),
-    name = "score",
-    valueCodec = toStringValueCodec(String::toDouble)
-)
-
-private val idField = sortField(name = "id", valueCodec = toStringValueCodec(String::toInt))
-
 class FastBoundPlanTest {
+
+    private val statusField = sortField(
+        name = "status",
+        valueCodec = toStringValueCodec(String::toString)
+    )
+
+    private val scoreField = sortField(
+        reference = sortFieldReferenceStub(isNullable = true),
+        name = "score",
+        valueCodec = toStringValueCodec(String::toDouble)
+    )
+
+    private val idField = sortField(
+        name = "id",
+        valueCodec = toStringValueCodec(String::toInt)
+    )
 
     // region fields the bound covers
 

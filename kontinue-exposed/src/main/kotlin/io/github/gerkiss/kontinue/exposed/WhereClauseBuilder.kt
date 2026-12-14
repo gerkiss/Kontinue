@@ -2,6 +2,7 @@ package io.github.gerkiss.kontinue.exposed
 
 import io.github.gerkiss.kontinue.core.BoundSortPlan
 import io.github.gerkiss.kontinue.core.DefaultLexicographicPredicateBuilder
+import io.github.gerkiss.kontinue.core.DefaultOrderByBuilder
 import io.github.gerkiss.kontinue.core.FastBoundPlan
 import io.github.gerkiss.kontinue.core.InvalidCursorException
 import io.github.gerkiss.kontinue.core.LexicographicPredicateBuilder

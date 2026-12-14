@@ -1,11 +1,13 @@
 package io.github.gerkiss.kontinue.exposed
 
+import io.github.gerkiss.kontinue.core.DefaultOrderByBuilder
 import io.github.gerkiss.kontinue.core.DefaultSortCursorBuilder
 import io.github.gerkiss.kontinue.core.DefaultSortFieldScreener
 import io.github.gerkiss.kontinue.core.DefaultSortPlanBinder
 import io.github.gerkiss.kontinue.core.DefaultSortPlanBuilder
 import io.github.gerkiss.kontinue.core.InvalidCursorException
 import io.github.gerkiss.kontinue.core.InvalidSortException
+import io.github.gerkiss.kontinue.core.OrderByBuilder
 import io.github.gerkiss.kontinue.core.Page
 import io.github.gerkiss.kontinue.core.PageMetadata
 import io.github.gerkiss.kontinue.core.PageRequest
@@ -15,6 +17,7 @@ import io.github.gerkiss.kontinue.core.SortFieldRegistry
 import io.github.gerkiss.kontinue.core.SortFieldScreener
 import io.github.gerkiss.kontinue.core.SortPlanBinder
 import io.github.gerkiss.kontinue.core.SortPlanBuilder
+import io.github.gerkiss.kontinue.exposed.utils.toExposedOrderBy
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.jdbc.Query
@@ -134,7 +137,7 @@ public fun Query.paginated(
     sortFieldScreener = DefaultSortFieldScreener,
     sortPlanBuilder = DefaultSortPlanBuilder,
     sortPlanBinder = DefaultSortPlanBinder,
-    orderByBuilder = DefaultOrderByBuilder(),
+    orderByBuilder = DefaultOrderByBuilder,
     whereClauseBuilder = DefaultWhereClauseBuilder(),
     sortCursorBuilder = DefaultSortCursorBuilder
 )
