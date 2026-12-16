@@ -16,7 +16,7 @@ hikariCP = "7.1.0"
 kover = "0.9.11"
 ktlint = "14.2.0"
 detekt = "1.23.8"
-dokka = "2.3.0"
+dokka = "2.3.1"
 vanniktech-publish = "0.37.0"
 
 [libraries]
