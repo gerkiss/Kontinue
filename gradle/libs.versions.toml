@@ -1,7 +1,7 @@
 [versions]
 kotlin = "2.4.21"
 ktor = "3.6.2"
-logback = "1.6.8"
+logback = "1.6.10"
 koin = "4.2.2"
 koin-compiler = "1.2.3"
 exposed = "1.6.1"
